@@ -28,7 +28,7 @@ import java.util.UUID;
 /** Synchronized menu whose requirement icons transact with durable, target-keyed funds. */
 final class CabinUpgradeMenu extends AbstractContainerMenu {
 	static final int BUTTON_INSTALL = 1;
-	static final int BUTTON_FILL_STORAGE = 6;
+	static final int BUTTON_FILL_STORAGE = 1000;
 	static final int BUTTON_STORAGE_BOOK = 7;
 	static final int BUTTON_PREVIOUS_PANEL = 2;
 	static final int BUTTON_NEXT_PANEL = 3;
@@ -58,7 +58,8 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 	private static final int DATA_REQUIREMENTS = 6;
 	private static final int DATA_STORAGE_REVEALED = DATA_REQUIREMENTS + MAX_REQUIREMENTS * 2;
 	private static final int DATA_STORAGE_CAPACITY = DATA_STORAGE_REVEALED + 1;
-	private static final int DATA_COUNT = DATA_STORAGE_CAPACITY + 1;
+	private static final int DATA_FILL_REVISION = DATA_STORAGE_CAPACITY + 1;
+	private static final int DATA_COUNT = DATA_FILL_REVISION + 2;
 
 	private static final int FLAG_OWNER = 1;
 	private static final int FLAG_CONTRIBUTOR = 1 << 1;
@@ -99,6 +100,9 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 	private long armedUntil = -1L;
 	private String actionMessage = "";
 	private long bookConfirmationUntil = -1;
+	private int fillRevision;
+	private CabinUpgradeState.Target fillTarget;
+	private List<CabinUpgradeState.Requirement> fillRequirements = List.of();
 
 	CabinUpgradeMenu(int containerId, Inventory inventory, UUID cabinId) {
 		super(TYPE, containerId);
@@ -135,6 +139,11 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 
 	UUID cabinId() {
 		return cabinId;
+	}
+
+	int fillStorageButton() {
+		return BUTTON_FILL_STORAGE + (data.get(DATA_FILL_REVISION) & 0xffff)
+			+ ((data.get(DATA_FILL_REVISION + 1) & 0xffff) << 16);
 	}
 
 	int requirementCount() {
@@ -276,7 +285,13 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 			return false;
 		}
 		if (button == BUTTON_STORAGE_BOOK) return installStorageBook(actor);
-		if (button == BUTTON_FILL_STORAGE) {
+		if (button >= BUTTON_FILL_STORAGE) {
+			refreshFromServer();
+			if (button != fillStorageButton()) {
+				setActionMessage("The selected upgrade or requirements changed. Select Fill again.");
+				broadcastChanges();
+				return false;
+			}
 			if (!hasStorage() || target == null || selection == null) return false;
 			var registry = CabinRegistry.get(actor.level().getServer());
 			var definitions = CabinUpgradeDefinitions.current();
@@ -501,15 +516,11 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 			}
 			book.shrink(1);
 			registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(cabin.upgrades().storage().reveal()
-				.withSession(CabinStorage.receipt(actor, ItemStack.EMPTY))));
+				.withSession(CabinStorage.receipt(actor, getCarried()))));
 			playerInventory.setChanged();
 			bookConfirmationUntil = -1;
 			CabinRegistry.flush(actor.level().getServer());
-			actor.level().getServer().getPlayerList().saveAll();
-			var installed = registry.find(cabinId).orElseThrow();
-			registry.updateUpgradeState(cabinId, installed.upgrades().withStorage(
-				installed.upgrades().storage().withoutSession(actor.getUUID())));
-			CabinRegistry.flush(actor.level().getServer());
+
 			setActionMessage("Storage upgrades revealed.");
 			broadcastChanges();
 			return true;
@@ -521,6 +532,15 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 			clearArming();
 			actionMessage = "";
 		}
+		if (!selected.offer().target().equals(fillTarget) || !selected.offer().requirements().equals(fillRequirements)) {
+			if (fillRevision == Integer.MAX_VALUE - BUTTON_FILL_STORAGE)
+				throw new IllegalStateException("Reopen Cabin Upgrades before filling from storage.");
+			fillRevision++;
+			fillTarget = selected.offer().target();
+			fillRequirements = List.copyOf(selected.offer().requirements());
+		}
+		data.set(DATA_FILL_REVISION, fillRevision & 0xffff);
+		data.set(DATA_FILL_REVISION + 1, fillRevision >>> 16);
 		selection = selected;
 		selectedGroupId = selected.group().id();
 		target = selected.offer().target();
@@ -577,9 +597,39 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 	@Override
 	public void broadcastChanges() {
 		if (serverPlayer != null) {
+			checkpointStorageCustody();
 			refreshFromServer();
 		}
 		super.broadcastChanges();
+	}
+
+	private boolean checkpointStorageCustody() {
+		if (serverPlayer == null) return false;
+		var registry = CabinRegistry.get(serverPlayer.level().getServer());
+		synchronized (registry) {
+			var cabin = registry.find(cabinId).orElse(null);
+			if (cabin == null) return false;
+			var previous = cabin.upgrades().storage().sessions().stream()
+				.filter(session -> session.player().equals(serverPlayer.getUUID())).findFirst().orElse(null);
+			if (previous == null) return false;
+			var receipt = CabinStorage.receipt(serverPlayer, getCarried());
+			var before = previous.inventory();
+			var after = receipt.inventory();
+			boolean unchanged = ItemStack.matches(previous.cursor(), receipt.cursor()) && before.size() == after.size();
+			for (int i = 0; unchanged && i < before.size(); i++) unchanged = ItemStack.matches(before.get(i), after.get(i));
+			if (unchanged) return true;
+			registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(cabin.upgrades().storage()
+				.withSession(receipt)));
+			CabinRegistry.flush(serverPlayer.level().getServer());
+			return true;
+		}
+	}
+
+	@Override public void removed(Player player) {
+		if (checkpointStorageCustody()) {
+			setCarried(ItemStack.EMPTY);
+			CabinStorage.recover(serverPlayer);
+		} else super.removed(player);
 	}
 
 	@Override

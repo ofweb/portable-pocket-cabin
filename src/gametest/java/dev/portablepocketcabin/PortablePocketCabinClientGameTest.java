@@ -155,6 +155,8 @@ public final class PortablePocketCabinClientGameTest implements FabricClientGame
 					storage = storage.deposit(new ItemStack(item, Math.min(64, item.getDefaultMaxStackSize())), 64).state();
 					if (storage.used() >= 70) break;
 				}
+				for (var item : List.of(net.minecraft.world.item.Items.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.item.Items.REDSTONE_BLOCK))
+					storage = storage.deposit(new ItemStack(item), 1).state();
 				storage = storage.deposit(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 64), 64).state();
 				storage = storage.deposit(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 64), 64).state();
 				ItemStack named = new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3);
@@ -176,6 +178,24 @@ public final class PortablePocketCabinClientGameTest implements FabricClientGame
 			capture(context, "cabin-storage-scrolled");
 			context.runOnClient(client -> ((CabinStorageScreen) client.gui.screen()).select(1));
 			capture(context, "cabin-storage-category");
+			context.runOnClient(client -> {
+				var screen = (CabinStorageScreen) client.gui.screen();
+				var tabs = net.minecraft.world.item.CreativeModeTabs.tabs().stream().filter(tab -> tab.getType()
+					== net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).toList();
+				for (int category = 0; category < tabs.size(); category++) {
+					screen.select(category + 1);
+					var expected = tabs.get(category).getDisplayItems().stream().map(ItemStack::getItem).distinct().toList();
+					int previous = -1;
+					for (var stack : screen.visibleEntries()) {
+						int position = expected.indexOf(stack.getItem());
+						check(position >= previous && position >= 0, "Each category must follow its own Creative item order");
+						previous = position;
+					}
+				}
+				screen.searchFor("Family gems");
+				check(screen.visibleEntries().size() == 1 && screen.visibleEntries().getFirst().getHoverName().getString().equals("Family gems"),
+					"Search must match named variants through their tooltip");
+			});
 			context.runOnClient(client -> ((CabinStorageScreen) client.gui.screen()).select(
 				net.minecraft.world.item.CreativeModeTabs.tabs().stream().filter(tab -> tab.getType()
 					== net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).toList().size() + 2));
