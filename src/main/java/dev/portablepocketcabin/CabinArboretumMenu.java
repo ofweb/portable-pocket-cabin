@@ -27,9 +27,9 @@ import java.util.*;
 final class CabinArboretumMenu extends AbstractContainerMenu {
 	static final MenuType<CabinArboretumMenu> TYPE = Registry.register(BuiltInRegistries.MENU,
 		PortablePocketCabin.id("planting_board"), new ExtendedMenuType<>(CabinArboretumMenu::new, UUIDUtil.STREAM_CODEC));
-	static final int TEACH = 0, CHOICE_BASE = 100;
+	static final int TEACH = 0, PLANT_PAGE = 1, TEACH_PAGE = 2, CHOICE_BASE = 100;
 	static final int SAPLING_SLOT = 1, INVENTORY_START = 2;
-	static final int SAPLING_X = 8, SAPLING_Y = 40, INVENTORY_X = 8, INVENTORY_Y = 184;
+	static final int SAPLING_X = 8, SAPLING_Y = 50, INVENTORY_X = 8, INVENTORY_Y = 140;
 	private final UUID cabinId;
 	private final ServerPlayer serverPlayer;
 	private final SimpleContainer display = new SimpleContainer(1);
@@ -40,7 +40,7 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 			if (serverPlayer != null) { status = ""; sync(); }
 		}
 	};
-	private final SimpleContainerData data = new SimpleContainerData(4);
+	private final SimpleContainerData data = new SimpleContainerData(5);
 	private String status = "";
 
 	CabinArboretumMenu(int id, Inventory inventory, UUID cabinId) {
@@ -53,10 +53,17 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 		});
 		addSlot(new Slot(offering, 0, SAPLING_X, SAPLING_Y) {
 			@Override public boolean mayPlace(ItemStack stack) { return CabinArboretumPlanting.types().contains(stack.getItem()); }
+			// The slot belongs to the Teach page; on the Plant page it is hidden and takes nothing.
+			@Override public boolean isActive() { return teaching(); }
 		});
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
-		if (serverPlayer != null) sync();
+		if (serverPlayer != null) {
+			// A grove that knows no trees yet opens on the Teach page.
+			var cabin = cabin();
+			data.set(4, cabin == null || cabin.upgrades().arboretum().taught().isEmpty() ? 1 : 0);
+			sync();
+		}
 	}
 
 	static void register() { }
@@ -79,6 +86,8 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 	int selectedCount() { return data.get(1); }
 	boolean household() { return data.get(2) != 0; }
 	boolean teachable() { return data.get(3) != 0; }
+	/** Whether the Teach page is showing, rather than the Plant page. */
+	boolean teaching() { return data.get(4) != 0; }
 	String status() { return display.getItem(0).getHoverName().getString(); }
 
 	private boolean mayChange(CabinRecord cabin) {
@@ -116,10 +125,12 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 		data.set(2, household ? 1 : 0);
 		data.set(3, household && !stack.isEmpty() && CabinStation.ordinary(stack) && stack.getCount() >= CabinArboretumPlanting.TEACH_COST
 			&& !state.taught().contains(CabinArboretumPlanting.id(stack.getItem())) ? 1 : 0);
+		boolean teaching = data.get(4) != 0;
 		String text = !status.isEmpty() ? status : !household ? "Only owners and residents can change the grove."
-			: !offered(state).isEmpty() ? offered(state)
-			: state.taught().isEmpty() ? "No trees taught yet."
-			: "Choose up to " + CabinArboretumState.limit(state.level()) + " taught trees to plant.";
+			: teaching ? (!offered(state).isEmpty() ? offered(state) : "The grove knows " + state.taught().size() + " of "
+				+ CabinArboretumPlanting.types().size() + " trees.")
+			: state.taught().isEmpty() ? "No trees taught yet: open Teach."
+			: "Click a tree to plant it or stop.";
 		var label = new ItemStack(Items.PAPER);
 		label.set(DataComponents.CUSTOM_NAME, Component.literal(text));
 		display.setItem(0, label);
@@ -134,6 +145,10 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 	@Override
 	public boolean clickMenuButton(Player actor, int button) {
 		if (actor != serverPlayer) return false;
+		if (button == PLANT_PAGE || button == TEACH_PAGE) {
+			data.set(4, button == TEACH_PAGE ? 1 : 0); status = "";
+			sync(); broadcastChanges(); return true;
+		}
 		var cabin = cabin();
 		if (!mayChange(cabin)) {
 			status = cabin != null && cabin.isHousehold(serverPlayer.getUUID()) ? "The grove cannot change right now."
@@ -191,7 +206,7 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 			registry.updateUpgradeState(cabinId, cabin.upgrades().withArboretum(state.teach(id)));
 			CabinRegistry.flush(server);
 			offering.setItem(0, rest);
-			return "The grove has learned " + name(type) + ". Choose it below to plant it.";
+			return "Learned " + name(type) + ". Plant it on the Plant page.";
 		}
 	}
 
@@ -203,7 +218,7 @@ final class CabinArboretumMenu extends AbstractContainerMenu {
 		var original = stack.copy();
 		if (index == SAPLING_SLOT) {
 			if (!moveItemStackTo(stack, INVENTORY_START, slots.size(), true)) return ItemStack.EMPTY;
-		} else if (!slots.get(SAPLING_SLOT).mayPlace(stack) || !moveItemStackTo(stack, SAPLING_SLOT, SAPLING_SLOT + 1, false)) {
+		} else if (!teaching() || !slots.get(SAPLING_SLOT).mayPlace(stack) || !moveItemStackTo(stack, SAPLING_SLOT, SAPLING_SLOT + 1, false)) {
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();

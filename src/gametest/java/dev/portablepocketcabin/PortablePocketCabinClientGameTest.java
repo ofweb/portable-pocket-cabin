@@ -460,6 +460,8 @@ public final class PortablePocketCabinClientGameTest
             context.waitTicks(3);
             capture(context, "arboretum-board-teach");
             enchantingButton(context, world, CabinArboretumMenu.TEACH);
+            capture(context, "arboretum-board-taught");
+            enchantingButton(context, world, CabinArboretumMenu.PLANT_PAGE);
             enchantingButton(context, world, CabinArboretumMenu.CHOICE_BASE);
             capture(context, "arboretum-board-planting");
             world.getServer().runOnServer(server -> {
@@ -513,7 +515,27 @@ public final class PortablePocketCabinClientGameTest
                 groveShot(context, world, "arboretum-grove-" + CabinArboretum.SIZES[size] + "x" + CabinArboretum.SIZES[size]);
             }
             world.getServer().runOnServer(server -> {
+                // With every tree taught, the Plant page shows them all as a grid.
                 var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(cabinId).orElseThrow();
+                var state = cabin.upgrades().arboretum();
+                for (var type : CabinArboretumPlanting.types()) state = state.teach(CabinArboretumPlanting.id(type));
+                cabin = registry.updateUpgradeState(cabinId, cabin.upgrades().withArboretum(state));
+                var board = CabinArboretum.world(cabin, CabinArboretum.BOARD);
+                player.getAbilities().flying = false;
+                player.teleportTo(player.level(), board.getX() + .5, board.getY(), board.getZ() + 2.5, Set.of(), 180, 0, false);
+                check(CabinArboretumMenu.open(player, board).consumesAction(), "The board opens again");
+            });
+            world.getConnection().waitForClientboundPackets();
+            context.waitFor(client -> client.gui.screen() instanceof CabinArboretumScreen && CabinStationClient.entries(client.player.containerMenu.containerId) != null
+                && !CabinStationClient.entries(client.player.containerMenu.containerId).isEmpty());
+            context.waitTicks(3);
+            check(context.computeOnClient(client -> !((CabinArboretumMenu) client.player.containerMenu).teaching()), "A grove that knows trees opens on the Plant page");
+            capture(context, "arboretum-board-plant-many");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.closeContainer();
                 var cabin = CabinRegistry.get(server).find(cabinId).orElseThrow();
                 check(CabinArboretum.leave(player, CabinArboretum.world(cabin, CabinArboretum.EXIT)).consumesAction(), "The exit door leads back");
                 check(player.level().dimension().equals(PocketDimension.LEVEL_KEY)

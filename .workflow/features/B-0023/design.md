@@ -134,11 +134,14 @@ The door sits in the west corridor's south wall at relative x `-(s/2) - 29`, z 2
 
 A tree type is a sapling: the vanilla oak, birch, spruce, jungle, acacia, dark oak, mangrove, cherry and pale oak saplings, and every fruit tree sapling of the mod. The elder is planted from its cutting.
 
-- **Teaching:** the planting board has a sapling slot under the line "Place 15 saplings of one tree to teach it to the grove", with a Teach button.
+- **Two pages:** the planting board has two pages, chosen by tabs above it like central storage's tabs.
+  - It opens on **Plant**, or on **Teach** while the grove knows no trees.
+  - The player's inventory shows below both pages.
+- **Teaching:** the Teach page has a sapling slot under the line "Place 15 saplings of one tree to teach it to the grove", with a Teach button.
   - The household puts saplings in the slot, by hand or by shift-clicking.
   - When the slot holds at least 15 ordinary saplings of a type the grove does not know, Teach consumes 15 and teaches that type for good. Named and customised stacks cannot teach.
-  - Saplings left in the slot go back to the player when the board closes, as with a crafting table.
-  - The board lists only the taught types, below the slot. Untaught types are not shown.
+  - Saplings left in the slot go back to the player when the board closes, as with a crafting table. The slot is hidden and takes nothing on the Plant page.
+- **Plant page:** the taught types appear as a grid of their saplings, nine by four per page, with page arrows when more are taught. Planted types sit on green. Clicking a type plants it or stops planting it. Untaught types are not shown.
 - **Selecting:** owners and residents select up to 1, 2 or 3 taught types for sizes 7×7, 19×19 and 29×29. Guests can look but not change anything.
 - **Changing the selection:**
   - Each sapling on a grid spot whose type is no longer selected is replaced with a sapling of a selected type.
