@@ -147,16 +147,4 @@ final class CabinArboretumPlanting {
 			plant(level, cabin, spot, level.getRandom());
 		}
 	}
-
-	/** How many ordinary saplings of a type the player could give: from installed storage, then the inventory. */
-	static int available(CabinRecord cabin, List<ItemStack> inventory, Item type) {
-		int count = 0;
-		for (var stack : cabin.upgrades().storage().stacks()) if (stack.is(type) && CabinStation.ordinary(stack)) count += stack.getCount();
-		for (int i = 0; i < inventory.size(); i++) {
-			if (i >= 36 && i != net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND) continue;
-			var stack = inventory.get(i);
-			if (stack.is(type) && CabinStation.ordinary(stack)) count += stack.getCount();
-		}
-		return count;
-	}
 }

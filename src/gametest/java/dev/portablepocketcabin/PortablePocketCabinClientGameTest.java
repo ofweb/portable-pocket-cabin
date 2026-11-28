@@ -447,7 +447,17 @@ public final class PortablePocketCabinClientGameTest
             context.waitFor(client -> client.level != null && client.level.dimension().equals(CabinArboretum.LEVEL_KEY)
                 && client.gui.screen() instanceof CabinArboretumScreen && CabinStationClient.entries(client.player.containerMenu.containerId) != null);
             context.waitTicks(3);
-            enchantingButton(context, world, CabinArboretumMenu.CHOICE_BASE);
+            capture(context, "arboretum-board-empty");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var menu = player.containerMenu;
+                // Shift-clicking the saplings from the hotbar puts them in the teaching slot.
+                menu.quickMoveStack(player, CabinArboretumMenu.INVENTORY_START + 27);
+                check(menu.getSlot(CabinArboretumMenu.SAPLING_SLOT).getItem().getCount() == 20, "The saplings move into the board's slot");
+                menu.broadcastChanges();
+            });
+            world.getConnection().waitForClientboundPackets();
+            context.waitTicks(3);
             capture(context, "arboretum-board-teach");
             enchantingButton(context, world, CabinArboretumMenu.TEACH);
             enchantingButton(context, world, CabinArboretumMenu.CHOICE_BASE);
@@ -456,11 +466,12 @@ public final class PortablePocketCabinClientGameTest
                 var player = world.getConnection().getServerPlayer();
                 var cabin = CabinRegistry.get(server).find(cabinId).orElseThrow();
                 check(cabin.upgrades().arboretum().taught().contains(CabinArboretumPlanting.id(net.minecraft.world.item.Items.OAK_SAPLING))
-                    && player.getInventory().getItem(0).getCount() == 5, "Teaching takes fifteen saplings once");
+                    && player.containerMenu.getSlot(CabinArboretumMenu.SAPLING_SLOT).getItem().getCount() == 5, "Teaching takes fifteen saplings once");
                 check(cabin.upgrades().arboretum().selected().size() == 1, "The taught type is selected");
                 for (var spot : CabinArboretum.spots(cabin))
                     check(player.level().getBlockState(spot).is(net.minecraft.world.level.block.Blocks.OAK_SAPLING), "Selecting plants every spot");
                 player.closeContainer();
+                check(player.getInventory().countItem(net.minecraft.world.item.Items.OAK_SAPLING) == 5, "Leftover saplings come back when the board closes");
                 growTrees(player.level(), cabin);
                 var arrival = CabinArboretum.world(cabin, CabinArboretum.ARRIVAL);
                 player.teleportTo(player.level(), arrival.getX() + .5, arrival.getY(), arrival.getZ() + .5, Set.of(), 0, 15, false);
