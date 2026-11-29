@@ -68,7 +68,7 @@ Grove coordinates are relative to the anchor: x runs east, z runs south, and y 0
 
 The shell is one block outside the usable space:
 
-- **Walls:** at x `±(half + 1)`, at z -1 (north), and at z `size` (south), from y -3 up to the roof. They use the palette's wall planks, with wall logs on the corners.
+- **Walls:** at x `±(half + 1)`, at z -1 (north), and at z `size` (south), from y -3 up to the roof. The north wall, with the exit door and board, is the palette's wall planks. The side and south walls are glass from y 1 up, above a sill of wall planks. Wall logs stand at the corners.
 - **Roof:** glass at y `height + 1`.
 - **Ground:**
   - Grass at y 0, dirt at y -1 and -2, and a foundation of the palette's floor planks at y -3.

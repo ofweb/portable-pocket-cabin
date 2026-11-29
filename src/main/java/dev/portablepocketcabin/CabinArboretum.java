@@ -141,8 +141,10 @@ public final class CabinArboretum {
 			var r = new BlockPos(x, y, z);
 			boolean side = Math.abs(x) == half + 1, end = z == -1 || z == size;
 			BlockState state;
+			// The north wall, with the door and board, is wooden; the others are glass above a wooden sill, between log posts.
 			if (side && end) state = palette.walls().structuralWoodBlock().defaultBlockState();
-			else if (side || end) state = palette.walls().planksBlock().defaultBlockState();
+			else if (z == -1 || (side || end) && y <= 0) state = palette.walls().planksBlock().defaultBlockState();
+			else if (side || end) state = Blocks.GLASS.defaultBlockState();
 			else if (y == -3) state = palette.floor().planksBlock().defaultBlockState();
 			else if (y == height + 1) state = Blocks.GLASS.defaultBlockState();
 			else if (y == 0) state = Blocks.GRASS_BLOCK.defaultBlockState();
