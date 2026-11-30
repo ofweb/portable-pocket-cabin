@@ -189,6 +189,18 @@ final class CabinArboretumStartupCheck {
 		}
 		require(selectedSpots >= 8 && woodlandSpots >= 8, "The transition mixes the grove's trees with the woodland's: " + selectedSpots + " and " + woodlandSpots);
 
+		// A landmark deep in the woodland stands in its clearing, protected, with its door home.
+		var centre = CabinArboretum.world(cabin, CabinArboretum.CORE_CENTRE);
+		WoodlandLayout.Landmark landmark = null;
+		for (int cx = -6; cx <= 6 && landmark == null; cx++) for (int cz = -6; cz <= 6 && landmark == null; cz++)
+			landmark = WoodlandLayout.landmark(Math.floorDiv(centre.getX(), WoodlandLayout.LANDMARK_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.LANDMARK_GRID) + cz);
+		require(landmark != null, "The woodland has a landmark");
+		for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) grove.getChunk((landmark.x() >> 4) + cx, (landmark.z() >> 4) + cz);
+		for (var entry : WoodlandLandmarks.blocks(landmark).entrySet()) {
+			require(grove.getBlockState(entry.getKey()).getBlock() == entry.getValue().getBlock(), "The landmark is built: " + entry.getKey());
+			require(CabinProtection.isProtected(grove, entry.getKey()), "The landmark is protected");
+		}
+
 		// A second cabin is packed with saplings planted and one spot felled; time passes while it sleeps.
 		var sleeping = deployed(server, SLEEP_OWNER);
 		sleeping = grow(server, sleeping, 1);

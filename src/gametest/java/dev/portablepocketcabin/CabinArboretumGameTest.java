@@ -192,6 +192,36 @@ public final class CabinArboretumGameTest {
 	}
 
 	@GameTest
+	public void landmarksStandDeepInTheWoodlandAWalkApart(GameTestHelper helper) {
+		var c = CabinArboretum.anchor(12).offset(0, 0, 14);
+		var found = new java.util.ArrayList<WoodlandLayout.Landmark>();
+		int g = WoodlandLayout.LANDMARK_GRID;
+		for (int cx = Math.floorDiv(c.getX() - 3000, g); cx <= Math.floorDiv(c.getX() + 3000, g); cx++)
+			for (int cz = Math.floorDiv(c.getZ() - 3000, g); cz <= Math.floorDiv(c.getZ() + 3000, g); cz++) {
+				var landmark = WoodlandLayout.landmark(cx, cz);
+				if (landmark != null) found.add(landmark);
+			}
+		helper.assertTrue(found.size() > 200, "The woodland has landmarks: " + found.size());
+		for (var landmark : found) {
+			helper.assertTrue(Math.hypot(landmark.x() - c.getX(), landmark.z() - c.getZ()) >= WoodlandLayout.LANDMARK_START, "No landmark near the grove");
+			var kind = WoodlandLayout.ringKind(landmark.x(), landmark.z());
+			helper.assertTrue(!kind.orchard() && kind != WoodlandLayout.Kind.DARK_FOREST && kind != WoodlandLayout.Kind.OLD_GROWTH_PINE_TAIGA,
+				"Some forests have no landmarks");
+			helper.assertTrue(WoodlandLayout.kind(landmark.x() + 3, landmark.z() - 3) == WoodlandLayout.Kind.GROVE, "A landmark stands in a clearing");
+			double nearest = Double.MAX_VALUE;
+			for (var other : found) if (other != landmark) nearest = Math.min(nearest, Math.hypot(other.x() - landmark.x(), other.z() - landmark.z()));
+			helper.assertTrue(nearest >= 190, "Landmarks keep about 200 blocks apart: " + nearest);
+		}
+		var blocks = WoodlandLandmarks.blocks(found.getFirst());
+		helper.assertTrue(blocks.values().stream().filter(state -> state.is(ArboretumBlocks.RETURN_DOOR)).count() == 2
+			&& blocks.values().stream().filter(state -> state.is(net.minecraft.world.level.block.Blocks.LANTERN)).count() == 2
+			&& blocks.values().stream().filter(state -> state.is(net.minecraft.world.level.block.Blocks.DIRT_PATH)).count() == 9,
+			"A landmark has its door, two lanterns and a short path");
+		for (var pos : blocks.keySet()) helper.assertTrue(WoodlandLandmarks.isLandmark(pos), "Every landmark block is protected");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void orchardsPlantTheirTwoTreesInRows(GameTestHelper helper) {
 		var c = CabinArboretum.anchor(9).offset(0, 0, 14);
 		var trees = new java.util.HashMap<String, Integer>();

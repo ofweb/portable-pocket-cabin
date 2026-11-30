@@ -421,6 +421,23 @@ public final class CabinArboretum {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
+	/** A landmark's return door: home beside the grove's door, at its arrival spot or the nearest safe spot to it. */
+	static InteractionResult returnHome(ServerPlayer player, BlockPos door) {
+		var server = player.level().getServer();
+		CabinRecord cabin = cabinAt(server, door).orElse(null);
+		if (cabin == null) {
+			player.sendSystemMessage(Component.literal("This door leads to no grove."));
+			return InteractionResult.FAIL;
+		}
+		var grove = level(server);
+		var destination = SafeDestinationResolver.search(grove, world(cabin, ARRIVAL), player);
+		if (destination.isEmpty() || !destination.get().teleport(player, Direction.SOUTH.toYRot())) {
+			player.sendSystemMessage(Component.literal("The way home is blocked."));
+			return InteractionResult.FAIL;
+		}
+		return InteractionResult.SUCCESS_SERVER;
+	}
+
 	// Simulation
 
 	/** The chunks holding the grove, which stay simulated while the cabin is deployed. */
@@ -485,6 +502,7 @@ public final class CabinArboretum {
 
 	/** Whether this arboretum position belongs to a grove's walls, roof, foundation, doors or planting board. */
 	static boolean isProtected(MinecraftServer server, BlockPos pos) {
+		if (WoodlandLandmarks.isLandmark(pos)) return true;
 		var cabin = cabinAt(server, pos).orElse(null);
 		if (cabin == null) return false;
 		var r = relative(cabin, pos);

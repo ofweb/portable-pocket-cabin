@@ -15,17 +15,19 @@ import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * A door between the cabin and its arboretum grove (B-0023). It never opens: using it walks the player through. The
- * cabin's door leads into the grove, and the grove's exit door leads back to the corridor.
+ * A door of the arboretum (B-0023). It never opens: using it walks the player through. The cabin's door leads into the
+ * grove, the grove's exit door leads back to the corridor, and a woodland landmark's return door leads home to the grove.
  */
 final class ArboretumDoorBlock extends DoorBlock {
-	private final boolean exit;
+	enum Leads { INTO_GROVE, TO_CABIN, HOME }
+
+	private final Leads leads;
 	private final MapCodec<ArboretumDoorBlock> codec;
 
-	ArboretumDoorBlock(boolean exit, Properties properties) {
+	ArboretumDoorBlock(Leads leads, Properties properties) {
 		super(BlockSetType.SPRUCE, properties);
-		this.exit = exit;
-		this.codec = simpleCodec(p -> new ArboretumDoorBlock(exit, p));
+		this.leads = leads;
+		this.codec = simpleCodec(p -> new ArboretumDoorBlock(leads, p));
 	}
 
 	@Override
@@ -34,7 +36,11 @@ final class ArboretumDoorBlock extends DoorBlock {
 	/** Walks the player through, from either half of the door. */
 	InteractionResult use(ServerPlayer player, BlockPos pos, BlockState state) {
 		BlockPos lower = state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? pos : pos.below();
-		return exit ? CabinArboretum.leave(player, lower) : CabinArboretum.enter(player, lower);
+		return switch (leads) {
+			case INTO_GROVE -> CabinArboretum.enter(player, lower);
+			case TO_CABIN -> CabinArboretum.leave(player, lower);
+			case HOME -> CabinArboretum.returnHome(player, lower);
+		};
 	}
 
 	@Override

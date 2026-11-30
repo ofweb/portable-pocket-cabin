@@ -583,6 +583,24 @@ public final class PortablePocketCabinClientGameTest
                 pond = WoodlandLayout.pond(Math.floorDiv(centre.getX(), WoodlandLayout.POND_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.POND_GRID) + cz);
             check(pond != null, "There is a pond south of the grove");
             woodlandShot(context, world, new BlockPos(pond.x(), pond.level() + 12, pond.z() - 12), 0, 42, "woodland-pond");
+            // A landmark deep in the woodland, and its door home.
+            WoodlandLayout.Landmark landmark = null;
+            for (int cx = -6; cx <= 6 && landmark == null; cx++) for (int cz = -6; cz <= 6 && landmark == null; cz++)
+                landmark = WoodlandLayout.landmark(Math.floorDiv(centre.getX(), WoodlandLayout.LANDMARK_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.LANDMARK_GRID) + cz);
+            check(landmark != null, "There is a landmark");
+            var lamp = landmark;
+            var front = new BlockPos(lamp.x(), 0, lamp.z()).relative(lamp.facing(), 5).relative(lamp.facing().getClockWise(), 2);
+            woodlandShot(context, world, surface(front).above(2), lamp.facing().getOpposite().toYRot() - 20, 10, "woodland-landmark");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var door = new BlockPos(lamp.x(), surface(new BlockPos(lamp.x(), 0, lamp.z())).getY() + 1, lamp.z());
+                check(player.level().getBlockState(door).is(ArboretumBlocks.RETURN_DOOR), "The landmark has its door home");
+                check(CabinArboretum.returnHome(player, door).consumesAction(), "The door takes the player home");
+                var cabin = CabinRegistry.get(server).find(cabinId).orElseThrow();
+                check(player.blockPosition().closerThan(CabinArboretum.world(cabin, CabinArboretum.ARRIVAL), 3), "Home is beside the grove's door");
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            });
             // Grow the grove to its last size and open it into the woodland, with four trees planted and grown.
             world.getServer().runOnServer(server -> {
                 var registry = CabinRegistry.get(server);

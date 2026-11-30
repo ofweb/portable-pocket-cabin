@@ -126,6 +126,7 @@ final class WoodlandGenerator extends ChunkGenerator {
 	@Override
 	public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
 		super.applyBiomeDecoration(level, chunk, structures);
+		WoodlandLandmarks.build(level, chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ());
 		var features = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE);
 		int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
 		for (int x = minX; x < minX + 16; x++) for (int z = minZ; z < minZ + 16; z++) {

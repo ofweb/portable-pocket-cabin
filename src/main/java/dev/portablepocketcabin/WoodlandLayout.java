@@ -45,7 +45,15 @@ final class WoodlandLayout {
 		return cell.isEmpty() ? null : CabinArboretum.anchor(cell.getAsLong()).offset(0, 0, 14);
 	}
 
+	/** The biome at a column: the forest the rings give, or the featureless grove biome in a landmark's clearing. */
 	static Kind kind(int x, int z) {
+		var landmark = landmarkAt(x, z);
+		if (landmark != null && Math.pow(x - landmark.x(), 2) + Math.pow(z - landmark.z(), 2) <= CLEARING * CLEARING) return Kind.GROVE;
+		return ringKind(x, z);
+	}
+
+	/** The biome the rings give a column, clearings aside. */
+	static Kind ringKind(int x, int z) {
 		BlockPos centre = centre(x, z);
 		if (centre == null) return Kind.TAIGA;
 		int dx = x - centre.getX(), dz = z - centre.getZ();
@@ -83,6 +91,32 @@ final class WoodlandLayout {
 		return second && variant > 0.2 ? Kind.OLD_GROWTH_PINE_TAIGA : Kind.TAIGA;
 	}
 
+	// Return landmarks (S4): a door home in a small clearing, deep in the woodland.
+
+	static final int LANDMARK_GRID = 256, LANDMARK_START = 700, CLEARING = 6;
+
+	/** A landmark: its door's position, the height it stands on, and the way its door and path face. */
+	record Landmark(int x, int z, net.minecraft.core.Direction facing) { }
+
+	/** The landmark of a 256-block grid cell, if it has one. */
+	static Landmark landmark(int cellX, int cellZ) {
+		long h = hash(cellX * 7919L + 13, cellZ * 104729L + 7);
+		if (Math.floorMod(h, 4) == 0) return null;
+		// Two chunks either way of the cell's middle, and 6 to 9 blocks into its chunk, so it fits the chunks beside it.
+		int x = cellX * LANDMARK_GRID + (8 + (int) Math.floorMod(h >>> 8, 5) - 2) * 16 + 6 + (int) Math.floorMod(h >>> 12, 4);
+		int z = cellZ * LANDMARK_GRID + (8 + (int) Math.floorMod(h >>> 16, 5) - 2) * 16 + 6 + (int) Math.floorMod(h >>> 20, 4);
+		BlockPos centre = centre(x, z);
+		if (centre == null || Math.sqrt(Math.pow(x - centre.getX(), 2) + Math.pow(z - centre.getZ(), 2)) < LANDMARK_START) return null;
+		var kind = ringKind(x, z);
+		if (kind.orchard() || kind == Kind.DARK_FOREST || kind == Kind.OLD_GROWTH_PINE_TAIGA || kind == Kind.GROVE) return null;
+		return new Landmark(x, z, net.minecraft.core.Direction.from2DDataValue((int) Math.floorMod(h >>> 24, 4)));
+	}
+
+	/** The landmark of the grid cell holding this column, if any. A landmark keeps well inside its cell. */
+	static Landmark landmarkAt(int x, int z) {
+		return landmark(Math.floorDiv(x, LANDMARK_GRID), Math.floorDiv(z, LANDMARK_GRID));
+	}
+
 	/** The ground's height before ponds: flat over the core, gentle hills beyond. */
 	static int ground(int x, int z) {
 		BlockPos centre = centre(x, z);
@@ -98,6 +132,16 @@ final class WoodlandLayout {
 			if (distance < ORCHARD_RADIUS + 12) {
 				int level = groundAt(centre.getX() + orchardX, centre.getZ());
 				double blend = Math.clamp((distance - ORCHARD_RADIUS - 4) / 8, 0, 1);
+				height = (level - FLOOR) * (1 - blend) + height * blend;
+			}
+		}
+		// Landmark clearings are flat at their door's height, easing into the land around over six blocks.
+		var landmark = landmarkAt(x, z);
+		if (landmark != null) {
+			double distance = Math.sqrt(Math.pow(x - landmark.x(), 2) + Math.pow(z - landmark.z(), 2));
+			if (distance < CLEARING + 6) {
+				int level = groundAt(landmark.x(), landmark.z());
+				double blend = Math.clamp((distance - CLEARING) / 6, 0, 1);
 				height = (level - FLOOR) * (1 - blend) + height * blend;
 			}
 		}
@@ -131,6 +175,8 @@ final class WoodlandLayout {
 		if (centre == null) return null;
 		if (Math.max(Math.abs(x - centre.getX()), Math.abs(z - centre.getZ())) < POND_CLEARANCE + 10) return null;
 		if (kind(x, z).orchard()) return null;
+		var landmark = landmarkAt(x, z);
+		if (landmark != null && Math.abs(landmark.x() - x) < 30 && Math.abs(landmark.z() - z) < 30) return null;
 		int radius = 3 + (int) Math.floorMod(h >>> 32, 4);
 		int depth = 1 + (int) Math.floorMod(h >>> 40, 3);
 		return new Pond(x, z, radius, depth, ground(x, z));

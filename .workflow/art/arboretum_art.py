@@ -203,6 +203,7 @@ def main():
     draw("planting_board_roof", ROOF)
     door("arboretum_door", "arboretum_door")
     door("grove_door", "arboretum_door")
+    door("return_door", "arboretum_door")
     planting_board()
 
 
