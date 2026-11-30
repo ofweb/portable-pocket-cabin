@@ -1,6 +1,6 @@
 # B-0023 design, part 1: the enclosed grove
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0023
 
 This design covers the first part of the [B-0023 brief](brief.md): the arboretum door, the three enclosed grove sizes, choosing and teaching tree types, planting and replanting, and catch-up growth. The woodlands (S3), return landmarks (S4) and woodland reclamation (S5, except grove catch-up) come in later parts. This design fixes where each cabin's grove lives so the woodlands can grow around it without moving it.

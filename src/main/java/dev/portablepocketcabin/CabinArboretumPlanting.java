@@ -167,10 +167,10 @@ final class CabinArboretumPlanting {
 		return false;
 	}
 
-	/** Whether a spot is free to plant: air, or something a sapling may replace, such as snow or grass. */
+	/** Whether a spot is free to plant: air, or something a sapling may replace, such as snow, grass or wild flowers. */
 	static boolean free(ServerLevel level, BlockPos pos) {
 		var state = level.getBlockState(pos);
-		return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
+		return state.isAir() || (state.canBeReplaced() || state.is(BlockTags.FLOWERS)) && state.getFluidState().isEmpty();
 	}
 
 	/** Plants every empty spot now. Catch-up uses this once the felled spots' wait has passed. */

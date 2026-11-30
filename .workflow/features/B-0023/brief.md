@@ -1,6 +1,6 @@
 # Arboretum opens into woodlands
 
-Status: Ready (parts 1 and 2, the grove and the woodlands, implemented)
+Status: Implemented
 Feature ID: B-0023
 
 ## Goal
@@ -113,6 +113,7 @@ Installation, cultivation, woodland exploration, and return landmarks.
 - [Entrance transfer experiment](../../../experiments/arboretum-transfer/README.md).
 - [Part 1 design: the enclosed grove](design.md).
 - [Part 2 design: the woodlands](design-woodlands.md).
+- [Part 3 design: return landmarks and woodland reclamation](design-reclamation.md).
 
 ## Open questions and assumptions
 

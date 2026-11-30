@@ -201,11 +201,21 @@ final class CabinArboretumStartupCheck {
 			require(CabinProtection.isProtected(grove, entry.getKey()), "The landmark is protected");
 		}
 
+		// The woodland takes back what players leave: builds a third at a time, chests after four visits, dug ground a
+		// third at a time, and the floating logs of felled trees.
+		checkReclamation(server, cabin);
+
 		// A second cabin is packed with saplings planted and one spot felled; time passes while it sleeps.
 		var sleeping = deployed(server, SLEEP_OWNER);
 		sleeping = grow(server, sleeping, 1);
 		sleeping = plantOak(server, sleeping);
 		grove.setBlock(CabinArboretum.spots(sleeping).getFirst(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		// A tree in its woodland was felled just before packing.
+		var stump = woodlandStump(sleeping);
+		grove.getChunk(stump);
+		grove.setBlock(stump.below(), CabinWoodland.natural(stump.below()), Block.UPDATE_CLIENTS);
+		for (int y = 0; y <= 16; y++) grove.setBlock(stump.above(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		CabinWoodland.broken(grove, stump, Blocks.OAK_LOG.defaultBlockState());
 		registry.beginPacking(sleeping.uuid(), SLEEP_OWNER);
 		sleeping = registry.finishPacking(sleeping.uuid());
 		CabinSimulation.sync(server);
@@ -258,6 +268,10 @@ final class CabinArboretumStartupCheck {
 			if (grove.getBlockState(spot).is(Blocks.OAK_LOG)) trees++;
 		}
 		require(trees > 0, "Saplings grow into trees while the cabin was packed");
+		var stump = woodlandStump(sleeping);
+		require(grove.getBlockState(stump).is(Blocks.OAK_SAPLING) || grove.getBlockState(stump).is(Blocks.OAK_LOG),
+			"The woodland's felled tree is replanted, and grows, while the cabin was packed");
+		require(CabinWoodland.get(server).felled(sleeping.uuid()).isEmpty(), "The replanted stump is forgotten");
 		var before = new HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
 		for (var pos : CabinArboretum.growingSpace(sleeping)) before.put(pos, grove.getBlockState(pos));
 		CabinSimulation.sync(server);
@@ -265,6 +279,74 @@ final class CabinArboretumStartupCheck {
 		for (var entry : before.entrySet()) require(grove.getBlockState(entry.getKey()).equals(entry.getValue()), "Catch-up never runs twice");
 		server.saveEverything(false, true, false);
 		PortablePocketCabin.LOGGER.info("ARBORETUM_RECOVERY_TEST_PASSED");
+	}
+
+	/** A place for a woodland tree south of a grove, outside its transition, on the woodland's own ground. */
+	private static BlockPos woodlandStump(CabinRecord cabin) {
+		var at = CabinArboretum.world(cabin, CabinArboretum.CORE_CENTRE).offset(3, 0, 50);
+		var column = WoodlandLayout.column(at.getX(), at.getZ());
+		return new BlockPos(at.getX(), column.top() + 1, at.getZ());
+	}
+
+	private static void checkReclamation(MinecraftServer server, CabinRecord cabin) {
+		var grove = CabinArboretum.level(server);
+		var data = CabinWoodland.get(server);
+		var woodland = data.woodland(cabin.uuid());
+		var base = CabinArboretum.world(cabin, CabinArboretum.CORE_CENTRE).offset(60, 0, 0);
+		for (int cx = -1; cx <= 3; cx++) for (int cz = -1; cz <= 1; cz++) grove.getChunk((base.getX() >> 4) + cx, (base.getZ() >> 4) + cz);
+		java.util.function.IntFunction<BlockPos> surface = dx -> {
+			var column = WoodlandLayout.column(base.getX() + dx, base.getZ());
+			return new BlockPos(base.getX() + dx, column.top(), base.getZ());
+		};
+		// The test strip starts as the woodland's own bare ground, whatever trees grew there.
+		for (int dx = -2; dx <= 34; dx++) {
+			var top = surface.apply(dx);
+			grove.setBlock(top, CabinWoodland.natural(top), Block.UPDATE_CLIENTS);
+			for (int y = 1; y <= 16; y++) grove.setBlock(top.above(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		// Six bricks and a chest of diamonds, placed by players.
+		var bricks = new ArrayList<BlockPos>();
+		for (int i = 0; i < 6; i++) {
+			var pos = surface.apply(i * 2).above(3);
+			grove.setBlock(pos, Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+			CabinWoodland.placed(grove, pos);
+			bricks.add(pos);
+		}
+		var chest = surface.apply(14).above();
+		grove.setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+		((ChestBlockEntity) grove.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+		CabinWoodland.placed(grove, chest);
+		// Six blocks of ground dug out.
+		var dug = new ArrayList<BlockPos>();
+		for (int i = 0; i < 6; i++) {
+			var pos = surface.apply(20 + i);
+			var state = grove.getBlockState(pos);
+			grove.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			CabinWoodland.broken(grove, pos, state);
+			dug.add(pos);
+		}
+		// A felled tree: its bottom log cut, the rest left floating.
+		var stump = surface.apply(30).above();
+		for (int y = 0; y < 5; y++) grove.setBlock(stump.above(y), Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+		grove.setBlock(stump, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		CabinWoodland.broken(grove, stump, Blocks.OAK_LOG.defaultBlockState());
+		require(woodland.placed.size() == 7 && woodland.dug.size() == 6 && woodland.felled.containsKey(stump), "The woodland remembers builds, digging and felling: " + woodland.placed.size() + " " + woodland.dug.size() + " " + woodland.felled.keySet() + " stump " + stump);
+
+		CabinWoodland.cycle(grove, woodland);
+		require(bricks.stream().filter(pos -> grove.getBlockState(pos).isAir()).count() == 2, "A third of the builds go each time the woodland empties");
+		require(grove.getBlockState(chest).is(Blocks.CHEST), "A chest is kept through its first cycles");
+		require(dug.stream().filter(pos -> !grove.getBlockState(pos).isAir()).count() == 2, "A third of the dug ground comes back");
+		require(grove.getBlockState(stump.above(2)).isAir(), "Floating logs of a felled tree go");
+		require(CabinWoodland.replant(grove, woodland.felled.get(stump)) && grove.getBlockState(stump).is(Blocks.OAK_SAPLING), "The felled tree replants");
+		for (int i = 0; i < 4; i++) CabinWoodland.cycle(grove, woodland);
+		require(bricks.stream().allMatch(pos -> grove.getBlockState(pos).isAir()), "In time every build goes");
+		require(dug.stream().allMatch(pos -> !grove.getBlockState(pos).isAir()), "In time all the dug ground comes back");
+		require(grove.getBlockState(chest).isAir(), "After four cycles the chest goes too");
+		require(grove.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(40)).isEmpty(),
+			"Reclaimed blocks and the chest's contents vanish without drops");
+		require(woodland.placed.isEmpty() && woodland.dug.isEmpty(), "Nothing is left to reclaim");
+		woodland.felled.clear();
+		data.setDirty();
 	}
 
 	private static int count(List<ItemStack> stacks, net.minecraft.world.item.Item item) {

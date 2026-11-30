@@ -1,6 +1,6 @@
 # B-0023 design, part 3: return landmarks and woodland reclamation
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0023
 
 This design covers S4 and S5 of the [B-0023 brief](brief.md). It builds on [part 1](design.md) and [part 2](design-woodlands.md).
@@ -80,6 +80,12 @@ The cycle runs when a region that was visited becomes empty of players. That inc
 4. Every placed block's cycle count goes up by one, and the visited flag clears.
 
 The cycle loads only the chunks its tracked positions lie in. It touches nothing else, so builds in the cultivated core and the landmarks are never reclaimed.
+
+### Limits
+
+- Water a player scoops from a pond with a bucket is not tracked. Ponds are wider than two blocks, so vanilla water refills such holes from the source blocks around them.
+- Ground under a pond that a player digs out is tracked and comes back as sand.
+- A fruit tree felled in the woodland outside an orchard replants by its log's kind.
 
 ### Catch-up
 

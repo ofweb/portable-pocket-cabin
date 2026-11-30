@@ -54,7 +54,7 @@ final class WoodlandGenerator extends ChunkGenerator {
 
 	@Override protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
 
-	private static BlockState block(int y, WoodlandLayout.Column column) {
+	static BlockState block(int y, WoodlandLayout.Column column) {
 		if (y == 0) return Blocks.BEDROCK.defaultBlockState();
 		if (y <= column.top() - 4) return Blocks.STONE.defaultBlockState();
 		if (y < column.top()) return column.sandy() && y >= column.top() - 1 ? Blocks.SAND.defaultBlockState() : Blocks.DIRT.defaultBlockState();

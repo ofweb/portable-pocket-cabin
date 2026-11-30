@@ -1,6 +1,6 @@
 # B-0023 design, part 2: the woodlands
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0023
 
 This design covers S3 of the [B-0023 brief](brief.md): the woodlands around each cabin's grove, and the final purchase that opens the grove into them. It builds on [part 1](design.md). Return landmarks (S4) and woodland reclamation and replanting (S5) are part 3.

@@ -21,7 +21,8 @@
     "CabinStationButtonMixin",
     "CabinStationRecipeMixin",
     "CabinStationQuickMoveMixin",
-    "ArboretumTreeMixin"
+    "ArboretumTreeMixin",
+    "WoodlandPlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

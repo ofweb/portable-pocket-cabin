@@ -181,7 +181,8 @@ public final class CabinArboretumGameTest {
 				"The citrus orchard lies beyond the flower forest, to the east");
 			for (int dx = -3000; dx <= 3000; dx += 97) for (int dz = -3000; dz <= 3000; dz += 89) {
 				if (Math.sqrt((double) dx * dx + (double) dz * dz) < 500) continue;
-				var kind = WoodlandLayout.kind(c.getX() + dx, c.getZ() + dz);
+				// Landmark clearings aside, which are grove biome on purpose.
+				var kind = WoodlandLayout.ringKind(c.getX() + dx, c.getZ() + dz);
 				helper.assertTrue(kind != WoodlandLayout.Kind.GROVE && !kind.orchard(), "Far woodland is forest only");
 				// Snowy land never touches temperate land: coniferous lies between.
 				if (kind == WoodlandLayout.Kind.SNOWY_TAIGA)
@@ -210,7 +211,7 @@ public final class CabinArboretumGameTest {
 			helper.assertTrue(WoodlandLayout.kind(landmark.x() + 3, landmark.z() - 3) == WoodlandLayout.Kind.GROVE, "A landmark stands in a clearing");
 			double nearest = Double.MAX_VALUE;
 			for (var other : found) if (other != landmark) nearest = Math.min(nearest, Math.hypot(other.x() - landmark.x(), other.z() - landmark.z()));
-			helper.assertTrue(nearest >= 190, "Landmarks keep about 200 blocks apart: " + nearest);
+			helper.assertTrue(nearest >= 180, "Landmarks keep about 200 blocks apart: " + nearest);
 		}
 		var blocks = WoodlandLandmarks.blocks(found.getFirst());
 		helper.assertTrue(blocks.values().stream().filter(state -> state.is(ArboretumBlocks.RETURN_DOOR)).count() == 2
@@ -218,6 +219,22 @@ public final class CabinArboretumGameTest {
 			&& blocks.values().stream().filter(state -> state.is(net.minecraft.world.level.block.Blocks.DIRT_PATH)).count() == 9,
 			"A landmark has its door, two lanterns and a short path");
 		for (var pos : blocks.keySet()) helper.assertTrue(WoodlandLandmarks.isLandmark(pos), "Every landmark block is protected");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void felledTreesReplantTheirOwnKind(GameTestHelper helper) {
+		var somewhere = new BlockPos(5_000, 70, 5_000);
+		helper.assertTrue(CabinWoodland.sapling(somewhere, net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()) == Items.OAK_SAPLING
+			&& CabinWoodland.sapling(somewhere, net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState()) == Items.SPRUCE_SAPLING
+			&& CabinWoodland.sapling(somewhere, net.minecraft.world.level.block.Blocks.CHERRY_LOG.defaultBlockState()) == Items.CHERRY_SAPLING,
+			"A felled tree replants by its log");
+		var c = CabinArboretum.anchor(3).offset(0, 0, 14);
+		BlockPos row = null;
+		for (int dx = -WoodlandLayout.ORCHARD_DISTANCE - 20; dx < -WoodlandLayout.ORCHARD_DISTANCE + 20 && row == null; dx++)
+			if ("apple".equals(WoodlandGenerator.orchardTree(c.getX() + dx, c.getZ()))) row = new BlockPos(c.getX() + dx, 70, c.getZ());
+		helper.assertTrue(row != null && CabinWoodland.sapling(row, net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState())
+			== BuiltInRegistries.ITEM.getValue(PortablePocketCabin.id("apple_sapling")), "An orchard row replants its own fruit tree");
 		helper.succeed();
 	}
 

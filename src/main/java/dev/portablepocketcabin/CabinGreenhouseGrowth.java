@@ -110,11 +110,29 @@ final class CabinGreenhouseGrowth extends SavedData {
 			receipt = new CompoundTag();
 			receipt.putLong("elapsed", Math.max(0, data.clock - data.groveSleeps.getOrDefault(cabin.uuid(), data.clock)));
 			receipt.putLong("seed", level.getRandom().nextLong());
-			receipt.put("blocks", snapshot(level, CabinArboretum.growingSpace(cabin)));
+			// The woodland's felled stumps replant and grow too: the space around each joins the receipt.
+			var space = new LinkedHashSet<>(CabinArboretum.growingSpace(cabin));
+			var stumps = new ListTag();
+			for (var felled : CabinWoodland.get(level.getServer()).felled(cabin.uuid())) {
+				var entry = new CompoundTag();
+				CabinCorridorSnapshot.putPosition(entry, "pos", felled.pos());
+				entry.putString("sapling", felled.sapling().toString());
+				entry.putLong("time", felled.time());
+				stumps.add(entry);
+				for (var pos : BlockPos.betweenClosed(felled.pos().offset(-4, -1, -4), felled.pos().offset(4, 20, 4))) space.add(pos.immutable());
+			}
+			receipt.put("felled", stumps);
+			receipt.put("blocks", snapshot(level, space));
 			write(path, receipt);
 		}
 		var original = restore(receipt);
 		long elapsed = receipt.getLongOr("elapsed", 0);
+		var stumps = new ArrayList<CabinWoodland.Felled>();
+		for (var tag : receipt.getListOrEmpty("felled")) {
+			var entry = (CompoundTag) tag;
+			stumps.add(new CabinWoodland.Felled(CabinCorridorSnapshot.position(entry, "pos"),
+				net.minecraft.resources.Identifier.parse(entry.getStringOr("sapling", "minecraft:oak_sapling")), entry.getLongOr("time", 0)));
+		}
 		CabinCorridors.applyWorldEffect(() -> {
 			original.forEach((pos, state) -> {
 				if (!level.getBlockState(pos).equals(state)) level.setBlock(pos, state, CabinCorridorSnapshot.FLAGS);
@@ -122,11 +140,16 @@ final class CabinGreenhouseGrowth extends SavedData {
 			waitForLight(level, original.keySet());
 			var random = RandomSource.create(receipt.getLongOr("seed", 0));
 			// Elapsed time is counted in random-tick selections, randomTickSpeed per server tick.
-			if (elapsed >= (long) CabinArboretumPlanting.REPLANT_DELAY * level.getGameRules().get(GameRules.RANDOM_TICK_SPEED))
+			var growing = new LinkedHashSet<>(CabinArboretum.growingSpace(cabin));
+			if (elapsed >= (long) CabinArboretumPlanting.REPLANT_DELAY * level.getGameRules().get(GameRules.RANDOM_TICK_SPEED)) {
 				CabinArboretumPlanting.plantAll(level, cabin, random);
-			catchUp(level, original.keySet(), elapsed, random.nextLong());
+				for (var felled : stumps) if (CabinWoodland.replant(level, felled)) growing.add(felled.pos());
+			}
+			catchUp(level, growing, elapsed, random.nextLong());
 		});
 		level.getServer().saveEverything(false, true, false);
+		for (var felled : stumps)
+			if (!level.getBlockState(felled.pos()).isAir()) CabinWoodland.get(level.getServer()).replanted(cabin.uuid(), felled.pos());
 		data.groveSleeps.remove(cabin.uuid()); data.setDirty();
 		level.getServer().saveEverything(false, true, false);
 		try {

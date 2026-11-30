@@ -589,8 +589,9 @@ public final class PortablePocketCabinClientGameTest
                 landmark = WoodlandLayout.landmark(Math.floorDiv(centre.getX(), WoodlandLayout.LANDMARK_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.LANDMARK_GRID) + cz);
             check(landmark != null, "There is a landmark");
             var lamp = landmark;
-            var front = new BlockPos(lamp.x(), 0, lamp.z()).relative(lamp.facing(), 5).relative(lamp.facing().getClockWise(), 2);
-            woodlandShot(context, world, surface(front).above(2), lamp.facing().getOpposite().toYRot() - 20, 10, "woodland-landmark");
+            var front = new BlockPos(lamp.x(), 0, lamp.z()).relative(lamp.facing(), 8).relative(lamp.facing().getClockWise(), 3);
+            float towardDoor = (float) Math.toDegrees(Math.atan2(-(lamp.x() - front.getX() - .0), lamp.z() - front.getZ()));
+            woodlandShot(context, world, surface(front).above(3), towardDoor, 14, "woodland-landmark");
             world.getServer().runOnServer(server -> {
                 var player = world.getConnection().getServerPlayer();
                 player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
