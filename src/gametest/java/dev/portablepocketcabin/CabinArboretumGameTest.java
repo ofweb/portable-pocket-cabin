@@ -140,6 +140,68 @@ public final class CabinArboretumGameTest {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void woodlandRingsPutEachForestInItsPlace(GameTestHelper helper) {
+		for (long cell : new long[]{0, 4321}) {
+			var c = CabinArboretum.anchor(cell).offset(0, 0, 14);
+			for (int dx = -26; dx <= 26; dx += 2) for (int dz = -26; dz <= 26; dz += 2)
+				helper.assertTrue(WoodlandLayout.kind(c.getX() + dx, c.getZ() + dz) == WoodlandLayout.Kind.GROVE, "The core square is all grove");
+			helper.assertTrue(WoodlandLayout.kind(c.getX(), c.getZ() + 100) == WoodlandLayout.Kind.FOREST, "Oak forest lies south");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() - 100, c.getZ()) == WoodlandLayout.Kind.BIRCH_FOREST, "Birch lies west");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() + 100, c.getZ()) == WoodlandLayout.Kind.FLOWER_FOREST, "Flower forest lies east");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() - 70, c.getZ() - 70) == WoodlandLayout.Kind.TAIGA, "Taiga lies northwest");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() + 70, c.getZ() - 70) == WoodlandLayout.Kind.SNOWY_TAIGA, "Snowy taiga lies northeast");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() - WoodlandLayout.ORCHARD_DISTANCE, c.getZ()) == WoodlandLayout.Kind.APPLE_ORCHARD,
+				"The apple orchard lies beyond the birch, to the west");
+			helper.assertTrue(WoodlandLayout.kind(c.getX() + WoodlandLayout.ORCHARD_DISTANCE, c.getZ()) == WoodlandLayout.Kind.CITRUS_ORCHARD,
+				"The citrus orchard lies beyond the flower forest, to the east");
+			for (int dx = -3000; dx <= 3000; dx += 97) for (int dz = -3000; dz <= 3000; dz += 89) {
+				if (Math.sqrt((double) dx * dx + (double) dz * dz) < 500) continue;
+				var kind = WoodlandLayout.kind(c.getX() + dx, c.getZ() + dz);
+				helper.assertTrue(kind != WoodlandLayout.Kind.GROVE && !kind.orchard(), "Far woodland is forest only");
+				// Snowy land never touches temperate land: coniferous lies between.
+				if (kind == WoodlandLayout.Kind.SNOWY_TAIGA)
+					helper.assertTrue(!WoodlandLayout.kind(c.getX() + dx + 40, c.getZ() + dz).temperate(), "Taiga lies between snow and temperate forest");
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void woodlandGroundIsFlatAtTheCoreAndPondsKeepAway(GameTestHelper helper) {
+		var c = CabinArboretum.anchor(77).offset(0, 0, 14);
+		for (int dx = -26; dx <= 26; dx++) for (int dz = -26; dz <= 26; dz++) {
+			var column = WoodlandLayout.column(c.getX() + dx, c.getZ() + dz);
+			helper.assertTrue(column.top() == CabinArboretum.FLOOR_Y && column.water() < 0, "The core is flat, dry ground at the floor height");
+		}
+		int ponds = 0;
+		for (int cx = -12; cx <= 12; cx++) for (int cz = -12; cz <= 12; cz++) {
+			var pond = WoodlandLayout.pond(Math.floorDiv(c.getX(), WoodlandLayout.POND_GRID) + cx, Math.floorDiv(c.getZ(), WoodlandLayout.POND_GRID) + cz);
+			if (pond == null) continue;
+			ponds++;
+			helper.assertTrue(Math.max(Math.abs(pond.x() - c.getX()), Math.abs(pond.z() - c.getZ())) >= WoodlandLayout.POND_CLEARANCE, "Ponds keep away from the core");
+			helper.assertTrue(pond.radius() * 2 >= 5 && pond.radius() * 2 <= 12 && pond.depth() >= 1 && pond.depth() <= 3, "Ponds are 5 to 12 across and 1 to 3 deep");
+		}
+		helper.assertTrue(ponds > 20, "The woodland has ponds: " + ponds);
+		for (int step = 30; step < 60; step++)
+			helper.assertTrue(Math.abs(WoodlandLayout.ground(c.getX() + step, c.getZ()) - CabinArboretum.FLOOR_Y) <= 3, "The first ring stays within three blocks of the floor");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void woodlandBiomesSpawnNothingDangerous(GameTestHelper helper) {
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+		var allowed = java.util.Set.of("cow", "pig", "sheep", "chicken", "rabbit", "fox");
+		for (var kind : WoodlandLayout.Kind.values()) {
+			var biome = biomes.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+				PortablePocketCabin.id(kind.biome))).value();
+			helper.assertTrue(biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).isEmpty(), kind + " has no monsters");
+			for (var spawn : biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap())
+				helper.assertTrue(allowed.contains(BuiltInRegistries.ENTITY_TYPE.getKey(spawn.value().type()).getPath()), kind + " spawns only gentle animals");
+		}
+		helper.succeed();
+	}
+
 	private static CabinUpgradeCatalog.Offer offer(CabinRecord cabin, WorldAttunement attunement) {
 		return CabinUpgradeCatalog.groups(cabin, attunement, CabinUpgradeDefinitions.current()).stream()
 			.filter(g -> g.title().equals("Arboretum")).findFirst().orElseThrow().panels().getFirst();

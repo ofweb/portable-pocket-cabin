@@ -1,13 +1,9 @@
 {
   "type": "portable_pocket_cabin:arboretum",
   "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "portable_pocket_cabin:arboretum_grove",
-      "features": false,
-      "lakes": false,
-      "layers": [],
-      "structure_overrides": []
+    "type": "portable_pocket_cabin:woodland",
+    "biome_source": {
+      "type": "portable_pocket_cabin:woodland"
     }
   }
 }

@@ -200,10 +200,16 @@ public final class CabinArboretum {
 			if (current > 0 && inVolume(current, r)) continue;
 			var pos = world(cabin, r);
 			grove.getChunk(pos);
-			if (!grove.getBlockState(pos).isAir())
+			if (!natural(grove.getBlockState(pos)))
 				return CabinUpgradeService.Outcome.failure("Arboretum growth is obstructed at " + pos.toShortString());
 		}
 		return CabinUpgradeService.Outcome.success("");
+	}
+
+	/** The woodland's own ground and plants, which the grove may build over. */
+	static boolean natural(BlockState state) {
+		return state.isAir() || state.canBeReplaced() || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.STONE)
+			|| state.is(Blocks.SAND) || state.is(Blocks.BEDROCK);
 	}
 
 	static void install(ServerLevel pocket, CabinRecord cabin, CabinUpgradeState.Installation installation) {

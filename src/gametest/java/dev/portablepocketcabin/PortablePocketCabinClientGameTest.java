@@ -51,6 +51,10 @@ public final class PortablePocketCabinClientGameTest
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
         boolean captureAll = "1".equals(System.getenv("PPC_CAPTURE_ALL"));
+        if ("1".equals(System.getenv("PPC_TEST_WOODLAND"))) {
+            captureWoodland(context);
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_ARBORETUM"))) {
             captureArboretum(context);
             return;
@@ -544,6 +548,60 @@ public final class PortablePocketCabinClientGameTest
             world.getConnection().waitForClientboundPackets();
             context.waitFor(client -> client.level != null && client.level.dimension().equals(PocketDimension.LEVEL_KEY));
         }
+    }
+
+    /** The woodland around a grove (B-0023 part 2): through the glass, each first-ring forest, the orchards and a pond. */
+    private static void captureWoodland(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID cabinId = createCabin(world, false);
+            BlockPos centre = world.getServer().computeOnServer(server -> {
+                var registry = CabinRegistry.get(server);
+                var player = world.getConnection().getServerPlayer();
+                var cabin = registry.find(cabinId).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(), cabin, 5);
+                cabin = registry.expandGeneralSpace(cabinId, cabin.owner(), 3, 5, 21);
+                registry.updateUpgradeState(cabinId, cabin.upgrades().withArboretum(CabinArboretumState.EMPTY.reveal()));
+                arboretumSize(server, world, cabinId, 1);
+                cabin = registry.find(cabinId).orElseThrow();
+                check(CabinArboretum.enter(player, CabinArboretum.door(cabin)).consumesAction(), "The door leads into the grove");
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                return CabinArboretum.anchor(cabin.cellIndex()).offset(0, 0, 14);
+            });
+            woodlandShot(context, world, centre.offset(0, 1, -13), 0, 5, "woodland-through-glass");
+            woodlandShot(context, world, centre.offset(0, 60, -90), 0, 35, "woodland-from-above");
+            int[][] views = {{0, 90, 0}, {-90, 0, -90}, {90, 0, 90}, {-60, -60, -135}, {60, -60, 135}};
+            String[] names = {"south-forest", "west-birch", "east-flower-forest", "northwest-taiga", "northeast-snowy-taiga"};
+            for (int i = 0; i < views.length; i++) {
+                var view = centre.offset(views[i][0], 0, views[i][1]);
+                woodlandShot(context, world, surface(view).above(16), views[i][2] + 180, 28, "woodland-" + names[i]);
+            }
+            woodlandShot(context, world, surface(centre.offset(-WoodlandLayout.ORCHARD_DISTANCE + 34, 0, 0)).above(14), 90, 25, "woodland-apple-orchard");
+            woodlandShot(context, world, surface(centre.offset(WoodlandLayout.ORCHARD_DISTANCE - 34, 0, 0)).above(14), -90, 25, "woodland-citrus-orchard");
+            WoodlandLayout.Pond pond = null;
+            for (int cx = -6; cx <= 6 && pond == null; cx++) for (int cz = 2; cz <= 6 && pond == null; cz++)
+                pond = WoodlandLayout.pond(Math.floorDiv(centre.getX(), WoodlandLayout.POND_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.POND_GRID) + cz);
+            check(pond != null, "There is a pond south of the grove");
+            woodlandShot(context, world, new BlockPos(pond.x(), pond.level() + 12, pond.z() - 12), 0, 42, "woodland-pond");
+        }
+    }
+
+    private static BlockPos surface(BlockPos pos) {
+        var column = WoodlandLayout.column(pos.getX(), pos.getZ());
+        return new BlockPos(pos.getX(), Math.max(column.top(), column.water()), pos.getZ());
+    }
+
+    private static void woodlandShot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos at, float yaw, float pitch, String name) {
+        world.getServer().runOnServer(server -> {
+            var player = world.getConnection().getServerPlayer();
+            player.teleportTo(server.getLevel(CabinArboretum.LEVEL_KEY), at.getX() + .5, at.getY(), at.getZ() + .5, Set.of(), yaw, pitch, false);
+        });
+        world.getConnection().waitForClientboundPackets();
+        context.waitFor(client -> client.level != null && client.level.dimension().equals(CabinArboretum.LEVEL_KEY));
+        context.waitTicks(40);
+        world.getConnection().waitForChunksRender();
+        context.waitTicks(10);
+        capture(context, name);
     }
 
     private static void arboretumSize(net.minecraft.server.MinecraftServer server, TestSingleplayerContext world, UUID cabinId, int level) {

@@ -88,7 +88,7 @@ final class CabinArboretumStartupCheck {
 
 		// The first size: an obstruction in the empty dimension refuses before anything changes.
 		BlockPos blocker = CabinArboretum.world(cabin, new BlockPos(4, 5, 3));
-		grove.setBlock(blocker, Blocks.STONE.defaultBlockState(), CabinCorridorSnapshot.FLAGS);
+		grove.setBlock(blocker, Blocks.DIAMOND_BLOCK.defaultBlockState(), CabinCorridorSnapshot.FLAGS);
 		require(!CabinArboretum.validate(pocket, cabin, 1).success(), "An obstruction refuses the purchase");
 		grove.setBlock(blocker, Blocks.AIR.defaultBlockState(), CabinCorridorSnapshot.FLAGS);
 		cabin = grow(server, cabin, 1);
@@ -155,7 +155,9 @@ final class CabinArboretumStartupCheck {
 		int half = CabinArboretum.half(2);
 		for (int x = -half - 4; x <= half + 4; x++) for (int z = -4; z <= CabinArboretum.SIZES[2] + 4; z++) for (int y = -3; y <= CabinArboretum.HEIGHTS[2] + 12; y++) {
 			var r = new BlockPos(x, y, z);
-			if (!CabinArboretum.inVolume(2, r)) require(grove.getBlockState(CabinArboretum.world(cabin, r)).isAir(), "Trees stay inside the grove, but one reached " + r);
+			var outside = grove.getBlockState(CabinArboretum.world(cabin, r));
+			if (!CabinArboretum.inVolume(2, r)) require(!outside.is(net.minecraft.tags.BlockTags.LOGS) && !outside.is(net.minecraft.tags.BlockTags.LEAVES),
+				"Trees stay inside the grove, but one reached " + r);
 		}
 
 		cabin = grow(server, cabin, 3);

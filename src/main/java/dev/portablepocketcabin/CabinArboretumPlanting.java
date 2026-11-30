@@ -75,6 +75,7 @@ final class CabinArboretumPlanting {
 	static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 == 0) tick(server);
+			if (server.getTickCount() % 10 == 0) keepInRegion(server);
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(EMPTY_SINCE::remove);
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
@@ -88,6 +89,27 @@ final class CabinArboretumPlanting {
 			boolean spot = typeOf(state).isPresent() && isSpotCell(cabin, BlockPos.containing(origin));
 			if (leaves || spot) drops.removeIf(stack -> types().contains(stack.getItem()) || stack.is(net.minecraft.tags.ItemTags.SAPLINGS));
 		});
+	}
+
+	/** How close to its region's edge a player may walk before the woodland turns them back. */
+	static final int EDGE_MARGIN = 512;
+
+	/** Players walking toward the edge of their cabin's region are turned back, so each woodland stays its own. */
+	static void keepInRegion(MinecraftServer server) {
+		ServerLevel level = server.getLevel(CabinArboretum.LEVEL_KEY);
+		if (level == null) return;
+		int limit = CabinArboretum.REGION_SPACING / 2 - EDGE_MARGIN;
+		for (var player : level.players()) {
+			var cell = CabinArboretum.regionAt(player.blockPosition());
+			var anchor = cell.isEmpty() ? null : CabinArboretum.anchor(cell.getAsLong());
+			if (anchor != null && Math.abs(player.getBlockX() - anchor.getX()) <= limit && Math.abs(player.getBlockZ() - anchor.getZ()) <= limit) continue;
+			if (anchor == null) continue;
+			int x = Math.clamp(player.getBlockX(), anchor.getX() - limit + 8, anchor.getX() + limit - 8);
+			int z = Math.clamp(player.getBlockZ(), anchor.getZ() - limit + 8, anchor.getZ() + limit - 8);
+			var column = WoodlandLayout.column(x, z);
+			player.teleportTo(level, x + .5, Math.max(column.top(), column.water()) + 1, z + .5, java.util.Set.of(), player.getYRot() + 180, 0, false);
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("The woodland thins out here."));
+		}
 	}
 
 	private static void tick(MinecraftServer server) {

@@ -36,6 +36,7 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinEnchanting.register();
 		CabinEnchantingMenu.register();
 		ArboretumBlocks.register();
+		WoodlandGenerator.register();
 		CabinArboretumMenu.register();
 		CabinArboretumPlanting.register();
 		CabinStation.register();
