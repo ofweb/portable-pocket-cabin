@@ -27,8 +27,13 @@ import java.util.*;
  */
 public final class CabinArboretum {
 	static final ResourceKey<Level> LEVEL_KEY = ResourceKey.create(Registries.DIMENSION, PortablePocketCabin.id("arboretum"));
-	static final int[] SIZES = {0, 7, 19, 29};
-	static final int[] HEIGHTS = {0, 9, 12, 15};
+	static final int[] SIZES = {0, 7, 19, 29, 29};
+	static final int[] HEIGHTS = {0, 9, 12, 15, 15};
+	/** The last size, Woodlands, opens the 29x29 grove into the woodland around it. */
+	static final int OPEN = 4;
+	/** Half the transition square around the core centre, (0, 0, 14): 51x51. */
+	static final int TRANSITION = 25;
+	static final BlockPos CORE_CENTRE = new BlockPos(0, 0, 14);
 	static final int REGION_SPACING = 32_768;
 	static final int REGION_COLUMNS = 1_800;
 	static final int REGION_ORIGIN = -(REGION_COLUMNS - 1) * (REGION_SPACING / 2);
@@ -85,18 +90,30 @@ public final class CabinArboretum {
 
 	static BlockPos world(CabinRecord cabin, BlockPos relative) { return anchor(cabin.cellIndex()).offset(relative); }
 
-	/** Inside the walls, roof and foundation: the floor, its dirt, and the open space above. */
+	/** Inside the walls, roof and foundation: the floor, its dirt, and the open space above. An open grove has no roof. */
 	static boolean inside(int level, BlockPos r) {
 		int half = half(level);
-		return Math.abs(r.getX()) <= half && r.getZ() >= 0 && r.getZ() < SIZES[level] && r.getY() >= -2 && r.getY() <= HEIGHTS[level];
+		return Math.abs(r.getX()) <= half && r.getZ() >= 0 && r.getZ() < SIZES[level] && r.getY() >= -2
+			&& (level >= OPEN || r.getY() <= HEIGHTS[level]);
 	}
 
+	/** The grove's block, shell included; for an open grove, the whole 51x51 transition around it. */
 	static boolean inVolume(int level, BlockPos r) {
+		if (level >= OPEN) return Math.abs(r.getX()) <= TRANSITION + 1 && Math.abs(r.getZ() - CORE_CENTRE.getZ()) <= TRANSITION + 1
+			&& r.getY() >= -3 && r.getY() <= HEIGHTS[level] + 24;
 		int half = half(level);
 		return Math.abs(r.getX()) <= half + 1 && r.getZ() >= -1 && r.getZ() <= SIZES[level] && r.getY() >= -3 && r.getY() <= HEIGHTS[level] + 1;
 	}
 
-	static boolean isShell(int level, BlockPos r) { return inVolume(level, r) && !inside(level, r); }
+	/** The protected structure: walls, roof and foundation; once open, only the freestanding north wall and the foundation. */
+	static boolean isShell(int level, BlockPos r) {
+		if (level >= OPEN) {
+			int half = half(level);
+			return r.getZ() == -1 && Math.abs(r.getX()) <= half + 1 && r.getY() >= -3 && r.getY() <= HEIGHTS[level] + 1
+				|| r.getY() == -3 && Math.abs(r.getX()) <= half && r.getZ() >= 0 && r.getZ() < SIZES[level];
+		}
+		return inVolume(level, r) && !inside(level, r);
+	}
 
 	static List<BlockPos> grid(int level) {
 		var result = new ArrayList<BlockPos>();
@@ -106,10 +123,62 @@ public final class CabinArboretum {
 		return List.copyOf(result);
 	}
 
-	/** Grid spots in world positions for the cabin's current grove. */
+	/** Grid spots in world positions for the cabin's current grove, with the transition spots once it is open. */
 	static List<BlockPos> spots(CabinRecord cabin) {
 		int level = cabin.upgrades().arboretum().level();
-		return level == 0 ? List.of() : grid(level).stream().map(r -> world(cabin, r)).toList();
+		if (level == 0) return List.of();
+		var result = new ArrayList<BlockPos>();
+		for (var r : grid(level)) result.add(world(cabin, r));
+		if (level >= OPEN) for (var spot : transition(cabin.cellIndex())) result.add(world(cabin, spot.pos()));
+		return List.copyOf(result);
+	}
+
+	/**
+	 * A transition spot: the grid continued out to 51x51, each spot pushed further off the grid the further out it lies,
+	 * and planted with the selected types or with the nearby woodland's own trees, the woodland's share growing outward.
+	 */
+	record TransitionSpot(BlockPos pos, boolean selected, WoodlandLayout.Kind woodland) { }
+
+	private static final Map<Long, List<TransitionSpot>> TRANSITIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** The transition spots of the grove in this cell's region. Where each spot leads depends on its own woodland. */
+	static List<TransitionSpot> transition(long cell) {
+		return TRANSITIONS.computeIfAbsent(cell, CabinArboretum::buildTransition);
+	}
+
+	private static List<TransitionSpot> buildTransition(long cell) {
+		var anchor = anchor(cell);
+		var result = new ArrayList<TransitionSpot>();
+		int centreZ = CORE_CENTRE.getZ();
+		for (int x = -TRANSITION + 3; x <= TRANSITION - 1; x += 4) for (int z = centreZ - TRANSITION; z <= centreZ + TRANSITION - 1; z += 4) {
+			// The lattice continues the core grid: x two more than a multiple of four, z one more.
+			if (Math.floorMod(x, 4) != 2 || Math.floorMod(z, 4) != 1) continue;
+			if (Math.abs(x) <= 14 && z >= -1 && z <= 29) continue;
+			int out = Math.max(Math.abs(x) - 14, Math.max(-1 - z, z - 29));
+			double share = Math.clamp(1 - out / 12.0, 0, 1);
+			long h = (long) x * 0x9E3779B97F4A7C15L ^ (long) z * 0xC2B2AE3D27D4EB4FL;
+			h ^= h >>> 29; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 31;
+			int jitter = (int) Math.round(2 * Math.min(1, out / 12.0));
+			int jx = jitter == 0 ? 0 : (int) Math.floorMod(h, 2L * jitter + 1) - jitter;
+			int jz = jitter == 0 ? 0 : (int) Math.floorMod(h >>> 16, 2L * jitter + 1) - jitter;
+			var pos = new BlockPos(x + jx, 1, z + jz);
+			if (Math.abs(pos.getX()) > TRANSITION || Math.abs(pos.getZ() - centreZ) > TRANSITION) continue;
+			// Keep the freestanding wall clear of trunks.
+			if (Math.abs(pos.getZ() + 1) <= 1 && Math.abs(pos.getX()) <= 16) continue;
+			boolean selected = Math.floorMod(h >>> 32, 1000) < share * 1000;
+			// The woodland that lies beyond this spot, in the direction it faces from the core.
+			double length = Math.sqrt(x * x + (double) (z - centreZ) * (z - centreZ));
+			var kind = WoodlandLayout.kind(anchor.getX() + (int) Math.round(x / length * 60),
+				anchor.getZ() + centreZ + (int) Math.round((z - centreZ) / length * 60));
+			result.add(new TransitionSpot(pos, selected, kind));
+		}
+		return List.copyOf(result);
+	}
+
+	/** The transition spot at this grove-relative position, if any. */
+	static Optional<TransitionSpot> transitionSpot(CabinRecord cabin, BlockPos r) {
+		if (cabin.upgrades().arboretum().level() < OPEN) return Optional.empty();
+		return transition(cabin.cellIndex()).stream().filter(spot -> spot.pos().equals(r)).findFirst();
 	}
 
 	static boolean isSpot(CabinRecord cabin, BlockPos pos) { return spots(cabin).contains(pos); }
@@ -117,6 +186,10 @@ public final class CabinArboretum {
 	/** The wall torches lighting the grove's edges at night, keyed by position, each facing away from its wall. */
 	static Map<BlockPos, Direction> torches(int level) {
 		var result = new LinkedHashMap<BlockPos, Direction>();
+		if (level >= OPEN) {
+			torches(level - 1).forEach((r, facing) -> { if (r.getZ() == 0) result.put(r, facing); });
+			return result;
+		}
 		int half = half(level), size = SIZES[level];
 		for (int z = 3; z < size; z += 4) {
 			result.put(new BlockPos(-half, 3, z), Direction.EAST);
@@ -195,6 +268,8 @@ public final class CabinArboretum {
 			}
 		}
 		var grove = level(pocket.getServer());
+		// Opening the grove builds nothing new: it only takes walls and roof away.
+		if (target >= OPEN) return CabinUpgradeService.Outcome.success("");
 		for (var entry : defaults(cabin, target).entrySet()) {
 			var r = entry.getKey();
 			if (current > 0 && inVolume(current, r)) continue;
@@ -215,6 +290,11 @@ public final class CabinArboretum {
 	static void install(ServerLevel pocket, CabinRecord cabin, CabinUpgradeState.Installation installation) {
 		var grove = level(pocket.getServer());
 		int from = installation.expectedState(), to = installation.targetState();
+		if (to >= OPEN) {
+			CabinCorridors.applyWorldEffect(() -> open(grove, cabin));
+			pocket.getServer().saveEverything(false, true, false);
+			return;
+		}
 		CabinCorridors.applyWorldEffect(() -> {
 			if (from == 0) {
 				if (!cabin.progression().corridors().contains(CabinCorridor.WEST))
@@ -236,6 +316,61 @@ public final class CabinArboretum {
 			}
 		});
 		pocket.getServer().saveEverything(false, true, false);
+	}
+
+	/**
+	 * Opens the 29x29 grove into the woodland: the roof and the side and south walls go, the ground where they stood
+	 * becomes grass over dirt, and the north wall stays standing with its door and board. Markers of the woodland beyond
+	 * are scattered at the transition's edge. Every step sets plain blocks, so running it again gives the same grove.
+	 */
+	static void open(ServerLevel grove, CabinRecord cabin) {
+		int level = OPEN - 1, half = half(level), size = SIZES[level], height = HEIGHTS[level];
+		torches(level).keySet().forEach(r -> {
+			if (r.getZ() != 0 && grove.getBlockState(world(cabin, r)).is(Blocks.WALL_TORCH))
+				grove.setBlock(world(cabin, r), Blocks.AIR.defaultBlockState(), CabinCorridorSnapshot.FLAGS);
+		});
+		for (int x = -half - 1; x <= half + 1; x++) for (int z = 0; z <= size; z++) for (int y = -3; y <= height + 1; y++) {
+			var r = new BlockPos(x, y, z);
+			boolean wall = Math.abs(x) == half + 1 || z == size, roof = y == height + 1 && !wall;
+			if (!wall && !roof) continue;
+			BlockState state = y > 0 ? Blocks.AIR.defaultBlockState() : y == 0 ? Blocks.GRASS_BLOCK.defaultBlockState()
+				: y == -3 ? Blocks.STONE.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+			grove.setBlock(world(cabin, r), state, CabinCorridorSnapshot.FLAGS);
+		}
+		markers(grove, cabin);
+	}
+
+	/**
+	 * Clues to the woodland beyond, inside the transition: near 39x39, tiny snow patches toward the snowy northeast and
+	 * isolated undergrowth elsewhere; near 45x45, snow cover toward the northeast and a few flowers elsewhere.
+	 */
+	static void markers(ServerLevel grove, CabinRecord cabin) {
+		int centreZ = CORE_CENTRE.getZ();
+		var spotCells = new HashSet<BlockPos>();
+		for (var spot : transition(cabin.cellIndex())) spotCells.addAll(CabinArboretumPlanting.cells(spot.pos(), true));
+		for (int x = -22; x <= 22; x++) for (int z = centreZ - 22; z <= centreZ + 22; z++) {
+			int ring = Math.max(Math.abs(x), Math.abs(z - centreZ));
+			if (ring < 18) continue;
+			var r = new BlockPos(x, 1, z);
+			var pos = world(cabin, r);
+			if (!grove.getBlockState(pos).isAir() || !grove.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) continue;
+			// Markers keep off the planting spots and the squares a 2x2 tree there would take.
+			if (spotCells.contains(r)) continue;
+			long h = (long) x * 0x9E3779B97F4A7C15L ^ (long) z * 0xC2B2AE3D27D4EB4FL;
+			h ^= h >>> 29; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 31;
+			int roll = (int) Math.floorMod(h, 100);
+			var anchor = anchor(cabin.cellIndex());
+			boolean snowy = WoodlandLayout.kind(anchor.getX() + x * 3, anchor.getZ() + z * 3 - centreZ * 2) == WoodlandLayout.Kind.SNOWY_TAIGA;
+			BlockState marker = null;
+			if (ring <= 20) {
+				if (snowy && roll < 12) marker = Blocks.SNOW.defaultBlockState();
+				else if (!snowy && roll < 4) marker = roll < 2 ? Blocks.FERN.defaultBlockState() : Blocks.BUSH.defaultBlockState();
+			} else {
+				if (snowy && roll < 55) marker = Blocks.SNOW.defaultBlockState();
+				else if (!snowy && roll < 7) marker = roll < 4 ? Blocks.DANDELION.defaultBlockState() : Blocks.POPPY.defaultBlockState();
+			}
+			if (marker != null) grove.setBlock(pos, marker, CabinCorridorSnapshot.FLAGS);
+		}
 	}
 
 	// Walking through
@@ -293,8 +428,9 @@ public final class CabinArboretum {
 		int level = cabin.upgrades().arboretum().level();
 		if (level == 0) return Set.of();
 		var result = new LinkedHashSet<ChunkPos>();
-		int half = half(level);
-		BlockPos min = world(cabin, new BlockPos(-half - 1, 0, -1)), max = world(cabin, new BlockPos(half + 1, 0, SIZES[level]));
+		int half = level >= OPEN ? TRANSITION : half(level);
+		BlockPos min = level >= OPEN ? world(cabin, CORE_CENTRE.offset(-TRANSITION - 1, 0, -TRANSITION - 1)) : world(cabin, new BlockPos(-half - 1, 0, -1));
+		BlockPos max = level >= OPEN ? world(cabin, CORE_CENTRE.offset(TRANSITION + 1, 0, TRANSITION + 1)) : world(cabin, new BlockPos(half + 1, 0, SIZES[level]));
 		for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
 			for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) result.add(new ChunkPos(cx, cz));
 		return Set.copyOf(result);
@@ -306,8 +442,9 @@ public final class CabinArboretum {
 		if (level == 0) return Set.of();
 		var result = new LinkedHashSet<BlockPos>();
 		int half = half(level);
-		for (var r : BlockPos.betweenClosed(new BlockPos(-half - 1, -3, -1), new BlockPos(half + 1, HEIGHTS[level] + 1, SIZES[level])))
-			result.add(world(cabin, r));
+		var from = level >= OPEN ? CORE_CENTRE.offset(-TRANSITION - 1, -3, -TRANSITION - 1) : new BlockPos(-half - 1, -3, -1);
+		var to = level >= OPEN ? CORE_CENTRE.offset(TRANSITION + 1, HEIGHTS[level] + 24, TRANSITION + 1) : new BlockPos(half + 1, HEIGHTS[level] + 1, SIZES[level]);
+		for (var r : BlockPos.betweenClosed(from, to)) result.add(world(cabin, r));
 		return Set.copyOf(result);
 	}
 
@@ -315,8 +452,27 @@ public final class CabinArboretum {
 	static Set<BlockPos> growingSpace(CabinRecord cabin) {
 		int level = cabin.upgrades().arboretum().level();
 		var result = new LinkedHashSet<BlockPos>();
-		for (var pos : volume(cabin)) if (inside(level, relative(cabin, pos))) result.add(pos);
+		for (var pos : volume(cabin)) {
+			var r = relative(cabin, pos);
+			if (level >= OPEN ? r.getY() >= -2 && !isShell(level, r) : inside(level, r)) result.add(pos);
+		}
 		return Set.copyOf(result);
+	}
+
+	/**
+	 * Whether a tree may grow a block here: anywhere but a grove's shell once the grove is open, and only inside an
+	 * enclosed grove or far out in the woodland otherwise, so trees never grow through an enclosed grove's walls.
+	 */
+	public static boolean treeMayGrow(MinecraftServer server, BlockPos pos) {
+		var cell = regionAt(pos);
+		if (cell.isEmpty()) return true;
+		var cabin = cabinAt(server, pos).orElse(null);
+		if (cabin == null) return true;
+		int level = cabin.upgrades().arboretum().level();
+		var r = relative(cabin, pos);
+		if (level >= OPEN) return !isShell(level, r) && !r.equals(EXIT) && !r.equals(EXIT.above()) && !r.equals(BOARD);
+		if (inside(level, r)) return true;
+		return Math.max(Math.abs(r.getX()), Math.abs(r.getZ() - CORE_CENTRE.getZ())) > TRANSITION + 15;
 	}
 
 	/** Whether this arboretum position is inside a grove: its soil and the open space above, not its shell. */

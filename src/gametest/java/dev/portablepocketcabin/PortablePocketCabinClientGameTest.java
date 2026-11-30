@@ -583,6 +583,26 @@ public final class PortablePocketCabinClientGameTest
                 pond = WoodlandLayout.pond(Math.floorDiv(centre.getX(), WoodlandLayout.POND_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.POND_GRID) + cz);
             check(pond != null, "There is a pond south of the grove");
             woodlandShot(context, world, new BlockPos(pond.x(), pond.level() + 12, pond.z() - 12), 0, 42, "woodland-pond");
+            // Grow the grove to its last size and open it into the woodland, with four trees planted and grown.
+            world.getServer().runOnServer(server -> {
+                var registry = CabinRegistry.get(server);
+                for (int size = 2; size <= CabinArboretum.OPEN; size++) arboretumSize(server, world, cabinId, size);
+                var cabin = registry.find(cabinId).orElseThrow();
+                var state = cabin.upgrades().arboretum();
+                var chosen = new java.util.ArrayList<net.minecraft.resources.Identifier>();
+                for (var type : List.of(net.minecraft.world.item.Items.OAK_SAPLING, net.minecraft.world.item.Items.BIRCH_SAPLING,
+                    BuiltInRegistries.ITEM.getValue(PortablePocketCabin.id("plum_sapling")), BuiltInRegistries.ITEM.getValue(PortablePocketCabin.id("apple_sapling")))) {
+                    state = state.teach(CabinArboretumPlanting.id(type));
+                    chosen.add(CabinArboretumPlanting.id(type));
+                }
+                cabin = registry.updateUpgradeState(cabinId, cabin.upgrades().withArboretum(state.select(chosen)));
+                var grove = server.getLevel(CabinArboretum.LEVEL_KEY);
+                CabinArboretumPlanting.applySelection(grove, cabin);
+                growTrees(grove, cabin);
+            });
+            woodlandShot(context, world, centre.offset(0, 30, -46), 0, 32, "woodland-open-grove");
+            woodlandShot(context, world, centre.offset(0, 26, 52), 180, 30, "woodland-open-grove-door-side");
+            woodlandShot(context, world, centre.offset(0, 2, 30), 180, 0, "woodland-open-grove-from-the-south");
         }
     }
 

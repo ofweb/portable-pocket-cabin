@@ -123,7 +123,7 @@ final class CabinArboretumPlanting {
 			for (var spot : CabinArboretum.spots(cabin)) {
 				if (!level.isLoaded(spot)) continue;
 				seen.add(spot);
-				if (!level.getBlockState(spot).isAir()) { waiting.remove(spot); continue; }
+				if (!free(level, spot)) { waiting.remove(spot); continue; }
 				long since = waiting.computeIfAbsent(spot, ignored -> (long) server.getTickCount());
 				if (server.getTickCount() - since >= REPLANT_DELAY && plant(level, cabin, spot, level.getRandom())) waiting.remove(spot);
 			}
@@ -131,22 +131,46 @@ final class CabinArboretumPlanting {
 		waiting.keySet().retainAll(seen);
 	}
 
-	/** Plants a random selected type on an empty spot. Returns whether it planted. */
+	/** The sapling a woodland's own trees grow from, for the transition spots that lead into it. */
+	static Item woodlandSapling(WoodlandLayout.Kind kind, BlockPos spot) {
+		boolean other = Math.floorMod(spot.getX() * 31 + spot.getZ() * 17, 5) == 0;
+		return switch (kind) {
+			case BIRCH_FOREST, OLD_GROWTH_BIRCH_FOREST -> Items.BIRCH_SAPLING;
+			case FOREST, FLOWER_FOREST, GROVE -> other ? Items.BIRCH_SAPLING : Items.OAK_SAPLING;
+			case DARK_FOREST -> other ? Items.OAK_SAPLING : Items.DARK_OAK_SAPLING;
+			case CHERRY_GROVE -> Items.CHERRY_SAPLING;
+			case TAIGA, OLD_GROWTH_PINE_TAIGA, SNOWY_TAIGA -> Items.SPRUCE_SAPLING;
+			case APPLE_ORCHARD, CITRUS_ORCHARD -> Items.OAK_SAPLING;
+		};
+	}
+
+	/**
+	 * Plants an empty spot: a random selected type, or, for a transition spot that leads into the woodland, that
+	 * woodland's own tree. Returns whether it planted.
+	 */
 	static boolean plant(ServerLevel level, CabinRecord cabin, BlockPos spot, RandomSource random) {
-		var selected = cabin.upgrades().arboretum().selected().stream().map(CabinArboretumPlanting::type)
-			.flatMap(Optional::stream).toList();
-		if (selected.isEmpty() || !level.getBlockState(spot).isAir()) return false;
+		var transition = CabinArboretum.transitionSpot(cabin, CabinArboretum.relative(cabin, spot));
+		var selected = transition.isPresent() && !transition.get().selected()
+			? List.of(woodlandSapling(transition.get().woodland(), spot))
+			: cabin.upgrades().arboretum().selected().stream().map(CabinArboretumPlanting::type).flatMap(Optional::stream).toList();
+		if (selected.isEmpty() || !free(level, spot)) return false;
 		var order = new ArrayList<>(selected);
 		Collections.shuffle(order, new Random(random.nextLong()));
 		for (var type : order) {
 			var cells = cells(spot, needsFour(type));
 			BlockState sapling = ((BlockItem) type).getBlock().defaultBlockState();
-			if (cells.stream().allMatch(cell -> level.getBlockState(cell).isAir() && sapling.canSurvive(level, cell))) {
+			if (cells.stream().allMatch(cell -> free(level, cell) && sapling.canSurvive(level, cell))) {
 				for (var cell : cells) level.setBlock(cell, sapling, Block.UPDATE_ALL);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** Whether a spot is free to plant: air, or something a sapling may replace, such as snow or grass. */
+	static boolean free(ServerLevel level, BlockPos pos) {
+		var state = level.getBlockState(pos);
+		return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
 	}
 
 	/** Plants every empty spot now. Catch-up uses this once the felled spots' wait has passed. */
@@ -162,6 +186,9 @@ final class CabinArboretumPlanting {
 		var selected = new HashSet<>(cabin.upgrades().arboretum().selected());
 		for (var spot : CabinArboretum.spots(cabin)) {
 			var type = typeOf(level.getBlockState(spot)).orElse(null);
+			var transition = CabinArboretum.transitionSpot(cabin, CabinArboretum.relative(cabin, spot));
+			// Spots that lead into the woodland keep its trees whatever the grove plants.
+			if (transition.isPresent() && !transition.get().selected()) { plant(level, cabin, spot, level.getRandom()); continue; }
 			if (type != null && !selected.contains(id(type))) {
 				for (var cell : cells(spot, needsFour(type)))
 					if (level.getBlockState(cell).is(((BlockItem) type).getBlock())) level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

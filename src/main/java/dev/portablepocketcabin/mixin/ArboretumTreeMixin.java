@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class ArboretumTreeMixin {
 	@Inject(method = "validTreePos", at = @At("HEAD"), cancellable = true)
 	private static void portablePocketCabin$keepTreesInTheGrove(LevelSimulatedReader level, BlockPos pos, CallbackInfoReturnable<Boolean> result) {
-		if (level instanceof ServerLevel server && CabinArboretum.isArboretum(server) && !CabinArboretum.insideGrove(server.getServer(), pos))
+		if (level instanceof ServerLevel server && CabinArboretum.isArboretum(server) && !CabinArboretum.treeMayGrow(server.getServer(), pos))
 			result.setReturnValue(false);
 	}
 }

@@ -20,7 +20,10 @@ final class CabinIngredientFallbacks {
 		Map.entry("red_maple_sapling", "cherry_sapling"),
 		Map.entry("willow_sapling", "mangrove_propagule"),
 		Map.entry("fir_sapling", "spruce_sapling"),
-		Map.entry("mahogany_sapling", "jungle_sapling"));
+		Map.entry("mahogany_sapling", "jungle_sapling"),
+		Map.entry("redwood_sapling", "jungle_sapling"),
+		Map.entry("snowblossom_sapling", "cherry_sapling"),
+		Map.entry("pine_sapling", "spruce_sapling"));
 	private CabinIngredientFallbacks() { }
 	static Identifier resolve(Identifier preferred) {
 		if (BuiltInRegistries.ITEM.getOptional(preferred).filter(item -> item != Items.AIR).isPresent()) return preferred;

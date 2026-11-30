@@ -167,6 +167,28 @@ final class CabinArboretumStartupCheck {
 			if (!CabinArboretum.torches(3).containsKey(entry.getKey()))
 				require(!grove.getBlockState(CabinArboretum.world(cabin, entry.getKey())).is(Blocks.WALL_TORCH), "Old wall torches come down");
 
+		// The last purchase opens the grove into the woodland, leaving the north wall standing with its door.
+		cabin = grow(server, cabin, CabinArboretum.OPEN);
+		require(grove.getBlockState(CabinArboretum.world(cabin, new BlockPos(0, 10, -1))).is(cabin.palette().walls().planksBlock())
+			&& grove.getBlockState(CabinArboretum.world(cabin, CabinArboretum.EXIT)).is(ArboretumBlocks.GROVE_DOOR), "The north wall stands with its door");
+		require(grove.getBlockState(CabinArboretum.world(cabin, new BlockPos(0, 16, 20))).isAir()
+			&& grove.getBlockState(CabinArboretum.world(cabin, new BlockPos(15, 5, 10))).isAir()
+			&& grove.getBlockState(CabinArboretum.world(cabin, new BlockPos(15, 0, 10))).is(Blocks.GRASS_BLOCK)
+			&& grove.getBlockState(CabinArboretum.world(cabin, new BlockPos(0, 0, 29))).is(Blocks.GRASS_BLOCK), "Roof and glass walls are gone; grass runs out");
+		require(((ChestBlockEntity) grove.getBlockEntity(chest)).getItem(0).getCount() == 5, "Opening keeps the grove's contents");
+		require(!CabinProtection.isProtected(grove, CabinArboretum.world(cabin, new BlockPos(15, 0, 10)))
+			&& CabinProtection.isProtected(grove, CabinArboretum.world(cabin, new BlockPos(5, 5, -1))), "Only the north wall stays protected");
+		CabinArboretumPlanting.applySelection(grove, cabin);
+		int selectedSpots = 0, woodlandSpots = 0;
+		for (var each : CabinArboretum.transition(cabin.cellIndex())) {
+			var state = grove.getBlockState(CabinArboretum.world(cabin, each.pos()));
+			if (state.isAir()) continue;
+			var type = CabinArboretumPlanting.typeOf(state).orElse(null);
+			if (each.selected()) { selectedSpots++; require(type == Items.CHERRY_SAPLING || type == Items.DARK_OAK_SAPLING, "Selected transition spots plant the grove's trees, not " + state + " at " + each.pos()); }
+			else { woodlandSpots++; require(type == CabinArboretumPlanting.woodlandSapling(each.woodland(), CabinArboretum.world(cabin, each.pos())), "Other transition spots plant the woodland's own trees"); }
+		}
+		require(selectedSpots >= 8 && woodlandSpots >= 8, "The transition mixes the grove's trees with the woodland's: " + selectedSpots + " and " + woodlandSpots);
+
 		// A second cabin is packed with saplings planted and one spot felled; time passes while it sleeps.
 		var sleeping = deployed(server, SLEEP_OWNER);
 		sleeping = grow(server, sleeping, 1);
@@ -189,7 +211,7 @@ final class CabinArboretumStartupCheck {
 		var pocket = server.getLevel(PocketDimension.LEVEL_KEY);
 		var grove = CabinArboretum.level(server);
 		var cabin = registry.findByOwner(OWNER).orElseThrow();
-		require(cabin.upgrades().arboretum().level() == 3 && cabin.upgrades().arboretum().selected().size() == 2, "Restart keeps the grove's size and types");
+		require(cabin.upgrades().arboretum().level() == CabinArboretum.OPEN && cabin.upgrades().arboretum().selected().size() == 2, "Restart keeps the grove's size and types");
 		var found = CabinArboretum.cabinAt(server, CabinArboretum.world(cabin, CHEST)).map(CabinRecord::uuid);
 		require(found.isPresent() && found.get().equals(cabin.uuid()), "The region still finds its cabin");
 		require(((ChestBlockEntity) grove.getBlockEntity(CabinArboretum.world(cabin, CHEST))).getItem(0).getCount() == 5, "Restart keeps the grove's contents");

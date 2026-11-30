@@ -77,15 +77,16 @@ public final class CabinArboretumGameTest {
 		var offer = offer(cabin, attunement);
 		helper.assertTrue(!offer.prerequisite().isEmpty(), "The arboretum needs a 5x5 main room");
 		cabin = registry.expandGeneralSpace(cabin.uuid(), owner, 3, 5, 21);
-		int[][] costs = {{}, {16, 32}, {32, 48}, {48, 64}};
+		int[][] costs = {{}, {16, 32}, {32, 48}, {48, 64}, {64}};
 		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		for (int level = 1; level <= 3; level++) {
+		for (int level = 1; level <= CabinArboretum.OPEN; level++) {
 			offer = offer(cabin, attunement);
 			helper.assertTrue(offer.prerequisite().isEmpty() && offer.target().equals(CabinUpgradeState.Target.arboretum(level)), "Only the next size is offered");
 			var requirements = CabinUpgradeCatalog.arboretumRequirements(cabin, level);
-			helper.assertTrue(requirements.size() == 6 && requirements.get(0).itemId().equals(BuiltInRegistries.ITEM.getKey(Items.OAK_LOG))
-				&& requirements.get(0).count() == costs[level][0] && requirements.get(1).count() == costs[level][1]
-				&& requirements.stream().skip(2).allMatch(r -> r.count() == 1), "Logs, glass and four different saplings");
+			boolean open = level == CabinArboretum.OPEN;
+			helper.assertTrue(requirements.size() == (open ? 5 : 6) && requirements.get(0).itemId().equals(BuiltInRegistries.ITEM.getKey(Items.OAK_LOG))
+				&& requirements.get(0).count() == costs[level][0] && (open || requirements.get(1).count() == costs[level][1])
+				&& requirements.stream().skip(open ? 1 : 2).allMatch(r -> r.count() == 1), "Logs, glass when enclosed, and four different saplings");
 			var stacks = requirements.stream().map(r -> new ItemStack(BuiltInRegistries.ITEM.getOptional(r.itemId()).orElseThrow(), r.count())).toList();
 			var target = offer.target();
 			var install = new CabinUpgradeState.Installation(UUID.randomUUID(), target, level - 1, level);
@@ -101,6 +102,29 @@ public final class CabinArboretumGameTest {
 		cabin = registry.expandGeneralSpace(cabin.uuid(), owner, 5, 7, 21);
 		helper.assertTrue(CabinArboretum.door(cabin).subtract(PocketDimension.cellCenter(cabin.cellIndex())).equals(new BlockPos(-32, 1, 2)),
 			"The door moves west with the main room's wall");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theOpenGroveKeepsItsNorthWallAndPlantsATransition(GameTestHelper helper) {
+		int open = CabinArboretum.OPEN;
+		helper.assertTrue(CabinArboretum.isShell(open, new BlockPos(0, 10, -1)) && CabinArboretum.isShell(open, new BlockPos(15, 16, -1)),
+			"The north wall stays, full width and height");
+		helper.assertTrue(!CabinArboretum.isShell(open, new BlockPos(15, 5, 10)) && !CabinArboretum.isShell(open, new BlockPos(0, 16, 14))
+			&& !CabinArboretum.isShell(open, new BlockPos(0, 5, 29)), "The side and south walls and the roof are gone");
+		helper.assertTrue(CabinArboretum.grid(open).size() == 42, "The core keeps its 42 spots");
+		var spots = CabinArboretum.transition(55);
+		helper.assertTrue(spots.size() > 60, "The transition has its own spots: " + spots.size());
+		int nearSelected = 0, near = 0, farSelected = 0, far = 0;
+		for (var spot : spots) {
+			var r = spot.pos();
+			helper.assertTrue(Math.abs(r.getX()) <= CabinArboretum.TRANSITION && Math.abs(r.getZ() - 14) <= CabinArboretum.TRANSITION, "Spots stay inside 51x51");
+			helper.assertTrue(!(Math.abs(r.getX()) <= 14 && r.getZ() >= 0 && r.getZ() <= 28), "Spots lie outside the core");
+			int out = Math.max(Math.abs(r.getX()) - 14, Math.max(-1 - r.getZ(), r.getZ() - 29));
+			if (out <= 5) { near++; if (spot.selected()) nearSelected++; } else { far++; if (spot.selected()) farSelected++; }
+		}
+		helper.assertTrue((double) nearSelected / near > (double) farSelected / Math.max(1, far), "The grove's trees thin out toward the woodland");
+		helper.assertTrue(CabinArboretumState.limit(open) == 4, "The open grove plants four types");
 		helper.succeed();
 	}
 

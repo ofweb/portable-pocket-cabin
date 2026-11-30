@@ -12,7 +12,7 @@ import java.util.Set;
  * taught it, and the types it currently plants.
  */
 record CabinArboretumState(boolean revealed, int level, Set<Identifier> taught, List<Identifier> selected) {
-	static final int MAX_LEVEL = 3;
+	static final int MAX_LEVEL = 4;
 	static final CabinArboretumState EMPTY = new CabinArboretumState(false, 0, Set.of(), List.of());
 	static final Codec<CabinArboretumState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.BOOL.optionalFieldOf("revealed", false).forGetter(CabinArboretumState::revealed),
