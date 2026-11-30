@@ -67,3 +67,53 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def vanilla_tag(jar, name):
+    """The vanilla biomes a vanilla biome tag lists, following nested tags."""
+    values = json.loads(jar.read(f"data/minecraft/tags/worldgen/biome/{name}.json"))["values"]
+    result = set()
+    for value in values:
+        value = value["id"] if isinstance(value, dict) else value
+        if value.startswith("#minecraft:"):
+            result |= vanilla_tag(jar, value[len("#minecraft:"):])
+        else:
+            result.add(value)
+    return result
+
+
+# The woodland's own fruit, after the direction's table: the mod's trees stand in for pear, fig, kiwi and persimmon.
+WOODLAND_FRUIT = {"apple": ["forest", "flower_forest"], "plum": ["forest", "flower_forest", "birch_forest", "old_growth_birch_forest"],
+                  "elder": ["dark_forest"], "sweet_cherry": ["cherry_grove"]}
+
+
+def wild_tags(jar):
+    """Puts each woodland biome in every wild-plant tag that holds its vanilla forest, and adds the woodland fruit."""
+    folder = "src/main/resources/data/portable_pocket_cabin/tags/worldgen/biome/grows_wild"
+    for file in sorted(os.listdir(folder)):
+        path = f"{folder}/{file}"
+        tag = json.load(open(path))
+        listed = set()
+        for value in tag["values"]:
+            value = value["id"] if isinstance(value, dict) else value
+            if value.startswith("#minecraft:"):
+                try:
+                    listed |= vanilla_tag(jar, value[len("#minecraft:"):])
+                except KeyError:
+                    pass
+            elif value.startswith("minecraft:"):
+                listed.add(value)
+        plant = file[:-len(".json")]
+        forests = [forest for forest in FORESTS if "minecraft:" + forest in listed] + WOODLAND_FRUIT.get(plant, [])
+        values = [value for value in tag["values"] if not str(value).startswith("portable_pocket_cabin:woodland_")]
+        for forest in dict.fromkeys(forests):
+            values.append("portable_pocket_cabin:woodland_" + forest)
+        tag["values"] = values
+        with open(path, "w") as f:
+            json.dump(tag, f, indent=2)
+            f.write("\n")
+
+
+if __name__ == "__main__":
+    with zipfile.ZipFile(sys.argv[1]) as jar:
+        wild_tags(jar)

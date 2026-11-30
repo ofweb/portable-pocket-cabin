@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "minecraft:cherry_grove"
+    "minecraft:cherry_grove",
+    "portable_pocket_cabin:woodland_cherry_grove"
   ]
 }

@@ -1,6 +1,6 @@
 # Arboretum opens into woodlands
 
-Status: Ready (part 1, the enclosed grove, implemented)
+Status: Ready (parts 1 and 2, the grove and the woodlands, implemented)
 Feature ID: B-0023
 
 ## Goal
@@ -59,7 +59,7 @@ Acceptance:
 - Outward biomes follow [Direction](../../direction.md#arboretum-woodlands). Two guaranteed second-ring orchards, one of each type, lie beyond western birch and eastern flower forest.
 - First-ring ground: roughly ±3 blocks from cultivated-floor height.
 - Occasional gentle freshwater forest ponds: roughly 5–12 blocks across, 1–3 deep, with gently sloping banks.
-- New orchard biomes pair apple with pear, and orange with peach. Flat except ponds, with regular tree spacing, rows, and grassy gaps. Replant each fixed pair independently of core selections.
+- New orchard biomes pair apple with plum, and orange with apricot (agreed 2026-11-30: the mod's own trees, since Fruits Delight is retired and there are no pear or peach trees). Flat except ponds, with regular tree spacing, rows, and grassy gaps. Replant each fixed pair independently of core selections.
 - The 29×29 core blends through a 51×51 transition: grid alignment and spacing gradually loosen as selected types blend into biome species, without abrupt boundaries.
 - Gradual markers near 39×39: tiny snow patches toward snowy woodland, or isolated undergrowth; near 45×45: critters and snow cover toward snowy woodland. Undergrowth stays light until normal biome undergrowth beyond 51×51.
 - Transition trees remain harvestable; clearing alters its appearance.
@@ -112,6 +112,7 @@ Installation, cultivation, woodland exploration, and return landmarks.
 - [Automatic room actions](../B-0026/brief.md).
 - [Entrance transfer experiment](../../../experiments/arboretum-transfer/README.md).
 - [Part 1 design: the enclosed grove](design.md).
+- [Part 2 design: the woodlands](design-woodlands.md).
 
 ## Open questions and assumptions
 

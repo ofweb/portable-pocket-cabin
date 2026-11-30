@@ -4,6 +4,9 @@
     {
       "id": "#minecraft:is_taiga",
       "required": false
-    }
+    },
+    "portable_pocket_cabin:woodland_taiga",
+    "portable_pocket_cabin:woodland_old_growth_pine_taiga",
+    "portable_pocket_cabin:woodland_snowy_taiga"
   ]
 }

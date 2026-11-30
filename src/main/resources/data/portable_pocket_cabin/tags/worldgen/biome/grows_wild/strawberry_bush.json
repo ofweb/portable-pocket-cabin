@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "minecraft:meadow",
-    "minecraft:flower_forest"
+    "minecraft:flower_forest",
+    "portable_pocket_cabin:woodland_flower_forest"
   ]
 }

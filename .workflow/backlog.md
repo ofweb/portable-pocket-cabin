@@ -111,12 +111,12 @@ Implemented items leave the backlog. Their briefs and designs stay in [features]
 
 ## B-0023: Forestry room
 
-- Status: Ready for Design (part 2: woodlands, return landmarks and reclamation). Part 1, the enclosed grove, is implemented.
+- Status: Ready for Design (part 3: return landmarks, woodland reclamation and replanting). Part 1, the enclosed grove, and part 2, the woodlands, are implemented.
 - Value: Let residents grow trees in an expanding arboretum whose final tier leads into gentle woodlands.
 - Direction: [Arboretum woodlands](direction.md#arboretum-woodlands).
 - Relationships: Uses B-0005 with an arboretum entrance-door exception and B-0011 for optional wildlife and fruit compatibility. Owns funded planting and replanting; B-0026 defines automatic felling and output collection.
 - Feature Brief: [Arboretum brief](features/B-0023/brief.md).
-- Feature Design: [Part 1: the enclosed grove](features/B-0023/design.md).
+- Feature Design: [Part 1: the enclosed grove](features/B-0023/design.md), [part 2: the woodlands](features/B-0023/design-woodlands.md).
 
 ## B-0024: Bounded crafting jobs
 

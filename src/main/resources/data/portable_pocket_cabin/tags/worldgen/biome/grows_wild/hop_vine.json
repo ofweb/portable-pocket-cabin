@@ -4,6 +4,11 @@
     {
       "id": "#minecraft:is_forest",
       "required": false
-    }
+    },
+    "portable_pocket_cabin:woodland_forest",
+    "portable_pocket_cabin:woodland_birch_forest",
+    "portable_pocket_cabin:woodland_flower_forest",
+    "portable_pocket_cabin:woodland_dark_forest",
+    "portable_pocket_cabin:woodland_old_growth_birch_forest"
   ]
 }

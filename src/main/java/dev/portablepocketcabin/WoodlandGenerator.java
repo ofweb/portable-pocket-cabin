@@ -105,6 +105,41 @@ final class WoodlandGenerator extends ChunkGenerator {
 		NaturalSpawner.spawnMobsForChunkGeneration(region, biome, chunk, random);
 	}
 
+	/** Orchard trees stand in rows six blocks apart, alternating the orchard's two fruit trees row by row. */
+	static final int ORCHARD_SPACING = 6;
+
+	/** The fruit tree the orchard plants at this position, if it is one of its rows' places. */
+	static String orchardTree(int x, int z) {
+		var centre = WoodlandLayout.centre(x, z);
+		if (centre == null) return null;
+		for (int side : new int[]{-1, 1}) {
+			int ox = centre.getX() + side * WoodlandLayout.ORCHARD_DISTANCE, oz = centre.getZ();
+			if (Math.floorMod(x - ox, ORCHARD_SPACING) != 0 || Math.floorMod(z - oz, ORCHARD_SPACING) != 0) continue;
+			double distance = Math.sqrt(Math.pow(x - ox, 2) + Math.pow(z - oz, 2));
+			if (distance > WoodlandLayout.ORCHARD_RADIUS - 4) continue;
+			boolean even = Math.floorMod(Math.floorDiv(z - oz, ORCHARD_SPACING), 2) == 0;
+			return side < 0 ? (even ? "apple" : "plum") : (even ? "orange" : "apricot");
+		}
+		return null;
+	}
+
+	@Override
+	public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+		super.applyBiomeDecoration(level, chunk, structures);
+		var features = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE);
+		int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
+		for (int x = minX; x < minX + 16; x++) for (int z = minZ; z < minZ + 16; z++) {
+			String tree = orchardTree(x, z);
+			if (tree == null) continue;
+			var feature = features.get(ResourceKey.create(Registries.CONFIGURED_FEATURE, PortablePocketCabin.id(tree)));
+			if (feature.isEmpty()) continue;
+			var column = WoodlandLayout.column(x, z);
+			if (column.water() >= 0) continue;
+			var random = net.minecraft.util.RandomSource.create((long) x * 341873128712L + (long) z * 132897987541L);
+			feature.get().value().place(level, this, random, new BlockPos(x, column.top() + 1, z));
+		}
+	}
+
 	@Override public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk) { }
 	@Override public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) { }
 	@Override public int getGenDepth() { return 384; }

@@ -576,8 +576,8 @@ public final class PortablePocketCabinClientGameTest
                 var view = centre.offset(views[i][0], 0, views[i][1]);
                 woodlandShot(context, world, surface(view).above(16), views[i][2] + 180, 28, "woodland-" + names[i]);
             }
-            woodlandShot(context, world, surface(centre.offset(-WoodlandLayout.ORCHARD_DISTANCE + 34, 0, 0)).above(14), 90, 25, "woodland-apple-orchard");
-            woodlandShot(context, world, surface(centre.offset(WoodlandLayout.ORCHARD_DISTANCE - 34, 0, 0)).above(14), -90, 25, "woodland-citrus-orchard");
+            woodlandShot(context, world, surface(centre.offset(-WoodlandLayout.ORCHARD_DISTANCE + 30, 0, 0)).above(24), 90, 38, "woodland-apple-orchard");
+            woodlandShot(context, world, surface(centre.offset(WoodlandLayout.ORCHARD_DISTANCE - 30, 0, 0)).above(24), -90, 38, "woodland-citrus-orchard");
             WoodlandLayout.Pond pond = null;
             for (int cx = -6; cx <= 6 && pond == null; cx++) for (int cz = 2; cz <= 6 && pond == null; cz++)
                 pond = WoodlandLayout.pond(Math.floorDiv(centre.getX(), WoodlandLayout.POND_GRID) + cx, Math.floorDiv(centre.getZ(), WoodlandLayout.POND_GRID) + cz);

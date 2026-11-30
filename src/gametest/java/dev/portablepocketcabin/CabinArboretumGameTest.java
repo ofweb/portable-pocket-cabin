@@ -192,6 +192,23 @@ public final class CabinArboretumGameTest {
 	}
 
 	@GameTest
+	public void orchardsPlantTheirTwoTreesInRows(GameTestHelper helper) {
+		var c = CabinArboretum.anchor(9).offset(0, 0, 14);
+		var trees = new java.util.HashMap<String, Integer>();
+		for (int dx = -300; dx <= 300; dx++) for (int dz = -40; dz <= 40; dz++) {
+			String tree = WoodlandGenerator.orchardTree(c.getX() + dx, c.getZ() + dz);
+			if (tree == null) continue;
+			trees.merge(tree, 1, Integer::sum);
+			helper.assertTrue(WoodlandLayout.kind(c.getX() + dx, c.getZ() + dz).orchard(), "Orchard trees stand in their orchard");
+			helper.assertTrue(dx < 0 ? tree.equals("apple") || tree.equals("plum") : tree.equals("orange") || tree.equals("apricot"),
+				"West grows apple and plum, east orange and apricot");
+		}
+		for (String tree : java.util.List.of("apple", "plum", "orange", "apricot"))
+			helper.assertTrue(trees.getOrDefault(tree, 0) >= 4, "Each orchard has rows of both its trees: " + trees);
+		helper.succeed();
+	}
+
+	@GameTest
 	public void woodlandGroundIsFlatAtTheCoreAndPondsKeepAway(GameTestHelper helper) {
 		var c = CabinArboretum.anchor(77).offset(0, 0, 14);
 		for (int dx = -26; dx <= 26; dx++) for (int dz = -26; dz <= 26; dz++) {
