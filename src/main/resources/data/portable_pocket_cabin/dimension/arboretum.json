@@ -1,0 +1,9 @@
+{
+  "type": "portable_pocket_cabin:arboretum",
+  "generator": {
+    "type": "portable_pocket_cabin:woodland",
+    "biome_source": {
+      "type": "portable_pocket_cabin:woodland"
+    }
+  }
+}

@@ -203,10 +203,13 @@ record PlantNeeds(List<String> soil, int light, Water water, Support support, fl
 		return false;
 	}
 
-	/** Whether the plant at {@code pos} is in its climate: a biome of the right temperature, or the cabin greenhouse. */
+	/** Whether the plant at {@code pos} is in its climate: a biome of the right temperature, the cabin greenhouse, or the arboretum grove. */
 	boolean inClimate(LevelReader level, BlockPos pos) {
 		if (climate == Climate.ANY) return true;
 		if (level instanceof net.minecraft.world.level.Level world && suitsEveryClimate(world.dimension())) return true;
+		// The arboretum's grove is cultivated like the greenhouse; the woodland around it has its biomes' climates.
+		if (level instanceof net.minecraft.server.level.ServerLevel world && CabinArboretum.isArboretum(world)
+			&& CabinArboretum.insideGrove(world.getServer(), pos)) return true;
 		return climate.suits(level.getBiome(pos).value().getBaseTemperature());
 	}
 

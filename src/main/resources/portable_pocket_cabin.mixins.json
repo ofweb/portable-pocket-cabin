@@ -20,7 +20,9 @@
     "CabinStationMenuMixin",
     "CabinStationButtonMixin",
     "CabinStationRecipeMixin",
-    "CabinStationQuickMoveMixin"
+    "CabinStationQuickMoveMixin",
+    "ArboretumTreeMixin",
+    "WoodlandPlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

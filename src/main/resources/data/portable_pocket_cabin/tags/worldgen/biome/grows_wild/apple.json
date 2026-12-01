@@ -3,6 +3,8 @@
   "values": [
     "minecraft:forest",
     "minecraft:flower_forest",
-    "minecraft:plains"
+    "minecraft:plains",
+    "portable_pocket_cabin:woodland_forest",
+    "portable_pocket_cabin:woodland_flower_forest"
   ]
 }
