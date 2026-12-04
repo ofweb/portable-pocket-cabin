@@ -221,14 +221,6 @@ Implemented items leave the backlog. Their briefs and designs stay in [features]
 - Feature Brief: [Upgrade funding plan brief](features/B-0037/brief.md).
 - Relationships: Uses B-0024 and upgrade funds.
 
-## B-0040: Manual smelting room
-
-- Status: Ready for Shape
-- Value: Give the household a smelting room that works without storage or automation and uses installed storage automatically.
-- Direction: [Manual production rooms](direction.md#manual-production-rooms).
-- Relationships: Uses B-0005 and B-0038. Integrates B-0004. Used by B-0042.
-- Feature Brief: [Manual smelting room brief](features/B-0040/brief.md).
-
 ## B-0042: Smelting jobs
 
 - Status: Ready for Shape

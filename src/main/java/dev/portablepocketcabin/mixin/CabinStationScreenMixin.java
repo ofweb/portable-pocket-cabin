@@ -43,7 +43,8 @@ abstract class CabinStationScreenMixin extends Screen implements CabinStationPan
 
 	@Unique private boolean cabin$active() {
 		return (menu instanceof LoomMenu || menu instanceof CartographyTableMenu
-			|| menu instanceof SmithingMenu || menu instanceof StonecutterMenu)
+			|| menu instanceof SmithingMenu || menu instanceof StonecutterMenu
+			|| menu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu)
 			&& CabinStationClient.entries(menu.containerId) != null;
 	}
 	@Unique private void cabin$update() {
@@ -81,6 +82,10 @@ abstract class CabinStationScreenMixin extends Screen implements CabinStationPan
 	}
 	@Inject(method = "extractRenderState", at = @At("RETURN"))
 	private void cabin$panel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+		cabin$drawPanel(graphics, mouseX, mouseY, partialTick);
+	}
+	@Override public boolean cabin$panelActive() { return cabin$active(); }
+	@Override public void cabin$drawPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		cabin$update();
 		if (!cabin$active()) return;
 		if (cabin$overlay) {

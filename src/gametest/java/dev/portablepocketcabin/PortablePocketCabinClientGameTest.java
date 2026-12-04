@@ -51,12 +51,17 @@ public final class PortablePocketCabinClientGameTest
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
         boolean captureAll = "1".equals(System.getenv("PPC_CAPTURE_ALL"));
+        if ("1".equals(System.getenv("PPC_TEST_SMELTING"))) {
+            captureSmelting(context);
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_WOODLAND"))) {
             captureWoodland(context);
             return;
         }
         if ("1".equals(System.getenv("PPC_TEST_ARBORETUM"))) {
             captureArboretum(context);
+        captureSmelting(context);
             return;
         }
         if ("1".equals(System.getenv("PPC_CAPTURE_PLANTS"))) {
@@ -547,6 +552,78 @@ public final class PortablePocketCabinClientGameTest
             });
             world.getConnection().waitForClientboundPackets();
             context.waitFor(client -> client.level != null && client.level.dimension().equals(PocketDimension.LEVEL_KEY));
+        }
+    }
+
+    /** The smelting room (B-0040): all three levels, and a furnace filled from storage through its panel. */
+    private static void captureSmelting(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID cabinId = createCabin(world, false);
+            BlockPos furnace = world.getServer().computeOnServer(server -> {
+                var registry = CabinRegistry.get(server);
+                var player = world.getConnection().getServerPlayer();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var cabin = registry.find(cabinId).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(), cabin, 5);
+                cabin = registry.expandGeneralSpace(cabinId, cabin.owner(), 3, 5, 21);
+                registry.updateUpgradeState(cabinId, cabin.upgrades().withSmelting(CabinSmeltingState.EMPTY.reveal()));
+                for (int level = 1; level <= 3; level++) {
+                    cabin = registry.find(cabinId).orElseThrow();
+                    var requirements = CabinUpgradeCatalog.smeltingRequirements(cabin, level);
+                    var target = CabinUpgradeState.Target.smelting(level);
+                    var stacks = requirements.stream().map(r -> new ItemStack(BuiltInRegistries.ITEM.getOptional(r.itemId()).orElseThrow(), r.count())).toList();
+                    registry.updateUpgradeState(cabinId, cabin.upgrades().withFund(new CabinUpgradeState.Fund(target, requirements, stacks)));
+                    var result = CabinUpgradeService.install(registry, cabinId, player.getUUID(), target,
+                        registry.find(cabinId).orElseThrow().upgrades().fundRevision(), registry.worldAttunement().orElseThrow(),
+                        CabinUpgradeDefinitions.current(), new CabinUpgradeEffect(server, player.level()), () -> CabinRegistry.flush(server));
+                    check(result.success(), result.message());
+                }
+                cabin = registry.find(cabinId).orElseThrow();
+                var stations = CabinSmelting.stations(cabin, 3);
+                check(stations.size() == 7, "The room has seven stations");
+                for (var entry : stations.entrySet()) {
+                    check(player.level().getBlockState(entry.getKey()).getBlock() == entry.getValue().getBlock(), "Each station is installed");
+                    check(CabinProtection.isProtected(player.level(), entry.getKey()), "Each station is protected");
+                }
+                registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(new CabinStorageState(true, 1, List.of(
+                    new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 40), new ItemStack(net.minecraft.world.item.Items.COAL, 16)))));
+                player.getInventory().clearContent();
+                var space = CabinSmelting.space(cabin);
+                var centre = PocketDimension.cellCenter(cabin.cellIndex());
+                var stand = centre.offset(space.entrance()).east(3);
+                player.teleportTo(player.level(), stand.getX() + .5, stand.getY(), stand.getZ() + .5, Set.of(), -90, 10, false);
+                return stations.keySet().stream().filter(pos -> player.level().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.FURNACE)).findFirst().orElseThrow();
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(10);
+            capture(context, "smelting-room");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var cabin = CabinRegistry.get(server).find(cabinId).orElseThrow();
+                check(CabinSmeltingStation.open(player, cabin, furnace).consumesAction(), "The furnace opens with its panel");
+            });
+            world.getConnection().waitForClientboundPackets();
+            context.waitFor(client -> client.player.containerMenu instanceof net.minecraft.world.inventory.FurnaceMenu
+                && CabinStationClient.entries(client.player.containerMenu.containerId) != null);
+            context.waitTicks(3);
+            capture(context, "smelting-furnace-panel");
+            int rawIron = context.computeOnClient(client -> {
+                var entries = CabinStationClient.entries(client.player.containerMenu.containerId);
+                for (int i = 0; i < entries.size(); i++) if (entries.get(i).title().equals("Iron Ingot from Raw Iron")) return i;
+                throw new AssertionError("The panel lists raw iron");
+            });
+            enchantingButton(context, world, 10000 + rawIron);
+            capture(context, "smelting-furnace-filled");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var cabin = CabinRegistry.get(server).find(cabinId).orElseThrow();
+                var block = (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) player.level().getBlockEntity(furnace);
+                check(block.getItem(0).is(net.minecraft.world.item.Items.RAW_IRON) && block.getItem(0).getCount() == 40, "Storage's raw iron fills the input");
+                check(block.getItem(1).is(net.minecraft.world.item.Items.COAL) && block.getItem(1).getCount() >= 4, "Five coal smelt forty; the furnace has lit one");
+                check(cabin.upgrades().storage().stacks().stream().filter(stack -> stack.is(net.minecraft.world.item.Items.COAL)).mapToInt(ItemStack::getCount).sum() == 11
+                    && cabin.upgrades().kitchen().pendingFor(player.getUUID()).isEmpty(), "Storage gives exactly that, and the receipt is settled");
+            });
         }
     }
 

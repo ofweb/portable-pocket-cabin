@@ -31,7 +31,7 @@ final class CabinKitchenStorage {
 	}
 
 	/** A planned change to one station's full contents. */
-	record StationAfter(CookingStationBlockEntity station, List<ItemStack> contents) {
+	record StationAfter(ReceiptStation station, List<ItemStack> contents) {
 	}
 
 	/**
@@ -46,7 +46,7 @@ final class CabinKitchenStorage {
 		List<ItemStack> inventoryBefore = new ArrayList<>();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) inventoryBefore.add(inventory.getItem(slot).copy());
 		List<CabinKitchenTransfer.Change> changes = stations.stream()
-			.map(after -> new CabinKitchenTransfer.Change(after.station().getBlockPos(), after.station().contents(), after.contents())).toList();
+			.map(after -> new CabinKitchenTransfer.Change(after.station().receiptPos(), after.station().receiptContents(), after.contents())).toList();
 		UUID operation = UUID.randomUUID();
 		var receipt = new CabinKitchenTransfer(operation, player.getUUID(), changes, inventoryBefore, inventoryAfter, withdrawn, deposited);
 		synchronized (registry) {
@@ -55,10 +55,10 @@ final class CabinKitchenStorage {
 				.withKitchen(current.upgrades().kitchen().withPending(receipt)));
 			CabinRegistry.flush(server);
 		}
-		for (StationAfter after : stations) after.station().applyTransfer(operation, after.contents());
+		for (StationAfter after : stations) after.station().applyReceipt(operation, after.contents());
 		for (int slot = 0; slot < inventoryAfter.size(); slot++) inventory.setItem(slot, inventoryAfter.get(slot).copy());
 		inventory.setChanged();
-		var level = (ServerLevel) stations.getFirst().station().getLevel();
+		var level = (ServerLevel) stations.getFirst().station().receiptLevel();
 		if (confirm(player, level, cabin.uuid(), operation)) return true;
 		// Freeze the player's inventory until join recovery settles the receipt, as storage custody does.
 		player.connection.disconnect(net.minecraft.network.chat.Component.literal(
@@ -115,8 +115,8 @@ final class CabinKitchenStorage {
 		var server = pocket.getServer();
 		var first = receipt.stations().getFirst();
 		pocket.getChunkAt(first.pos());
-		boolean applied = pocket.getBlockEntity(first.pos()) instanceof CookingStationBlockEntity station
-			&& station.lastTransfer().equals(Optional.of(receipt.operation()));
+		boolean applied = pocket.getBlockEntity(first.pos()) instanceof ReceiptStation station
+			&& station.receiptOperation().equals(Optional.of(receipt.operation()));
 		var registry = CabinRegistry.get(server);
 		synchronized (registry) {
 			var cabin = registry.find(cabinId).orElseThrow();
@@ -125,9 +125,9 @@ final class CabinKitchenStorage {
 			if (applied) {
 				for (var change : receipt.stations()) {
 					pocket.getChunkAt(change.pos());
-					if (pocket.getBlockEntity(change.pos()) instanceof CookingStationBlockEntity station
-						&& !station.lastTransfer().equals(Optional.of(receipt.operation()))) {
-						station.applyTransfer(receipt.operation(), change.after());
+					if (pocket.getBlockEntity(change.pos()) instanceof ReceiptStation station
+						&& !station.receiptOperation().equals(Optional.of(receipt.operation()))) {
+						station.applyReceipt(receipt.operation(), change.after());
 					}
 				}
 			} else {

@@ -187,6 +187,16 @@ final class CabinUpgradeCatalog {
 					current == 4 ? List.of() : greenhouseRequirements(next), current == 4,
 					current == 0 && cabin.progression().generalSize() < 5 ? "Expand the main room to 5x5 first" : ""))));
 		}
+		if (cabin.upgrades().smelting().revealed()) {
+			int current = cabin.upgrades().smelting().level();
+			int next = Math.min(3, current + 1);
+			String[] effects = {"Install a 7x7 room: 2 furnaces and a blast furnace", "Add 2 furnaces", "Add 2 blast furnaces"};
+			Identifier icon = Identifier.withDefaultNamespace(next == 3 ? "blast_furnace" : "furnace");
+			groups.add(new Group(PortablePocketCabin.id("smelting"), "Smelting", Identifier.withDefaultNamespace("furnace"), List.of(new Offer(
+				CabinUpgradeState.Target.smelting(next), "Smelting " + next, current == 3 ? "Fully upgraded" : effects[next - 1],
+				icon, current, next, current == 3 ? List.of() : smeltingRequirements(cabin, next), current == 3,
+				current == 0 && cabin.progression().generalSize() < 5 ? "Expand the main room to 5x5 first" : ""))));
+		}
 		if (cabin.upgrades().arboretum().revealed()) {
 			int current = cabin.upgrades().arboretum().level();
 			int max = CabinArboretumState.MAX_LEVEL;
@@ -202,6 +212,24 @@ final class CabinUpgradeCatalog {
 					: current == 0 && !CabinArboretum.hasRegion(cabin) ? "This world has no arboretum space left" : ""))));
 		}
 		return List.copyOf(groups);
+	}
+
+	/** The smelting room's three levels (B-0040). */
+	static List<CabinUpgradeState.Requirement> smeltingRequirements(CabinRecord cabin, int level) {
+		var result = new ArrayList<CabinUpgradeState.Requirement>();
+		java.util.function.BiConsumer<String, Integer> add = (name, count) ->
+			result.add(new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace(name), count));
+		switch (level) {
+			case 1 -> {
+				add.accept("furnace", 2); add.accept("blast_furnace", 1);
+				result.add(new CabinUpgradeState.Requirement(BuiltInRegistries.ITEM.getKey(cabin.palette().walls().structuralWoodBlock().asItem()), 16));
+				add.accept("iron_ingot", 8);
+			}
+			case 2 -> { add.accept("furnace", 2); add.accept("copper_ingot", 8); }
+			default -> { add.accept("blast_furnace", 2); add.accept("copper_ingot", 16); add.accept("smooth_stone", 8); }
+		}
+		add.accept("amethyst_block", 4);
+		return List.copyOf(result);
 	}
 
 	/** Each grove size costs four saplings, one of each kind, and wall logs and glass for its shell (B-0023). */
