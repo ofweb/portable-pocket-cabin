@@ -26,5 +26,5 @@ Preparing without heat. Defined in the [station list](../../stations.md).
 - [sake](../products/sake.md): [press](../techniques/pressing.md)
 - [sesame oil](../products/sesame-oil.md): [press](../techniques/pressing.md)
 - [soy sauce](../products/soy-sauce.md): [press](../techniques/pressing.md)
-- [vegetable oil](../products/vegetable-oil.md): [press](../techniques/pressing.md)
+- [vegetable oil](../products/vegetable-oil.md): [press](../techniques/pressing.md). B-0052 presses sunflower seeds whole; rapeseed follows with B-0050.
 - [white wine](../products/white-wine.md): [press](../techniques/pressing.md)

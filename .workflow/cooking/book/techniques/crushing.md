@@ -4,7 +4,7 @@ Breaking food into pieces or a pulp so it can be pressed.
 
 Grinding. Defined in the [techniques](../../techniques.md).
 
-## Used in (10)
+## Used in (9)
 
 - [Æblemost](../dishes/aeblemost.md) (dish)
 - [apple juice](../products/apple-juice.md)
@@ -13,6 +13,5 @@ Grinding. Defined in the [techniques](../../techniques.md).
 - [olive oil](../products/olive-oil.md)
 - [panela](../products/panela.md)
 - [red wine](../products/red-wine.md)
-- [vegetable oil](../products/vegetable-oil.md)
 - [white wine](../products/white-wine.md)
 - [yerba mate](../products/yerba-mate.md)

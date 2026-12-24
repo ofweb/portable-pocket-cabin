@@ -112,7 +112,7 @@ Feature: B-0046.
 | yogurt | milk, *yogurt* | Cooking pot (low): warm milk → Fermentation crock: culture for a day. A spoon of yogurt starts the next batch. |
 | crème fraîche | *cream*, *buttermilk* | Fermentation crock: culture for a day |
 | crema | *cream*, *buttermilk*, *lime juice*, *salt* | Fermentation crock: culture → Mixing bowl: stir in lime and salt |
-| rennet | cardoon flowers, or a *calf stomach* from B-0049 | Fermentation crock: steep in salt water |
+| rennet | cardoon flowers or *calf stomach* | Fermentation crock: steep in salt water |
 | curds | milk, *rennet* | Cooking pot (low): warm milk, add rennet, cut the set curd. Also gives *whey*. |
 | whey | milk | Left in the pot after setting *curds* |
 | quark | *skimmed milk*, *buttermilk* | Fermentation crock: sour for a day → Strainer: drain in cloth |

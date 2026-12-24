@@ -4,7 +4,7 @@ Dairy and eggs. Feature: B-0046. Defined in the [intermediate products](../../in
 
 ## How it is made
 
-Ingredients: [calf stomach](../products/calf-stomach.md)
+Ingredients: [cardoon flowers](../ingredients/cardoon-flowers.md) or [calf stomach](../products/calf-stomach.md)
 
 1. [Fermentation crock](../stations/fermentation-crock.md): [steep](../techniques/steeping.md) in salt water
 

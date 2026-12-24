@@ -6,11 +6,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.core.Direction;
 
+import java.util.Locale;
 import java.util.Set;
 
 /** Cooking station references for screenshots/cooking. Run with PPC_CAPTURE_COOKING=1 ./gradlew runClientGameTest. */
@@ -253,7 +256,7 @@ final class CookingScreenshots {
 			var bowl = (ProcessStationBlockEntity) level.getBlockEntity(base.offset(-2, 1, -5));
 			bowl.setItem(0, new ItemStack(CookingItems.WHEAT_FLOUR, 3));
 			bowl.setItem(1, new ItemStack(CookingItems.SOURDOUGH_STARTER));
-			bowl.setItem(2, net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER));
+			bowl.setItem(2, PotionContents.createItemStack(Items.POTION, Potions.WATER));
 			bowl.setItem(3, new ItemStack(CookingItems.SALT));
 			bowl.work(level);
 			bowl.work(level);
@@ -320,7 +323,20 @@ final class CookingScreenshots {
 		world.getConnection().waitForClientboundPackets();
 		context.runOnClient(client -> ((CookbookScreen) client.gui.screen()).selectTaste(Seasoning.Taste.UMAMI));
 		shot(context, "cookbook-umami");
-		context.runOnClient(client -> ((CookbookScreen) client.gui.screen()).select(PortablePocketCabin.id("cooking/crock/sourdough_starter")));
+		context.runOnClient(client -> {
+			var screen = (CookbookScreen) client.gui.screen();
+			var id = PortablePocketCabin.id("cooking/crock/sourdough_starter");
+			var recipe = CookbookAvailability.recipes(client.level.recipeAccess().getSynchronizedRecipes().recipes()).stream()
+				.filter(holder -> holder.id().identifier().equals(id)).findFirst().orElseThrow().value();
+			var water = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+			var ingredient = recipe.ingredients().stream().map(CookingRecipe.Counted::ingredient)
+				.filter(entry -> entry.test(water)).findFirst().orElseThrow();
+			if (!ItemStack.isSameItemSameComponents(screen.icon(ingredient), water)
+				|| !screen.matches(recipe, water.getHoverName().getString().toLowerCase(Locale.ROOT))) {
+				throw new AssertionError("The cookbook must show and find sourdough starter by its water bottle");
+			}
+			screen.select(id);
+		});
 		shot(context, "cookbook-sourdough");
 		context.runOnClient(client -> ((CookbookScreen) client.gui.screen()).select(PortablePocketCabin.id("cooking/pot/vegetable_soup")));
 		shot(context, "cookbook-soup-tastes");
