@@ -84,6 +84,8 @@ final class CabinEvents {
 					}
 					if (CabinCrafting.stations(cabin, cabin.upgrades().crafting().level()).containsKey(hit.getBlockPos()))
 						return CabinStation.open(serverPlayer, cabin, hit.getBlockPos());
+					if (CabinSmelting.stations(cabin, cabin.upgrades().smelting().level()).containsKey(hit.getBlockPos()))
+						return CabinSmeltingStation.open(serverPlayer, cabin, hit.getBlockPos());
 					if (cabin.upgrades().storage().level() > 0 && hit.getBlockPos().equals(CabinStorage.control(cabin)))
 						return CabinStorage.open(serverPlayer, cabin);
 				}

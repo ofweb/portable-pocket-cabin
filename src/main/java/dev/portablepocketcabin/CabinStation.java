@@ -75,6 +75,7 @@ public final class CabinStation {
 	}
 
 	public static boolean beforeClick(AbstractContainerMenu menu, Player actor) {
+		if (!CabinSmeltingStation.beforeClick(menu, actor)) return false;
 		var station = OPEN.get(menu);
 		if (station == null || station.internal) return true;
 		if (actor != station.player || !station.valid()) return false;
@@ -135,6 +136,7 @@ public final class CabinStation {
 		station.sendChoices();
 	}
 	public static boolean button(AbstractContainerMenu menu, Player actor, int button) {
+		if (CabinSmeltingStation.button(menu, actor, button)) return true;
 		var station = OPEN.get(menu);
 		if (station == null || button < 10000) return false;
 		if (actor != station.player || !station.valid()) return true;
@@ -159,6 +161,7 @@ public final class CabinStation {
 		return true;
 	}
 	public static void close(AbstractContainerMenu menu) {
+		CabinSmeltingStation.close(menu);
 		var station = OPEN.remove(menu);
 		if (station == null) return;
 		station.reconcileSources();

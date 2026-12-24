@@ -22,13 +22,16 @@
     "CabinStationRecipeMixin",
     "CabinStationQuickMoveMixin",
     "ArboretumTreeMixin",
-    "WoodlandPlacementMixin"
+    "WoodlandPlacementMixin",
+    "FurnaceReceiptMixin",
+    "CabinSmeltingRecipeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
     "CabinStationScreenMixin",
-    "CabinStationBackgroundMixin"
+    "CabinStationBackgroundMixin",
+    "CabinSmeltingScreenMixin"
   ]
 }

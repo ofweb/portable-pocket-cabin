@@ -33,6 +33,8 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinStorageMenu.register();
 		CabinStorage.register();
 		CabinCrafting.register();
+		CabinSmelting.register();
+		CabinSmeltingStation.register();
 		CabinEnchanting.register();
 		CabinEnchantingMenu.register();
 		ArboretumBlocks.register();
@@ -66,6 +68,7 @@ public final class PortablePocketCabin implements ModInitializer {
 			CabinGreenhouseStartupCheck.onServerStarted(server);
 			CabinEnchantingStartupCheck.onServerStarted(server);
 			CabinKitchenStartupCheck.onServerStarted(server);
+			CabinSmeltingStartupCheck.onServerStarted(server);
 			CabinArboretumStartupCheck.onServerStarted(server);
 		});
 	}

@@ -26,6 +26,7 @@ final class CabinItems {
 
 	static final Item GREENHOUSE_BOOK = registerBook("greenhouse_book", CabinBookItem.Type.GREENHOUSE);
 	static final Item ARBORETUM_BOOK = registerBook("arboretum_book", CabinBookItem.Type.ARBORETUM);
+	static final Item SMELTING_BOOK = registerBook("smelting_book", CabinBookItem.Type.SMELTING);
 	static final Item ENCHANTING_BOOK = registerBook("enchanting_book", CabinBookItem.Type.ENCHANTING);
 	static final Item CRAFTING_BOOK = registerBook("crafting_book", CabinBookItem.Type.CRAFTING);
 	static final Item KITCHEN_BOOK = registerBook("kitchen_book", CabinBookItem.Type.KITCHEN);

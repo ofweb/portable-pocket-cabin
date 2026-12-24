@@ -21,6 +21,7 @@ abstract class CabinStationMenuMixin {
 	@Inject(method = "clicked", at = @At("RETURN"))
 	private void cabin$receipt(int slot, int button, ContainerInput input, Player player, CallbackInfo ci) {
 		CabinStation.afterClick((AbstractContainerMenu)(Object)this, slot);
+		dev.portablepocketcabin.CabinSmeltingStation.afterClick((AbstractContainerMenu)(Object)this, slot, input);
 	}
 	@Inject(method = "removed", at = @At("HEAD"))
 	private void cabin$returnInputs(Player player, CallbackInfo ci) { CabinStation.close((AbstractContainerMenu)(Object)this); }

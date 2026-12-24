@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** A cooking station that holds items in slots. Inside a cabin, only the household may use it. */
-abstract class CookingStationBlockEntity extends BlockEntity implements Container {
+abstract class CookingStationBlockEntity extends BlockEntity implements Container, ReceiptStation {
 	protected final NonNullList<ItemStack> items;
 	/** The last storage transfer applied to this station, which kitchen recovery reads (ADR-0012). */
 	private UUID lastTransfer;
@@ -41,6 +41,12 @@ abstract class CookingStationBlockEntity extends BlockEntity implements Containe
 		lastTransfer = operation;
 		setChanged();
 	}
+
+	@Override public BlockPos receiptPos() { return getBlockPos(); }
+	@Override public net.minecraft.world.level.Level receiptLevel() { return getLevel(); }
+	@Override public List<ItemStack> receiptContents() { return contents(); }
+	@Override public void applyReceipt(UUID operation, List<ItemStack> contents) { applyTransfer(operation, contents); }
+	@Override public Optional<UUID> receiptOperation() { return lastTransfer(); }
 
 	/** Every slot's contents, copied. */
 	List<ItemStack> contents() {
