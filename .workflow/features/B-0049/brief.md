@@ -1,6 +1,6 @@
 # Players butcher whole animals and gather seafood
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0049
 
 ## Goal

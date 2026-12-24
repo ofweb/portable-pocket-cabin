@@ -1,6 +1,6 @@
 # Butchery: every part of the animal
 
-This reference lists what each carcass gives when butchered, and what each part is for. It is design input for [B-0049](../backlog.md#b-0049-butchery-and-carcasses). Every part has at least one use, so players learn to use the whole animal. Quantities are illustrative, and B-0033 balances them against the effort of raising and butchering.
+This reference lists what each carcass gives when butchered, and what each part is for. It is design input for [B-0049](../features/B-0049/brief.md). Every part has at least one use, so players learn to use the whole animal. Quantities are illustrative, and B-0033 balances them against the effort of raising and butchering.
 
 ## From animal to cuts
 

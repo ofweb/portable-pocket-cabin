@@ -9,7 +9,7 @@ This design implements the [B-0050 brief](brief.md), phase 4 of the [cooking pro
 
 - **Delivery:** one engine delivery with the first region, then one delivery per biome region. Each delivery ships its plants and every recipe whose last missing ingredient it supplies.
 - **Art:** placeholders reuse and tint vanilla textures, as the earlier cooking features do. [B-0034](../../backlog.md#b-0034-cabin-presentation) adds real art.
-- **Recipes:** each delivery ships every catalogue dish and intermediate product it completes. Chains that still wait for [B-0049](../../backlog.md#b-0049-butchery-and-carcasses) butchery stay out.
+- **Recipes:** each delivery ships every catalogue dish and intermediate product it completes. Chains that still wait for [B-0049](../B-0049/brief.md) butchery stay out.
 - **Arboretum:** fruit trees grow outdoors and in the greenhouse now. [B-0023](../B-0023/brief.md) adds them as arboretum tree types when it is built, and its brief records that.
 
 ## Plant engine

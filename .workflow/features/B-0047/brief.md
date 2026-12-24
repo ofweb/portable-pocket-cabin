@@ -9,7 +9,7 @@ Players make the seasonings every kitchen depends on. They mine and grind rock s
 
 B-0047 ships in phase 3 of the [cooking program](../../cooking/program.md), together with:
 - [B-0046](../B-0046/brief.md), which adds the mill, mixing bowl, and butter.
-- [B-0048](../../backlog.md#b-0048-fermentation-drying-and-preservation), which adds the drying rack, ageing shelf, and cider vinegar.
+- [B-0048](../B-0048/brief.md), which adds the drying rack, ageing shelf, and cider vinegar.
 
 ## Stories and acceptance
 
