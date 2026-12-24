@@ -6,8 +6,7 @@ Oils and fats. Feature: proposal for B-0047, with the oil press as its station. 
 
 Ingredients: [sunflower seeds](../products/sunflower-seeds.md) or [rapeseed](../ingredients/rapeseed.md)
 
-1. [Mill](../stations/mill.md): [crush](../techniques/crushing.md)
-2. [Press](../stations/press.md): [press](../techniques/pressing.md)
+1. [Press](../stations/press.md): [press](../techniques/pressing.md). B-0052 presses sunflower seeds whole; rapeseed follows with B-0050.
 
 ## Used in
 

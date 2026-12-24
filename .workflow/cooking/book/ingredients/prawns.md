@@ -4,9 +4,9 @@ Fish and seafood. Defined in the [sources](../../sources.md).
 
 ## Where it comes from
 
-- **Where:** Warm and lukewarm oceans, mangrove swamps
+- **Where:** Any water; faster in warm and lukewarm oceans and mangrove swamps
 - **How:** Trap
-- **Feature:** B-0049
+- **Feature:** B-0049, B-0054
 
 ## Used in
 

@@ -6,7 +6,7 @@ Preparing without heat. Defined in the [station list](../../stations.md).
 - **Supports:** Grind, crush, wet-grind, crack, blend, purée, crumble, stone-grind
 - **Feature:** B-0046
 
-## Steps at this station (54)
+## Steps at this station (53)
 
 - [Horchata de arroz](../dishes/horchata-de-arroz.md): [grind](../techniques/grinding.md)
 - [Limonada de coco](../dishes/limonada-de-coco.md): [blend](../techniques/blending.md)
@@ -58,7 +58,6 @@ Preparing without heat. Defined in the [station list](../../stations.md).
 - [sweet chili sauce](../products/sweet-chili-sauce.md): [grind](../techniques/grinding.md)
 - [tofu](../products/tofu.md): [grind](../techniques/grinding.md) soaked beans
 - [tomato caldillo](../products/tomato-caldillo.md): [blend](../techniques/blending.md)
-- [vegetable oil](../products/vegetable-oil.md): [crush](../techniques/crushing.md)
 - [wheat flour](../products/wheat-flour.md): [grind](../techniques/grinding.md)
 - [white wine](../products/white-wine.md): [crush](../techniques/crushing.md)
 - [yerba mate](../products/yerba-mate.md): [crush](../techniques/crushing.md)

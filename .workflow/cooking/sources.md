@@ -107,6 +107,7 @@ How players get each item:
 | paprika pepper | Savannas | Farm | B-0050 |
 | cabbage | Plains, villages | Farm | B-0050 |
 | cardoon | Meadows and savannas, as a wild thistle | Forage, replant; a grown one gives back two | B-0046, B-0054 |
+| cardoon flowers | Mature cardoon plants | Pick a flowering plant with an empty hand to collect one or two flowers. Leave it planted to flower again. | B-0046, B-0054 |
 | red cabbage | Taigas | Farm | B-0050 |
 | cassava | Jungles, savannas | Farm | B-0050 |
 | celery | Swamps | Farm | B-0050 |

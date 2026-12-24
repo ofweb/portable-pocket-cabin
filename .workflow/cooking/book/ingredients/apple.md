@@ -4,9 +4,9 @@ Already in Minecraft. Defined in the [sources](../../sources.md).
 
 ## Where it comes from
 
-- **Where:** Oak and dark oak leaves
-- **How:** Vanilla
-- **Feature:** Vanilla
+- **Where:** Oak and dark oak leaves; apple trees in forests, flower forests, and plains
+- **How:** Vanilla drops; grow apple trees from saplings
+- **Feature:** Vanilla, B-0054
 
 ## Used in
 

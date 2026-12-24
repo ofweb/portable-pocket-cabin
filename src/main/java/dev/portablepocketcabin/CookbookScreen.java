@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -14,13 +13,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -76,6 +78,7 @@ final class CookbookScreen extends Screen {
 	}
 
 	private final List<RecipeHolder<CookingRecipe>> recipes = new ArrayList<>();
+	private final Map<Ingredient, List<ItemStack>> displays = new IdentityHashMap<>();
 	private final List<Row> rows = new ArrayList<>();
 	private final List<Link> links = new ArrayList<>();
 	private final Deque<RecipeHolder<CookingRecipe>> history = new ArrayDeque<>();
@@ -105,6 +108,7 @@ final class CookbookScreen extends Screen {
 		left = (width - WIDTH) / 2;
 		top = (height - HEIGHT) / 2;
 		recipes.clear();
+		displays.clear();
 		if (minecraft.level != null) {
 			recipes.addAll(CookbookAvailability.recipes(minecraft.level.recipeAccess().getSynchronizedRecipes().recipes()));
 		}
@@ -164,11 +168,11 @@ final class CookbookScreen extends Screen {
 		}
 	}
 
-	private static boolean matches(CookingRecipe recipe, String query) {
+	boolean matches(CookingRecipe recipe, String query) {
 		if (stationName(recipe.station()).getString().toLowerCase(Locale.ROOT).contains(query)) return true;
 		if (techniqueName(recipe.technique()).getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-		return recipe.ingredients().stream().anyMatch(entry -> icon(entry.ingredient()).getHoverName().getString()
-			.toLowerCase(Locale.ROOT).contains(query));
+		return recipe.ingredients().stream().flatMap(entry -> displayStacks(entry.ingredient()).stream())
+			.anyMatch(stack -> stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query));
 	}
 
 	@Override
@@ -588,11 +592,17 @@ final class CookbookScreen extends Screen {
 		if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY);
 	}
 
-	/** An item that the ingredient accepts. Tags cycle through their items once a second. */
-	static ItemStack icon(Ingredient ingredient) {
-		List<Holder<Item>> items = ingredient.items().toList();
-		if (items.isEmpty()) return ItemStack.EMPTY;
-		return new ItemStack(items.get((int) (System.currentTimeMillis() / 1000 % items.size())));
+	/** Use the recipe display so component requirements such as water in a bottle survive. */
+	private List<ItemStack> displayStacks(Ingredient ingredient) {
+		return displays.computeIfAbsent(ingredient, key ->
+			key.display().resolveForStacks(SlotDisplayContext.fromLevel(minecraft.level)));
+	}
+
+	/** Tags cycle once a second. Search always includes every alternative. */
+	ItemStack icon(Ingredient ingredient) {
+		List<ItemStack> stacks = displayStacks(ingredient);
+		if (stacks.isEmpty()) return ItemStack.EMPTY;
+		return stacks.get((int) (System.currentTimeMillis() / 1000 % stacks.size()));
 	}
 
 	private static Component name(RecipeHolder<CookingRecipe> holder) {
