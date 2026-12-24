@@ -189,7 +189,7 @@ Main-room expansion moves installed wings and their contents outward. It require
 ./gradlew runServer
 ```
 
-The build runs server-side GameTests and headless dedicated-server startup and reload checks. The [GameTests](src/gametest/java/dev/portablepocketcabin/PortablePocketCabinGameTest.java) validate cabins, crafting, expansion, and upgrades. The corridor checks save interrupted and committed expansions, then verify recovery in a separate server process. Run them separately with `./gradlew runCorridorReloadTest`. Greenhouse checks verify interrupted room expansion and growth catch-up across separate server processes with `./gradlew runGreenhouseReloadTest`. Enchanting checks verify interrupted upgrades, knowledge, displaced contents, packing, and redeployment with `./gradlew runEnchantingReloadTest`. Arboretum checks build every grove size in the real dimensions, open it into the woodland, keep trees inside the walls, and verify planting, drops, landmarks, woodland reclamation, packed catch-up, and the door moving with the main room across a restart with `./gradlew runArboretumReloadTest`. Development-world operators also have these inspection and recovery commands:
+The build runs server-side GameTests and headless dedicated-server startup and reload checks. The [GameTests](src/gametest/java/dev/portablepocketcabin/PortablePocketCabinGameTest.java) validate cabins, crafting, expansion, and upgrades. The corridor checks save interrupted and committed expansions, then verify recovery in a separate server process. Run them separately with `./gradlew runCorridorReloadTest`. Greenhouse checks verify interrupted room expansion and growth catch-up across separate server processes with `./gradlew runGreenhouseReloadTest`. Enchanting checks verify interrupted upgrades, knowledge, displaced contents, packing, and redeployment with `./gradlew runEnchantingReloadTest`. Smelting checks install all three levels, displace a container, verify a furnace transfer across a restart, and move the room with a main-room expansion. Run them with `./gradlew runSmeltingReloadTest`. Arboretum checks build every grove size in the real dimensions, open it into the woodland, keep trees inside the walls, and verify planting, drops, landmarks, woodland reclamation, packed catch-up, and the door moving with the main room across a restart with `./gradlew runArboretumReloadTest`. Development-world operators also have these inspection and recovery commands:
 
 ```text
 /cabin create [player]
@@ -209,6 +209,8 @@ just test-client
 # Or: ./gradlew runClientGameTest
 # Book installation and screenshots only:
 PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
+# Smelting room and furnace panel only:
+PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
 # Arboretum walk-through and screenshots only:
 PPC_TEST_ARBORETUM=1 ./gradlew runClientGameTest
 # Woodland around the grove, opened grove and orchards:

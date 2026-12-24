@@ -61,7 +61,6 @@ public final class PortablePocketCabinClientGameTest
         }
         if ("1".equals(System.getenv("PPC_TEST_ARBORETUM"))) {
             captureArboretum(context);
-        captureSmelting(context);
             return;
         }
         if ("1".equals(System.getenv("PPC_CAPTURE_PLANTS"))) {
@@ -90,6 +89,7 @@ public final class PortablePocketCabinClientGameTest
         captureGreenhouse(context);
         if (!captureAll && "1".equals(System.getenv("PPC_TEST_GREENHOUSE"))) return;
         captureArboretum(context);
+        captureSmelting(context);
         captureCrafting(context);
         if (!captureAll && "1".equals(System.getenv("PPC_TEST_CRAFTING"))) return;
         captureExterior(context);

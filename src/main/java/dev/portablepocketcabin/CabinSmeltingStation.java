@@ -80,7 +80,7 @@ public final class CabinSmeltingStation {
 	 * displaced input cannot fit or there is nothing to fill.
 	 */
 	static Optional<Plan> plan(Predicate<ItemStack> input, int cookTime, List<ItemStack> furnace, List<ItemStack> inventory,
-		CabinStorageState storage, FuelValues fuels) {
+		CabinStorageState storage, FuelValues fuels, boolean blasting) {
 		var slots = new ArrayList<>(furnace.stream().map(ItemStack::copy).toList());
 		var items = new ArrayList<>(inventory.stream().map(ItemStack::copy).toList());
 		var main = items.subList(0, Math.min(36, items.size()));
@@ -105,7 +105,7 @@ public final class CabinSmeltingStation {
 		if (kind == null && stored != null)
 			kind = stored.stacks().stream().filter(stack -> input.test(stack) && CabinStation.ordinary(stack)).findFirst().orElse(null);
 		if (kind == null) kind = main.stream().filter(stack -> input.test(stack) && CabinStation.ordinary(stack)).findFirst().orElse(null);
-		if (kind == null) return Optional.empty();
+		if (kind == null || !CabinStation.ordinary(kind)) return Optional.empty();
 		ItemStack want = kind.copyWithCount(1);
 		int room = want.getMaxStackSize() - slots.get(INPUT).getCount();
 		int added = 0;
@@ -132,7 +132,8 @@ public final class CabinSmeltingStation {
 			candidates.addAll(main);
 			for (ItemStack stack : candidates) {
 				if (!CabinStation.ordinary(stack) || ItemStack.isSameItemSameComponents(stack, want)) continue;
-				int burn = fuels.burnDuration(stack);
+				// Vanilla blast furnaces halve the burn duration of each fuel item.
+				int burn = fuels.burnDuration(stack) / (blasting ? 2 : 1);
 				if (burn > best) { best = burn; fuel = stack.copyWithCount(1); }
 			}
 			if (fuel != null) {
@@ -168,7 +169,7 @@ public final class CabinSmeltingStation {
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) inventory.add(player.getInventory().getItem(slot).copy());
 		var station = (ReceiptStation) furnace;
 		var plan = plan(recipe.value().input(), recipe.value().cookingTime(), station.receiptContents(), inventory,
-			withStorage ? cabin.upgrades().storage() : null, player.level().fuelValues()).orElse(null);
+			withStorage ? cabin.upgrades().storage() : null, player.level().fuelValues(), type() == RecipeType.BLASTING).orElse(null);
 		if (plan == null) return;
 		if (withStorage) {
 			CabinKitchenStorage.commit(player, cabin, List.of(new CabinKitchenStorage.StationAfter(station, plan.furnace())),
@@ -197,8 +198,12 @@ public final class CabinSmeltingStation {
 		contents.set(RESULT, output.copyWithCount(output.getCount() - transfer.moved().getCount()));
 		var inventory = new ArrayList<ItemStack>();
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) inventory.add(player.getInventory().getItem(slot).copy());
-		CabinKitchenStorage.commit(player, cabin, List.of(new CabinKitchenStorage.StationAfter(station, contents)), inventory,
-			transfer.state(), List.of(), List.of(transfer.moved()));
+		if (CabinKitchenStorage.commit(player, cabin, List.of(new CabinKitchenStorage.StationAfter(station, contents)), inventory,
+			transfer.state(), List.of(), List.of(transfer.moved()))) {
+			// A full inventory bypasses the vanilla result slot. Partial moves already cleared its recipe ledger.
+			furnace.awardUsedRecipesAndPopExperience(player);
+			furnace.setChanged();
+		}
 		menu.broadcastChanges();
 	}
 

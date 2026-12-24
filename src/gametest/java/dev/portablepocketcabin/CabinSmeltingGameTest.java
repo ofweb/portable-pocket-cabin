@@ -95,7 +95,7 @@ public final class CabinSmeltingGameTest {
 		inventory.set(0, new ItemStack(Items.RAW_IRON, 30));
 		inventory.set(1, new ItemStack(Items.COAL, 10));
 		var furnace = List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
-		var plan = CabinSmeltingStation.plan(input, 200, furnace, inventory, storage, fuels).orElseThrow();
+		var plan = CabinSmeltingStation.plan(input, 200, furnace, inventory, storage, fuels, false).orElseThrow();
 		helper.assertTrue(plan.furnace().get(0).is(Items.RAW_IRON) && plan.furnace().get(0).getCount() == 64, "The input fills to a stack");
 		helper.assertTrue(count(plan.storage().stacks(), Items.RAW_IRON) == 0 && plan.inventory().get(0).getCount() == 6,
 			"Storage gives its raw iron first, then the inventory the rest");
@@ -105,6 +105,9 @@ public final class CabinSmeltingGameTest {
 			"Fuel comes from storage first too");
 		helper.assertTrue(count(plan.withdrawn(), Items.RAW_IRON) == 40 && count(plan.withdrawn(), Items.COAL) == 3, "The plan records what storage gave");
 
+		var blast = CabinSmeltingStation.plan(input, 100, furnace, inventory, storage, fuels, true).orElseThrow();
+		helper.assertTrue(blast.furnace().get(1).getCount() == 8, "Blasting a stack takes eight coal despite its shorter recipe time");
+
 		// Other input makes way to the inventory; named stacks never fill.
 		var named = new ItemStack(Items.RAW_IRON, 5);
 		named.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
@@ -112,11 +115,14 @@ public final class CabinSmeltingGameTest {
 		keep.set(0, named);
 		keep.set(1, new ItemStack(Items.RAW_GOLD, 4));
 		var busy = List.of(new ItemStack(Items.SAND, 7), new ItemStack(Items.CHARCOAL, 2), ItemStack.EMPTY);
-		plan = CabinSmeltingStation.plan(Ingredient.of(Items.RAW_GOLD), 200, busy, keep, null, fuels).orElseThrow();
+		plan = CabinSmeltingStation.plan(Ingredient.of(Items.RAW_GOLD), 200, busy, keep, null, fuels, false).orElseThrow();
 		helper.assertTrue(plan.furnace().get(0).is(Items.RAW_GOLD) && plan.furnace().get(0).getCount() == 4, "Without storage, the inventory fills it");
 		helper.assertTrue(count(plan.inventory(), Items.SAND) == 7, "The sand moves to the inventory");
 		helper.assertTrue(plan.furnace().get(1).is(Items.CHARCOAL) && plan.furnace().get(1).getCount() == 2, "Fuel already there stays");
-		helper.assertTrue(CabinSmeltingStation.plan(input, 200, furnace, keep, null, fuels).isEmpty(), "A named stack never fills automatically");
+		helper.assertTrue(CabinSmeltingStation.plan(input, 200, furnace, keep, null, fuels, false).isEmpty(), "A named stack never fills automatically");
+		var namedInput = List.of(named.copyWithCount(1), ItemStack.EMPTY, ItemStack.EMPTY);
+		helper.assertTrue(CabinSmeltingStation.plan(input, 200, namedInput, keep, null, fuels, false).isEmpty(),
+			"A named input never draws more keepsakes from the inventory");
 		helper.succeed();
 	}
 

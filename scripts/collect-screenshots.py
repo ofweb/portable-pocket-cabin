@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 GROUPS = (
     ("cabin-books-", "cabin/books", "Book installation"),
     ("cabin-kitchen-", "cabin/kitchen", "Kitchen"),
+    ("smelting-", "cabin/smelting", "Smelting room"),
+    ("arboretum-", "cabin/arboretum", "Arboretum"),
     ("enchanting-library-", "cabin/enchanting", "Enchantment library"),
     ("crafting-room-", "cabin/crafting", "Cabin crafting stations"),
     ("cabin-exterior-", "cabin/exterior", "Cabin exterior"),

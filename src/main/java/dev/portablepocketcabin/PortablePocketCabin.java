@@ -68,6 +68,7 @@ public final class PortablePocketCabin implements ModInitializer {
 			CabinGreenhouseStartupCheck.onServerStarted(server);
 			CabinEnchantingStartupCheck.onServerStarted(server);
 			CabinKitchenStartupCheck.onServerStarted(server);
+			CabinSmeltingStartupCheck.onServerStarted(server);
 			CabinArboretumStartupCheck.onServerStarted(server);
 		});
 	}
