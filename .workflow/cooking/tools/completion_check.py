@@ -92,10 +92,10 @@ def growable():
         token=token.strip()
         m=re.search(r'(?:Items\.)?([A-Z_]+)$', token)
         return consts.get(m.group(1), m.group(1).lower()) if m else None
-    for kind,args in re.findall(r'\b(fieldCrop|paddyCrop|perennialCrop|trellisCrop|cuttingBush|selfBush|bush|fruitTree|seaPlant|shellfish)\(([^;]*?)\)(?:;|,\s*List)', java):
+    for kind,args in re.findall(r'\b(fieldCrop|paddyCrop|perennialCrop|trellisCrop|cuttingBush|seedBush|selfBush|bush|fruitTree|seaPlant|shellfish)\(([^;]*?)\)(?:;|,\s*List)', java):
         strings=re.findall(r'"(\w+)"', args); suppliers=re.findall(r'\(\) -> ([\w.]+)', args)
         if kind in ('fieldCrop','paddyCrop','perennialCrop') and len(strings)>=2: names.update(strings[:2])
-        elif kind in ('cuttingBush','selfBush','seaPlant','shellfish') and len(strings)>=2: names.add(strings[1])
+        elif kind in ('cuttingBush','seedBush','selfBush','seaPlant','shellfish') and len(strings)>=2: names.add(strings[1])
         for sup in suppliers: names.add(item(sup))
     for target in re.findall(r'GIVES\.put\("\w+", List\.of\(([^)]*)\)\)', java):
         for token in target.split(','):

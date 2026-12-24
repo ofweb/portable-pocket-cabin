@@ -1,6 +1,6 @@
 # Players grow and forage the world's cooking plants
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0050
 
 ## Goal

@@ -1,6 +1,6 @@
 # Players can grow every food they find
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0054
 
 ## Goal

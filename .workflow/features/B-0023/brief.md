@@ -107,7 +107,6 @@ Installation, cultivation, woodland exploration, and return landmarks.
 
 ## Related records
 
-- [Backlog](../../backlog.md#b-0023-forestry-room).
 - [Shared rooms](../B-0005/brief.md).
 - [Automatic room actions](../B-0026/brief.md).
 - [Entrance transfer experiment](../../../experiments/arboretum-transfer/README.md).

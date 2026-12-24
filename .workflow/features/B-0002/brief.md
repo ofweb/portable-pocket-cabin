@@ -1,6 +1,6 @@
 # Household roles give players cabin permissions
 
-Status: Ready
+Status: Implemented
 Feature ID: B-0002
 
 ## Goal

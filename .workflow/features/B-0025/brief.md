@@ -56,7 +56,7 @@ This feature includes cooking and brewing process profiles that the cabin can us
 - [Crafting jobs brief](../B-0024/brief.md).
 - [Known items brief](../B-0007/brief.md).
 - [Production profiles](../B-0027/brief.md).
-- [Manual kitchen room](../../backlog.md#b-0041-manual-kitchen-room).
+- [Manual kitchen room](../B-0041/brief.md).
 - [Manual potion room](../../backlog.md#b-0043-manual-potion-room).
 - [Cooking concept](../../cooking/concept.md#kitchen-automation).
 - [Cooking stations and cookbook](../B-0045/brief.md).

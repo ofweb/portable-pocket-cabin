@@ -12,10 +12,10 @@ Players turn grain and milk into the basics of a kitchen, the way people have fo
 Each step is a real process that the [cookbook](../../context.md#cookbook) explains. Together they show how much work lies behind a loaf of bread or a wedge of cheese.
 
 B-0046 ships in phase 3 of the [cooking program](../../cooking/program.md), together with:
-- [B-0047](../../backlog.md#b-0047-stocks-sauces-and-flavour), which adds salt.
-- [B-0048](../../backlog.md#b-0048-fermentation-drying-and-preservation), which adds the fermentation crock, ageing shelf, drying rack, and brine barrel.
+- [B-0047](../B-0047/brief.md), which adds salt.
+- [B-0048](../B-0048/brief.md), which adds the fermentation crock, ageing shelf, drying rack, and brine barrel.
 
-It uses the prep counter and strainer from [B-0053](../../backlog.md#b-0053-prep-counter-and-specialty-cooking-stations).
+It uses the prep counter and strainer from [B-0053](../B-0053/brief.md).
 
 ## Stories and acceptance
 
