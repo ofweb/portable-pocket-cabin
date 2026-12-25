@@ -51,6 +51,19 @@ public final class PortablePocketCabinClientGameTest
         context.getInput().resizeWindow(1280, 800);
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
+        if ("1".equals(System.getenv("PPC_TEST_KITCHEN_AUTOMATION"))) {
+            captureKitchenControls(context);
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_GEAR"))) {
+            captureGear(context);
+            captureAutomation(context);
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_AUTOMATION"))) {
+            captureAutomation(context);
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_LOADOUT"))) {
             captureLoadout(context);
             return;
@@ -65,6 +78,8 @@ public final class PortablePocketCabinClientGameTest
             return;
         }
         if (captureAll) {
+            captureGear(context);
+            captureAutomation(context);
             captureLoadout(context);
             captureMailbox(context);
             BookVendorScreenshots.capture(context);
@@ -1937,6 +1952,264 @@ public final class PortablePocketCabinClientGameTest
             world.getConnection().waitForChunksRender();
             context.waitTicks(25);
             capture(context, "cabin-mailbox-lounge");
+        }
+    }
+
+    private static void captureKitchenControls(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID cabinId = createCabin(world, false);
+            world.getServer().runOnServer(server -> {
+                var registry = CabinRegistry.get(server);
+                var player = world.getConnection().getServerPlayer();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var cabin = registry.find(cabinId).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(), cabin, 5);
+                cabin = registry.expandGeneralSpace(cabinId, cabin.owner(), 3, 5, 21);
+                registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(cabin.upgrades().storage().reveal())
+                    .withKitchen(CabinKitchenState.EMPTY.reveal()));
+                install(server, player, cabinId, CabinUpgradeState.Target.storage(1), CabinUpgradeCatalog.storageRequirements(1));
+                install(server, player, cabinId, CabinUpgradeState.Target.kitchen(),
+                    CabinUpgradeCatalog.kitchenRequirements(registry.find(cabinId).orElseThrow()));
+                cabin = registry.find(cabinId).orElseThrow();
+                check(cabin.upgrades().kitchen().level() == 1, "The kitchen installs through Cabin Upgrades");
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.AMETHYST_SHARD,32),
+                    new ItemStack(Items.IRON_INGOT,32),KitchenProductionGameTest.stack("onion_soup",10)))
+                    .withAutomation(CabinAutomationState.EMPTY.install(KitchenPlans.KITCHEN).install(KitchenPlans.BUTCHERY));
+                registry.updateUpgradeState(cabinId,cabin.upgrades().withStorage(storage));
+                player.closeContainer();
+                check(AutomationMenu.open(player,cabinId,AutomationMenu.CRAFT,null),"Open automation");
+            });
+            java.util.function.IntConsumer click = button -> {
+                context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,button));
+                context.waitTicks(6);
+            };
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            capture(context,"cabin-automation-kitchen-access");
+            click.accept(AutomationMenu.KITCHEN);
+            context.waitFor(c -> c.gui.screen() instanceof KitchenScreen);
+            click.accept(KitchenMenu.BUY);
+            capture(context,"cabin-automation-kitchen-upgrades");
+            click.accept(KitchenMenu.BUY);
+            click.accept(KitchenMenu.BUY);
+            click.accept(KitchenMenu.BUY);
+            for (int i=0;i<8;i++) click.accept(KitchenMenu.BUY_MEAT);
+            click.accept(KitchenMenu.FOOD);
+            context.waitFor(c -> ((KitchenMenu)c.player.containerMenu).on(KitchenMenu.Field.VALID));
+            click.accept(KitchenMenu.DEPOSIT);
+            capture(context,"cabin-automation-kitchen-deposit");
+            click.accept(KitchenMenu.DEPOSIT);
+            click.accept(KitchenMenu.MODE);
+            context.waitFor(c -> ((KitchenMenu)c.player.containerMenu).on(KitchenMenu.Field.JOB));
+            capture(context,"cabin-automation-kitchen-stock");
+            click.accept(KitchenMenu.RETURN);
+            click.accept(KitchenMenu.RETURN);
+            click.accept(KitchenMenu.MEAT);
+            click.accept(KitchenMenu.TOGGLE);
+            click.accept(KitchenMenu.MIN_UP);
+            click.accept(KitchenMenu.BLOOD);
+            capture(context,"cabin-automation-kitchen-butchery");
+            world.getServer().runOnServer(server -> {
+                var storage=CabinRegistry.get(server).find(cabinId).orElseThrow().upgrades().storage();
+                var plans=storage.automation().policy().kitchen();
+                check(plans.tier()==2 && plans.butcher()==4 && plans.slots().isEmpty() && storage.automation().jobs().isEmpty()
+                    && storage.count(KitchenProductionGameTest.stack("onion_soup",1))==10,"Kitchen upgrades and refund");
+                check(plans.animals().values().stream().anyMatch(a -> a.enabled() && a.keep()==1 && a.blood()),"Butchery controls");
+                world.getConnection().getServerPlayer().closeContainer();
+            });
+            world.getConnection().waitForClientboundPackets();
+            context.runOnClient(client -> CookbookScreen.open());
+            context.waitForScreen(CookbookScreen.class);
+            world.getConnection().waitForServerboundPackets();
+            world.getConnection().waitForClientboundPackets();
+            context.runOnClient(client -> ((CookbookScreen)client.gui.screen()).select(KitchenProductionGameTest.SOUP));
+            context.getInput().setCursorPos(700,95);
+            capture(context,"cabin-automation-kitchen-cookbook-tooltip");
+            context.getInput().setCursorPos(0,0);
+            context.runOnClient(client -> client.gui.setScreen(null));
+        }
+    }
+
+    private static void captureGear(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world,false);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(),cabin,5);
+                cabin=registry.expandGeneralSpace(id,cabin.owner(),3,5,21);
+                cabin=registry.updateUpgradeState(id,cabin.upgrades().withEnchanting(CabinEnchantingState.EMPTY.reveal()));
+                for (int tier=1;tier<=5;tier++) {
+                    var requirements=CabinUpgradeCatalog.enchantingRequirements(cabin,tier);
+                    var target=CabinUpgradeState.Target.enchanting(tier);
+                    var stacks=requirements.stream().map(r -> new ItemStack(BuiltInRegistries.ITEM.getOptional(r.itemId()).orElseThrow(),r.count())).toList();
+                    var operation=new CabinUpgradeState.Installation(UUID.randomUUID(),target,tier-1,tier);
+                    registry.updateUpgradeState(id,cabin.upgrades().withFund(new CabinUpgradeState.Fund(target,requirements,stacks)).withInstallation(operation));
+                    CabinEnchanting.install(player.level(),cabin,operation);
+                    cabin=registry.completeUpgradeInstallation(id,operation.operationId());
+                    CabinEnchanting.finish(server,cabin);
+                }
+                var library = new CabinEnchantingState(true,5,java.util.Map.of(
+                    net.minecraft.resources.Identifier.parse("minecraft:efficiency"),5,
+                    net.minecraft.resources.Identifier.parse("minecraft:unbreaking"),3));
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.AMETHYST_SHARD,32),
+                    new ItemStack(Items.IRON_INGOT,16),new ItemStack(Items.LAPIS_LAZULI,64),new ItemStack(Items.DIAMOND_PICKAXE)))
+                    .withAutomation(CabinAutomationState.EMPTY.installLoadoutBook().install(GearPlans.ROOM).install(GearPlans.REPAIR));
+                var upgrades = cabin.upgrades().withStorage(storage).withEnchanting(library);
+                cabin = registry.updateUpgradeState(id,upgrades);
+                var table=CabinEnchantmentLibrary.table(cabin);
+                player.teleportTo(player.level(),table.getX()+2.85,table.getY(),table.getZ()+.5,Set.of(),90,12,false);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0,new ItemStack(Items.DIAMOND_PICKAXE));
+                player.getInventory().setItem(39,new ItemStack(Items.IRON_HELMET));
+                check(AutomationMenu.open(player,id,AutomationMenu.CRAFT,null),"Open automation");
+            });
+            java.util.function.IntConsumer click = button -> {
+                context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,button));
+                context.waitTicks(6);
+            };
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            click.accept(AutomationMenu.GEAR);
+            context.waitFor(c -> c.gui.screen() instanceof GearScreen);
+            click.accept(GearMenu.BUY);
+            capture(context,"cabin-automation-gear-upgrades");
+            click.accept(GearMenu.BUY);
+            click.accept(GearMenu.ANVIL);
+            click.accept(GearMenu.ANVIL);
+            click.accept(GearMenu.TEMPLATES);
+            click.accept(GearMenu.EDIT);
+            click.accept(GearMenu.ADD);
+            click.accept(GearMenu.CHOICE_BACK);
+            click.accept(GearMenu.ADD);
+            context.waitFor(c -> ((GearMenu)c.player.containerMenu).get(GearMenu.Field.LEVELS)==2);
+            capture(context,"cabin-automation-gear-editor");
+            click.accept(GearMenu.SAVE);
+            click.accept(GearMenu.ORDER);
+            context.waitFor(c -> ((GearMenu)c.player.containerMenu).get(GearMenu.Field.PROGRESS)>0);
+            capture(context,"cabin-automation-gear-order");
+            world.getServer().runOnServer(server -> world.getConnection().getServerPlayer().closeContainer());
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(22);
+            capture(context,"cabin-automation-gear-table");
+            world.getServer().runOnServer(server -> {
+                var player=world.getConnection().getServerPlayer();
+                var cabin=CabinRegistry.get(server).find(id).orElseThrow();
+                var table=CabinEnchantmentLibrary.table(cabin);
+                check(!player.level().getEntitiesOfClass(net.minecraft.world.entity.Display.ItemDisplay.class,
+                    new net.minecraft.world.phys.AABB(table.above())).isEmpty(),"Active table shows equipment");
+                check(GearMenu.open(player,id,false),"Inspect running template");
+            });
+            context.waitFor(c -> c.gui.screen() instanceof GearScreen);
+            click.accept(GearMenu.CANCEL);
+            click.accept(GearMenu.MODE);
+            capture(context,"cabin-automation-gear-stock");
+            click.accept(GearMenu.UPGRADES);
+            click.accept(GearMenu.REPAIRS);
+            context.waitFor(c -> c.gui.screen() instanceof LoadoutScreen);
+            context.runOnClient(c -> {
+                for (int slot : new int[]{41,80}) c.gameMode.handleContainerInput(c.player.containerMenu.containerId,slot,0,
+                    net.minecraft.world.inventory.ContainerInput.QUICK_MOVE,c.player);
+            });
+            click.accept(LoadoutMenu.REPAIR);
+            context.runOnClient(c -> {
+                for (int slot : new int[]{0,39,39}) c.gameMode.handleContainerInput(c.player.containerMenu.containerId,slot,0,
+                    net.minecraft.world.inventory.ContainerInput.PICKUP,c.player);
+            });
+            context.waitFor(c -> ((LoadoutMenu)c.player.containerMenu).threshold(39)==50);
+            capture(context,"cabin-automation-gear-repairs");
+            click.accept(LoadoutMenu.SAVE);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var s=CabinRegistry.get(server).find(id).orElseThrow().upgrades().storage().automation();
+                check(s.profile(player.getUUID()).repairs().equals(java.util.Map.of(0,25,39,50)),"Player-specific repair settings");
+                check(s.policy().gear().at(0).mode()==ProductionPolicy.STOCK,"Stock template persists");
+                check(CabinAutomation.execute(player,"unlock enchant")==0,"No command unlock for gear");
+            });
+        }
+    }
+
+    private static void captureAutomation(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world,false);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.COAL,32),new ItemStack(Items.TORCH,44)))
+                    .withAutomation(CabinAutomationState.EMPTY.install("craft"));
+                var upgrades = cabin.upgrades().withStorage(storage).withCrafting(new CabinCraftingState(true,1));
+                registry.updateUpgradeState(id,upgrades);
+                var table = CabinCrafting.stations(cabin,1).keySet().iterator().next();
+                player.level().setBlockAndUpdate(table,net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
+                CabinStorage.placeControl(player.level(),cabin,3);
+                player.awardStat(net.minecraft.stats.Stats.ITEM_CRAFTED.get(Items.TORCH),4);
+                CabinStorage.open(player,registry.find(id).orElseThrow());
+            });
+            context.waitFor(c -> c.gui.screen() instanceof CabinStorageScreen);
+            context.runOnClient(c -> ((CabinStorageScreen)c.gui.screen()).select((int)net.minecraft.world.item.CreativeModeTabs.tabs().stream()
+                .filter(t -> t.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).count()+2));
+            context.waitTicks(5);
+            capture(context,"cabin-automation-access");
+            java.util.function.IntConsumer click = button -> {
+                context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,button));
+                context.waitTicks(6);
+            };
+            click.accept(4);
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            context.waitFor(c -> ((AutomationMenu)c.player.containerMenu).get(AutomationMenu.Field.COST)==20);
+            click.accept(AutomationMenu.LEARN);
+            capture(context,"cabin-automation-learn");
+            click.accept(AutomationMenu.LEARN);
+            click.accept(AutomationMenu.MODE);
+            click.accept(AutomationMenu.SELECT);
+            context.waitFor(c -> ((AutomationMenu)c.player.containerMenu).on(AutomationMenu.Field.JOB));
+            context.waitTicks(10);
+            capture(context,"cabin-automation-stock");
+            click.accept(AutomationMenu.STORAGE);
+            click.accept(AutomationMenu.LOCK);
+            click.accept(AutomationMenu.LOCK);
+            click.accept(AutomationMenu.MIN_UP+AutomationMenu.LARGE);
+            capture(context,"cabin-automation-protection");
+            click.accept(AutomationMenu.SMELT);
+            capture(context,"cabin-automation-locked");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var cabin = CabinRegistry.get(server).find(id).orElseThrow();
+                var storage = cabin.upgrades().storage();
+                check(ProductionQueue.count(storage,new ItemStack(Items.TORCH))==24,"Learn consumes exactly 20 torches");
+                check(storage.automation().policy().locks().get(ProductionPolicy.id(new ItemStack(Items.COAL)))==2,
+                    "Storage protection persists");
+                player.closeContainer();
+                var recipe = ProductionRecipe.lookup(server,net.minecraft.resources.Identifier.parse("minecraft:iron_ingot_from_smelting_raw_iron"));
+                var policy = storage.automation().policy().recipe(recipe.key(),new ProductionPolicy.Rule(ProductionPolicy.id(recipe.result())))
+                    .checked(server.overworld().getGameTime());
+                var state = storage.automation().install("smelt").policy(policy).jobs(List.of(recipe.job(8).progress(8,80)));
+                var stocked = storage.deposit(new ItemStack(Items.RAW_IRON,8),8).state()
+                    .deposit(new ItemStack(Items.CHARCOAL),1).state().withAutomation(state);
+                var upgraded = cabin.upgrades().withStorage(stocked).withSmelting(new CabinSmeltingState(true,1));
+                CabinRegistry.get(server).updateUpgradeState(id,upgraded);
+                var furnace = CabinSmelting.stations(cabin,1).keySet().iterator().next();
+                player.level().setBlockAndUpdate(furnace,net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
+                check(AutomationMenu.open(player,id,AutomationMenu.SMELT,null),"Open the smelting controls");
+            });
+            context.waitFor(c -> c.player.containerMenu instanceof AutomationMenu m && m.on(AutomationMenu.Field.STEP));
+            context.waitTicks(4);
+            capture(context,"cabin-automation-smelting");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.closeContainer();
+                CabinStorage.open(player,CabinRegistry.get(server).find(id).orElseThrow());
+            });
+            context.waitFor(c -> c.gui.screen() instanceof CabinStorageScreen);
+            context.runOnClient(c -> ((CabinStorageScreen)c.gui.screen()).select((int)net.minecraft.world.item.CreativeModeTabs.tabs().stream()
+                .filter(t -> t.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).count()+4));
+            context.waitTicks(5);
+            capture(context,"cabin-automation-protected-filter");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.closeContainer();
+            });
         }
     }
 

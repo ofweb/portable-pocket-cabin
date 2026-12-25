@@ -39,6 +39,10 @@ public final class CabinSmeltingStation {
 		this.player = player; this.cabinId = cabin.uuid(); this.position = position.immutable(); this.menu = menu;
 	}
 
+	static boolean occupied(BlockPos pos) {
+		return OPEN.values().stream().anyMatch(s -> s.position.equals(pos) && s.player.containerMenu == s.menu);
+	}
+
 	static InteractionResult open(ServerPlayer player, CabinRecord cabin, BlockPos pos) {
 		if (!CabinStorage.mayUse(cabin, player.getUUID())) return InteractionResult.FAIL;
 		if (!(player.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity furnace)) return InteractionResult.FAIL;

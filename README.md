@@ -34,6 +34,7 @@ Trade with the **Book Vendor** for an immediate purchase. Each vendor stocks one
 | Crafting | Plains, snowy | 12 | 36 | 28 |
 | Kitchen | Savanna | 16 | 48 | 40 |
 | Loadout | Savanna | 16 | 48 | 40 |
+| Automation (nine titles) | Any biome | 20 | 60 | 52 |
 | Smelting | Desert, taiga | 16 | 48 | 40 |
 | Greenhouse | Jungle, swamp | 20 | 60 | 52 |
 | Enchanting | Desert | 24 | 64 | 56 |
@@ -228,21 +229,84 @@ The cabin respects locked armor and automatic withdrawal reserves. Gear can have
 
 ### Room automation
 
-The first version uses owner commands from inside a deployed cabin. Install storage and the corresponding room. Each capability costs one book and eight amethyst shards in storage. Run `/cabin auto unlock craft` for example. Use `/cabin auto status` for current orders, `/cabin auto cancel craft` to stop remaining work, and `/cabin auto reserve 16` while holding a plain item to protect 16 from automatic use. Set the reserve to zero to clear it.
+Open **Central storage → Inventory → Automation**. You can also sneak-use a crafting station, a smelter, the block under the greenhouse entrance or the grove planting board. These shortcuts open the same [Automation Control Panel](screenshots/cabin/automation/cabin-automation-stock.png). The owner changes settings and places orders. Residents can inspect progress. Guests cannot access storage or automation.
+
+1. Install central storage and the corresponding room. Buy a **Crafting, Smelting, Harvest, Replanting, Grove, Enchanting, Repair, Kitchen or Butchery Automation Book** from a book vendor, then install it in **Cabin Upgrades → Books**. Existing room unlocks are retained.
+2. For crafting and smelting, make the product yourself first. The list uses your Minecraft crafted-item statistics, including manually collected furnace output. Choose a fixed-output recipe, put plain finished samples in central storage and confirm **Learn**. This consumes the displayed payment once for that recipe in this cabin. Unstackable equipment, diamonds and netherite ingots cost one. A batch yielding four or more costs 20 samples. Other recipes cost four. Servers can override individual prices in `config/portable-pocket-cabin-automation.properties` with entries such as `minecraft\:torch=20` and `minecraft\:diamond_pickaxe=1` (1–64, restart to apply).
+3. **On demand** allows one-time orders of 1–64 batches and lets other jobs request this recipe as an intermediate. **Keep stock** also starts an order when storage drops below Min, then runs to Max. **Disabled** blocks production. Hold Shift with a plus or minus button to change by 16. One recipe per product can own a stock target.
+4. Cycle through ingredients and mark the alternatives you want. **Preferred** tries marked items in storage first. **Restricted** accepts only the marked alternatives for each group you marked. Choosing oak for sticks leaves other required ingredients unaffected. **Automatic** permits all unprotected alternatives.
+5. The panel shows the current step, remaining batches and the reason a job is waiting. **Cancel** leaves completed outputs in storage. Cancelling an automatic refill switches that recipe to On demand.
+
+With Min 32 and Max 128, 32 torches sit idle. Taking one starts 25 batches of four. The cabin keeps all 131 torches. It uses existing sticks before making more, and can make missing planks from logs when both intermediate recipes are learned and enabled. A single order inherits its priority through the chain. Manual orders run ahead of automatic refills.
+
+**Storage rules.** Ctrl-click a stored item to open its settings. **Protected** blocks production, fuel and entry refills for that item type. **For loadout** allows entry refills to draw even from the **Keep** reserve. Unprotected items respect reserves. Manual withdrawals remain available. Named, enchanted, customised stacks and special cabin items are excluded from production automatically. Select **Protected** beside Search to find protected items. Settings persist when stock reaches zero.
+
+**Unpack** starts enabled. Player deposits and entry transfers separate the contents of a shulker box or bundle from its empty container, preserving item data. If the contents and empty container do not all fit, the original container stays packed. Disable unpacking to store filled containers intact.
+
+**Timing.** Deployed cabins work even while their owners are offline. After packing, queued work catches up on redeployment using elapsed server game ticks. Sleep and time spent with the server stopped add no progress. The server processes at most 32 one-second slices per cabin per check. It rechecks stations, stock, reserves, fuel and space. Manual users take priority. Automatic smelting loads one input and the fuel it needs into a free furnace or blast furnace. Open the furnace to see the actual slots, flame and cooking progress. The cabin collects the finished item from the output slot and reuses remaining heat in that furnace. Taking the result yourself counts toward a one-time order. Removing the input interrupts the batch. Cancelling leaves any loaded items in the furnace. If storage fills, the result stays in the output slot until it fits. Blast furnaces take half the time and use the same fuel per ingot. Garden drops land in the room.
+
+#### Kitchen and butchery automation
+
+Install the kitchen and central storage. Buy the **Kitchen Automation Book** or **Butchery Automation Book** from a vendor. The owner installs each independently through **Cabin Upgrades → Books**. Open [Automation → Kitchen](screenshots/cabin/automation/cabin-automation-kitchen-access.png) or sneak-use the block below the kitchen entrance. A sneak-click with an empty hand on an empty kitchen station also opens its controls. Residents can inspect the settings.
+
+Use [Upgrades](screenshots/cabin/automation/cabin-automation-kitchen-upgrades.png) to buy one tier at a time from unreserved storage materials. Hover a recipe title in the [cookbook](screenshots/cabin/automation/cabin-automation-kitchen-cookbook-tooltip.png) to see its tier, ingredient and step requirements.
+
+| Kitchen tier | Active recipes | Ingredients | Steps | Amethyst shards |
+|---|---:|---:|---:|---:|
+| I | 2 | 3 | 3 | 2 |
+| II | 4 | 5 | 5 | 4 |
+| III | 6 | 7 | 8 | 8 |
+| IV | 8 | 10 | 12 | 16 |
+| V | 12 | Unlimited | Unlimited | 32 |
+
+Put **ten plain finished items** in central storage. Under Recipes, select the dish and [confirm the deposit](screenshots/cabin/automation/cabin-automation-kitchen-deposit.png). The list starts with active recipes, then products in storage. All ten stay separate from usable stock. **Retrieve 10** stops that recipe and frees its slot once storage can accept the entire deposit. Cancelling leaves any loaded items at the station.
+
+- Order 1–64 batches, produce on demand for another recipe or [maintain minimum and maximum stock](screenshots/cabin/automation/cabin-automation-kitchen-stock.png). The progress bar tracks the current step. Alternative ingredients support automatic, preferred and restricted selection.
+- Supply any intermediate by hand. The kitchen uses stored ingredients first. It can chop, roast, grind and perform other simple steps on demand. A missing compound ingredient needs its own deposit for automatic production. It counts once as an ingredient and once as a sourcing step. Water, fuel, containers and tools still need to be supplied.
+- For onion soup, one tier II slot lets the kitchen chop and caramelise onions, use your bottled beef stock and simmer the soup. Deposit ten beef stocks in a second slot to roast bones, simmer stock with vegetables and strain it automatically. Storage receives the pulp and empty containers.
+- Provide the actual workstations in the room. Heated vessels use stoves and the appropriate fuel. Pots take water buckets or bottled oil. Knives wear with use. Worked stations take one action per second. Jobs use the normal base dish without extra seasoning. Recipes requiring direct sunlight still need a clear sky. Manually filling or emptying a working station can interrupt its job.
+
+**[Butchery](screenshots/cabin/automation/cabin-automation-kitchen-butchery.png)** works independently of cooking slots. Enable each species separately and set how many dressed carcasses or whole fish to keep. Only supplied carcasses and fish are processed. No animals are bred or slaughtered.
+
+| Tier | Added operation | Iron ingots |
+|---|---|---:|
+| I | Cut dressed carcasses with a cleaver and prepare fish with a knife on the butcher block | 2 |
+| II | Use the hanging hook to skin, scrape or pluck prepared carcasses | 4 |
+| III | Scald fresh pigs and birds with a pot, water and low heat | 8 |
+| IV | Optionally collect blood before dressing or scalding when bottles are available | 16 |
+
+The kitchen knife and cleaver have 250 durability. Supply enough uses to complete each cut. The worker preserves the animal's parts, including coloured wool, hides and feathers. If storage cannot fit the outputs, the carcass waits at the station. Disable processing to take over manually.
+
+#### Enchanting and automatic repairs
+
+Install central storage and the enchanting room. The owner installs each automation book separately in **Cabin Upgrades → Books**, then opens **Automation → Gear → Upgrades** to [confirm purchases](screenshots/cabin/automation/cabin-automation-gear-upgrades.png). Sneak-use the supplied enchanting table for templates or the anvil for upgrades.
+
+**Enchanting Automation Book.** Owners can expand the cabin to 2, 4, 8, 16 and 32 template slots, paying the new total in amethyst shards at each step. These purchases leave manual enchanting and its room tiers unchanged.
+
+1. Choose **Templates → New template** and select a type of gear from inventory, storage or a learned recipe. A template uses the cabin's knowledge. Saving one costs no equipment.
+2. Select compatible enchantments and levels within the room limit. Selecting another level replaces that enchantment. Hover the gear to inspect the result. The [editor](screenshots/cabin/automation/cabin-automation-gear-editor.png) displays shard cost, lapis cost and enchanting time. Each level takes 10 seconds. Higher levels go first at the same prices as manual enchanting, with no XP cost. For example, Efficiency V, Fortune III, Unbreaking III and Mending I take 24 shards, 48 lapis and two minutes.
+3. Save to enable **On demand**. Order 1–64 items or choose [Keep stock](screenshots/cabin/automation/cabin-automation-gear-stock.png) and adjust Min and Max. Each template counts its exact finished product. An enabled personal loadout can request a matching missing item on entry. Collect it from storage once ready or let the next entry refill the slot.
+4. Production takes a plain, undamaged base item from available storage. If needed, a learned, enabled crafting recipe can make it, including available intermediate recipes. Crafting takes additional time and materials. The cabin rechecks stock and deducts the base item, lapis and shards together when each enchanted item finishes. Items already customized or enchanted stay untouched.
+5. The [occupied table](screenshots/cabin/automation/cabin-automation-gear-table.png) displays the gear. Use it to [inspect progress](screenshots/cabin/automation/cabin-automation-gear-order.png). A manual library session already in use gets priority. Cancel a job before editing its template. Cancelling a stock order returns it to On demand. Editing resets the template's targets and mode.
+
+**Repair Automation Book.** The owner unlocks repairs for eight iron ingots. This upgrade works without an enchanting automation book or template slots. It requires the cabin's Loadout Book for individual settings.
+
+In **Loadout**, click the [anvil button](screenshots/cabin/automation/cabin-automation-gear-repairs.png), then click a repairable gear deposit to cycle through off, 25%, 50%, 75% and 100%. Right-click cycles backwards. Choose **Save & use**. On entry, gear below the chosen remaining durability is repaired using ordinary, unreserved repair ingredients from storage. Each ingredient restores up to one quarter of maximum durability. Limited stock allows partial repairs. An absent or busy room anvil skips repairs. This instant step uses no XP and preserves names, enchantments and other custom data. It affects the item in your refreshed loadout, never the paid deposit or ignored and locked slots.
+
+#### Automation commands
+
+Commands remain available inside the deployed cabin. Use `/cabin auto status` for orders, `/cabin auto cancel craft` to clear crafting orders or `/cabin auto reserve 16` while holding a plain item. Zero clears a reserve. Kitchen orders use the panel. Legacy cook commands and unpaid cook jobs are retired.
 
 | Capability | Example | What happens |
 | --- | --- | --- |
 | craft | `/cabin auto run craft minecraft:stick 4` | Run four crafting table recipes and return remainders. |
-| smelt | `/cabin auto run smelt minecraft:iron_ingot_from_smelting_raw_iron 8` | Use an idle furnace or the matching blast furnace for blasting recipes. Unused burn time carries over. |
-| cook | `/cabin auto run cook portable_pocket_cabin:cooking/mill/bone_meal_from_bones 2` | Grind two batches at a mill in the kitchen. Use the recipe ID for a different station. |
-| enchant | `/cabin auto enchant minecraft:efficiency 1` | Hold an ordinary pickaxe as a pattern. The library takes a matching tool, lapis and amethyst from storage and applies a known enchantment. |
+| smelt | `/cabin auto run smelt minecraft:iron_ingot_from_smelting_raw_iron 8` | Use an idle furnace or the matching blast furnace for blasting recipes. Lit fuel burns down normally. |
+| enchant | `/cabin auto enchant` | Open the equipment automation panel. |
 | harvest | `/cabin auto run harvest 12` | Pick up to twelve ripe crop blocks in the greenhouse, waiting for more to mature when needed. |
 | replant | `/cabin auto run replant 12` | Harvest and pay one seed or crop from each yield to replant wheat, carrots, potatoes or beets. Use this instead of harvest when you want to keep growing. |
 | grove | `/cabin auto run grove 3` | Fell three straight trunks capped by natural leaves on the managed planting grid. The existing grove replants them. Keep decorative trees off these spots. |
 
-Each capability runs one order of 1–64 operations at a time. Orders pause during packing and storage transactions. At completion each operation checks the current recipe, loaded station, stock and output capacity. A blocked operation retries without spending inputs. Orders persist across restarts. Completed batches stay completed when you cancel. Production uses server time and only local stock. There is no offline production. Harvest and grove drops land in the room for pickup.
-
-The current kitchen worker produces base recipes with counted ingredients, containers, water buckets, bottled oil and suitable fuel. It has no seasoning controls or outdoor drying. Automatic furnaces give no player XP. Available fuels are coal, charcoal, sticks and blaze rods. For more planned features see the [automation review](.workflow/automation.md).
+Automatic collection leaves furnace experience for manual collection. Available fuels are coal, charcoal, sticks and blaze rods. For more planned features see the [automation review](.workflow/automation.md).
 
 ## Development
 
@@ -284,6 +348,8 @@ PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
 # Mail delivery, storage access, and owner collection only:
 PPC_TEST_MAILBOX=1 ./gradlew runClientGameTest
 PPC_TEST_LOADOUT=1 ./gradlew runClientGameTest
+# Gear templates, room display, personal repairs and central controls
+PPC_TEST_GEAR=1 ./gradlew runClientGameTest
 # Arboretum walk-through and screenshots only:
 PPC_TEST_ARBORETUM=1 ./gradlew runClientGameTest
 # Woodland around the grove, opened grove and orchards:

@@ -18,11 +18,11 @@ final class LoadoutMenu extends AbstractContainerMenu {
 	static final MenuType<LoadoutMenu> TYPE = Registry.register(BuiltInRegistries.MENU,
 		PortablePocketCabin.id("loadout"),new ExtendedMenuType<>(LoadoutMenu::new, UUIDUtil.STREAM_CODEC));
 	static final int SIZE = 41, WIDTH = 224, HEIGHT = 222;
-	static final int IGNORE = 0, RESET = 1, SAVE = 2, OFF = 3;
+	static final int IGNORE = 0, RESET = 1, SAVE = 2, OFF = 3, REPAIR = 4;
 	private final UUID cabin;
 	private final Inventory inventory;
 	private final SimpleContainer display = new SimpleContainer(SIZE * 2);
-	private final SimpleContainerData data = new SimpleContainerData(3 + SIZE);
+	private final SimpleContainerData data = new SimpleContainerData(4 + 2*SIZE);
 	private List<ItemStack> original;
 	private CabinAutomationState.Profile starting;
 
@@ -74,12 +74,18 @@ final class LoadoutMenu extends AbstractContainerMenu {
 			display.setItem(i,deposits.get(i).copy());
 			display.setItem(i+SIZE,original.get(i).copy());
 			data.set(3+i,starting.ignored().contains(i) ? 1 : 0);
+			data.set(3+SIZE+i,starting.repairs().getOrDefault(i,0));
 		}
+		var state=record((ServerPlayer)inventory.player).upgrades().storage().automation();
+		data.set(3+SIZE*2,state.unlocked().contains(GearPlans.REPAIR) && state.policy().gear().repair() ? 1 : 0);
 		data.set(0,starting.enabled() ? 1 : 0);
 		data.set(1,0);
 		data.set(2,0);
 	}
-	boolean marking() { return data.get(2) != 0; }
+	boolean marking() { return data.get(2) == 1; }
+	boolean repairs() { return data.get(3+SIZE*2)==1; }
+	boolean repairing() { return data.get(2)==2; }
+	int threshold(int i) { return data.get(3+SIZE+i); }
 	boolean ignored(int i) { return data.get(3+i) != 0; }
 	boolean enabled() { return data.get(0) == 1; }
 	int selection() { return data.get(1) - 1; }
@@ -96,6 +102,12 @@ final class LoadoutMenu extends AbstractContainerMenu {
 	@Override public void clicked(int slot,int button,ContainerInput input,Player user) {
 		if (!(user instanceof ServerPlayer) || !stillValid(user) || slot < 0 || slot >= SIZE*2
 			|| input != ContainerInput.PICKUP && input != ContainerInput.QUICK_MOVE || button < 0 || button > 1) return;
+		if (repairing()) {
+			if (slot>=SIZE || ignored(slot) || !display.getItem(slot).isDamageableItem()
+				|| !display.getItem(slot).has(net.minecraft.core.component.DataComponents.REPAIRABLE)) return;
+			data.set(3+SIZE+slot,Math.floorMod(threshold(slot)+(button==1 ? -25 : 25),125));
+			return;
+		}
 		if (slot >= SIZE) {
 			int source = slot - SIZE;
 			if (marking() || display.getItem(slot).isEmpty()) { data.set(1,0); return; }
@@ -127,6 +139,7 @@ final class LoadoutMenu extends AbstractContainerMenu {
 		}
 		for (int i = 0; i < 36; i++) display.setItem(SIZE+i,items.get(i));
 		display.setItem(slot,current.copyWithCount(current.getCount()-n));
+		if (display.getItem(slot).isEmpty()) data.set(3+SIZE+slot,0);
 	}
 
 	private void place(Player player,int source,int slot,boolean single) {
@@ -147,6 +160,7 @@ final class LoadoutMenu extends AbstractContainerMenu {
 		if (!(user instanceof ServerPlayer p) || !stillValid(user)) return false;
 		data.set(1,0);
 		if (action == RESET) { reset(); return true; }
+		if (action == REPAIR && repairs()) { data.set(2,repairing() ? 0 : 2); return true; }
 		if (action == IGNORE) { data.set(2,marking() ? 0 : 1); return true; }
 		if (action != SAVE && action != OFF) return false;
 		var c = record(p);
@@ -156,6 +170,7 @@ final class LoadoutMenu extends AbstractContainerMenu {
 		var slots = new ArrayList<ItemStack>();
 		var items = new ArrayList<>(CabinStorage.receipt(p,ItemStack.EMPTY).inventory());
 		var skipped = new HashSet<Integer>();
+		var thresholds = new HashMap<Integer,Integer>();
 		var previous = old.slots();
 		var expected = starting.slots();
 		for (int i = 0; i < SIZE; i++) {
@@ -169,8 +184,10 @@ final class LoadoutMenu extends AbstractContainerMenu {
 			items.set(i,display.getItem(SIZE+i).copy());
 			slots.add(display.getItem(i));
 			if (ignored(i)) skipped.add(i);
+			else if (state.unlocked().contains(GearPlans.REPAIR) && state.policy().gear().repair()
+				&& threshold(i)>0 && display.getItem(i).isDamageableItem()) thresholds.put(i,threshold(i));
 		}
-		var profile = new CabinAutomationState.Profile(p.getUUID(),action == SAVE,slots,old.removed(),skipped);
+		var profile = new CabinAutomationState.Profile(p.getUUID(),action == SAVE,slots,old.removed(),skipped,thresholds);
 		if (!CabinLoadouts.commit(p,c,storage.withAutomation(state.save(profile)),items)) return false;
 		p.closeContainer();
 		p.sendSystemMessage(Component.literal(action == SAVE ? "Loadout saved and enabled." : "Loadout saved and paused."));

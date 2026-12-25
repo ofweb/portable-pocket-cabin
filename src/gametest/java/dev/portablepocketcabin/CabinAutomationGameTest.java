@@ -9,6 +9,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.*;
 import static dev.portablepocketcabin.CabinAutomationState.*;
 
@@ -113,7 +115,7 @@ public final class CabinAutomationGameTest {
 		var server = h.getLevel().getServer();
 		var pocket = h.getLevel();
 		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),678,CabinLifecycle.PACKED);
-		var order = job("smelt","iron_ingot_from_smelting_raw_iron").progress(2,180);
+		var order = job("smelt","iron_ingot_from_smelting_raw_iron").progress(2,0);
 		var state = new CabinAutomationState(List.of("smelt"),List.of(),List.of(order),Map.of(),0);
 		var storage = store(new ItemStack(Items.RAW_IRON,2),new ItemStack(Items.COAL)).withAutomation(state);
 		var upgrades = cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)).withStorage(storage);
@@ -124,13 +126,70 @@ public final class CabinAutomationGameTest {
 		try {
 			pocket.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
 			var first = RoomJobs.tick(pocket,cabin);
-			h.assertTrue(first.automation().jobs().getFirst().remaining()==1 && first.automation().burnTicks()>0,"Spend one fuel and finish one recipe");
+			var furnace = (AbstractFurnaceBlockEntity)pocket.getBlockEntity(pos);
+			h.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(1).is(Items.COAL)
+				&& count(first,Items.RAW_IRON)==1 && count(first,Items.COAL)==0,"Move real input and fuel out of storage");
+			for (int i=0;i<20;i++) AbstractFurnaceBlockEntity.serverTick(pocket,pos,furnace.getBlockState(),furnace);
+			first = RoomJobs.tick(pocket,with(cabin,first));
+			h.assertTrue(((FurnaceWork)furnace).cabinProgress()==20 && furnace.getBlockState().getValue(BlockStateProperties.LIT)
+				&& furnace.getItem(1).isEmpty(),"Vanilla burns fuel and scheduler does not duplicate live ticks");
 			var ops = pocket.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 			var resumed = CabinStorageState.CODEC.parse(ops,CabinStorageState.CODEC.encodeStart(ops,first).getOrThrow()).getOrThrow();
-			for (int step=0; step<10; step++) resumed = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,upgrades.withStorage(resumed)));
+			for (int step=0; step<19; step++) resumed = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,upgrades.withStorage(resumed)));
 			h.assertTrue(resumed.automation().jobs().isEmpty() && resumed.stacks().size()==1
 				&& resumed.stacks().getFirst().is(Items.IRON_INGOT) && resumed.stacks().getFirst().getCount()==2,"Carry paid fuel through reload");
 		} finally { pocket.setBlockAndUpdate(pos,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void playerCanTakeAutomatedResultWithoutDuplication(GameTestHelper h) {
+		var level = h.getLevel();
+		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),683,CabinLifecycle.PACKED);
+		cabin = CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)));
+		var pos = CabinSmelting.stations(cabin,1).keySet().iterator().next();
+		var before = level.getBlockState(pos);
+		try {
+			level.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
+			var order = job("smelt","iron_ingot_from_smelting_raw_iron");
+			var storage = store(new ItemStack(Items.RAW_IRON),new ItemStack(Items.COAL))
+				.withAutomation(EMPTY.install("smelt").jobs(List.of(order)));
+			var loaded = RoomJobs.tick(level,with(cabin,storage));
+			var f = (AbstractFurnaceBlockEntity)level.getBlockEntity(pos);
+			for (int i=0;i<200;i++) AbstractFurnaceBlockEntity.serverTick(level,pos,f.getBlockState(),f);
+			var full = new CabinStorageState(true,1,Collections.nCopies(54,new ItemStack(Items.STONE,64)))
+				.withAutomation(loaded.automation());
+			var blocked = RoomJobs.tick(level,with(cabin,full));
+			h.assertTrue(blocked.automation().jobs().size()==1 && count(blocked,Items.IRON_INGOT)==0,
+				"Full storage leaves the real output waiting");
+			h.assertTrue(f.removeItem(2,1).is(Items.IRON_INGOT),"Real result can be collected");
+			var done = RoomJobs.tick(level,with(cabin,blocked));
+			h.assertTrue(done.automation().jobs().isEmpty() && count(done,Items.IRON_INGOT)==0,"No copy of the player's ingot");
+		} finally { level.setBlockAndUpdate(pos,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void replacingAutomationInputHandsFurnaceToPlayer(GameTestHelper h) {
+		var level = h.getLevel();
+		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),684,CabinLifecycle.PACKED);
+		cabin = CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)));
+		var pos = CabinSmelting.stations(cabin,1).keySet().iterator().next();
+		var before = level.getBlockState(pos);
+		try {
+			level.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
+			var order = job("smelt","iron_ingot_from_smelting_raw_iron");
+			var storage = store(new ItemStack(Items.RAW_IRON),new ItemStack(Items.COAL))
+				.withAutomation(EMPTY.install("smelt").jobs(List.of(order)));
+			var loaded = RoomJobs.tick(level,with(cabin,storage));
+			var f = (AbstractFurnaceBlockEntity)level.getBlockEntity(pos);
+			h.assertTrue(f.removeItem(0,1).is(Items.RAW_IRON),"Player takes the paid ore");
+			f.setItem(0,new ItemStack(Items.RAW_GOLD));
+			for (int i=0;i<200;i++) AbstractFurnaceBlockEntity.serverTick(level,pos,f.getBlockState(),f);
+			var waiting = RoomJobs.tick(level,with(cabin,loaded));
+			h.assertTrue(f.getItem(2).is(Items.GOLD_INGOT) && waiting.stacks().isEmpty()
+				&& waiting.automation().jobs().getFirst().batch().isEmpty(),"Player keeps the result and order waits for iron");
+		} finally { level.setBlockAndUpdate(pos,before); }
 		h.succeed();
 	}
 
@@ -230,6 +289,139 @@ public final class CabinAutomationGameTest {
 			&& saved.profile(player).slots().get(1).getCount()==12,"Paid deposit and separate stock survive installation");
 		var early = book.reveal(CabinUpgradeState.EMPTY);
 		h.assertTrue(book.revealed(early.withStorage(early.storage().reveal().upgrade(1))),"Install book before storage");
+		h.succeed();
+	}
+	private static Identifier item(Item type) { return BuiltInRegistries.ITEM.getKey(type); }
+	private static int count(CabinStorageState storage,Item item) {
+		return ProductionQueue.count(storage,new ItemStack(item));
+	}
+	private static CabinRecord with(CabinRecord cabin,CabinStorageState storage) {
+		return CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(storage));
+	}
+	@GameTest
+	public void automaticUnpackingIsAtomicAndPreservesVariants(GameTestHelper h) {
+		var diamonds = new ItemStack(Items.DIAMOND,37);
+		diamonds.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Mine"));
+		var box = new ItemStack(Items.SHULKER_BOX);
+		var contents = net.minecraft.core.component.DataComponents.CONTAINER;
+		box.set(contents,net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(diamonds)));
+		var recent = new ArrayList<ItemStack>();
+		var result = store().receive(box,1,recent);
+		h.assertTrue(result.moved().getCount()==1 && recent.size()==2 && ProductionQueue.count(result.state(),diamonds)==37
+			&& result.state().stacks().stream().anyMatch(s -> s.is(Items.SHULKER_BOX)
+				&& s.get(contents).nonEmptyItemCopyStream().count()==0),"Contents and empty box are stored together");
+		h.assertTrue(CabinAutomation.available(result.state(),diamonds)==0,"Custom items are automatically protected");
+		var almost = new CabinStorageState(true,1,Collections.nCopies(53,new ItemStack(Items.STONE,64)));
+		h.assertTrue(ProductionQueue.count(almost.receive(box,1,recent).state(),box)==1,"No partial unpacking with one slot left");
+		var off = store().withAutomation(EMPTY.policy(ProductionPolicy.EMPTY.toggleUnpacking()));
+		h.assertTrue(ProductionQueue.count(off.receive(box,1,recent).state(),box)==1,"Opt out preserves the original container");
+		var bundle = new ItemStack(Items.BUNDLE);
+		bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
+			new net.minecraft.world.item.component.BundleContents(List.of(new ItemStackTemplate(Items.COAL,6))));
+		h.assertTrue(count(store().receive(bundle,1,recent).state(),Items.COAL)==6,"Bundle exposes all contents");
+		h.succeed();
+	}
+
+	@GameTest
+	public void loadoutPriorityAndProductionRespectStorageLocks(GameTestHelper h) {
+		var owner=UUID.randomUUID();
+		var target=slots();
+		target.set(0,new ItemStack(Items.COAL,12));
+		var state=EMPTY.installLoadoutBook().save(new Profile(owner,true,target,List.of()))
+			.reserves(Map.of(item(Items.COAL),12));
+		var protectedStorage=store(new ItemStack(Items.COAL,16)).withAutomation(
+			state.policy(state.policy().lock(item(Items.COAL),ProductionPolicy.PROTECTED)));
+		h.assertTrue(!CabinLoadouts.plan(protectedStorage,slots(),owner,Set.of()).changed(),"Fully protected stacks stay put");
+		var priority=protectedStorage.withAutomation(state.policy(state.policy().lock(item(Items.COAL),ProductionPolicy.LOADOUT)));
+		h.assertTrue(CabinAutomation.available(priority,new ItemStack(Items.COAL))==0,"Fuel cannot spend loadout stock");
+		var plan=CabinLoadouts.plan(priority,slots(),owner,Set.of());
+		h.assertTrue(plan.inventory().getFirst().getCount()==12 && count(plan.storage(),Items.COAL)==4,
+			"Loadout replenishment may draw from the reserve");
+		h.succeed();
+	}
+
+	@GameTest
+	public void targetCrossesThresholdAndCatchesUpThroughIntermediates(GameTestHelper h) {
+		var level=h.getLevel();
+		var cabin=new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),680,CabinLifecycle.PACKED);
+		var table=CabinCrafting.stations(cabin,1).keySet().iterator().next();
+		var before=level.getBlockState(table);
+		try {
+			level.setBlockAndUpdate(table,Blocks.CRAFTING_TABLE.defaultBlockState());
+			var policy=ProductionPolicy.EMPTY
+				.recipe(item(Items.TORCH),new ProductionPolicy.Rule(item(Items.TORCH)).targets(ProductionPolicy.STOCK,32,128))
+				.recipe(item(Items.STICK),new ProductionPolicy.Rule(item(Items.STICK)))
+				.recipe(item(Items.OAK_PLANKS),new ProductionPolicy.Rule(item(Items.OAK_PLANKS)));
+			var storage=store(new ItemStack(Items.TORCH,32),new ItemStack(Items.OAK_LOG,4),new ItemStack(Items.COAL,25))
+				.withAutomation(EMPTY.install("craft").policy(policy));
+			cabin=CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withCrafting(new CabinCraftingState(true,1)));
+			h.assertTrue(ProductionQueue.catchUp(level,with(cabin,storage),100)==storage,"Minimum is inclusive while idle");
+			storage=storage.withdraw(new ItemStack(Items.TORCH),1).state();
+			storage=ProductionQueue.catchUp(level,with(cabin,storage),120);
+			h.assertTrue(storage.automation().jobs().size()==1 && storage.automation().jobs().getFirst().step().equals(item(Items.OAK_PLANKS)),
+				"One root order starts with the deepest enabled dependency");
+			var ops=level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			storage=CabinStorageState.CODEC.parse(ops,CabinStorageState.CODEC.encodeStart(ops,storage).getOrThrow()).getOrThrow();
+			var first=ProductionQueue.catchUp(level,with(cabin,storage),10000);
+			h.assertTrue(first.automation().policy().checked()==760,"Catch-up uses bounded slices without dropping the remaining time");
+			for (int i=0;i<8;i++) first=ProductionQueue.catchUp(level,with(cabin,first),10000);
+			h.assertTrue(first.automation().jobs().isEmpty() && count(first,Items.TORCH)==131 && count(first,Items.COAL)==0
+				&& count(first,Items.OAK_LOG)==0 && count(first,Items.STICK)==3,"Craft whole batches to maximum, keep excess");
+			h.assertTrue(ProductionQueue.catchUp(level,with(cabin,first),10000)==first,"Same tick is never paid twice");
+		} finally { level.setBlockAndUpdate(table,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void preferredRestrictedAndProtectedChoicesAgree(GameTestHelper h) {
+		var level=h.getLevel();
+		var cabin=new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),681,CabinLifecycle.PACKED);
+		cabin=CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withCrafting(new CabinCraftingState(true,1)));
+		var table=CabinCrafting.stations(cabin,1).keySet().iterator().next();
+		var before=level.getBlockState(table);
+		try {
+			level.setBlockAndUpdate(table,Blocks.CRAFTING_TABLE.defaultBlockState());
+			var key=item(Items.STICK);
+			var choice=List.of(item(Items.OAK_PLANKS));
+			var preferred=new ProductionPolicy.Rule(key).preferences(ProductionPolicy.PREFER,choice);
+			var policy=ProductionPolicy.EMPTY.recipe(key,preferred);
+			var storage=store(new ItemStack(Items.CHERRY_PLANKS,2),new ItemStack(Items.OAK_PLANKS,2))
+				.withAutomation(EMPTY.install("craft").policy(policy));
+			var order=job("craft","stick");
+			var made=ProductionQueue.plan(level,cabin,storage,order).result();
+			h.assertTrue(count(made,Items.CHERRY_PLANKS)==2 && count(made,Items.STICK)==4,"Preferred oak consumed before cherry");
+			policy=policy.lock(item(Items.OAK_PLANKS),ProductionPolicy.PROTECTED);
+			made=ProductionQueue.plan(level,cabin,storage.withAutomation(storage.automation().policy(policy)),order).result();
+			h.assertTrue(count(made,Items.OAK_PLANKS)==2,"Protection beats preference");
+			policy=policy.recipe(key,preferred.preferences(ProductionPolicy.ONLY,choice));
+			h.assertTrue(!ProductionQueue.plan(level,cabin,storage.withAutomation(storage.automation().policy(policy)),order).ready(),
+				"Cannot fall back to cherry under restriction");
+		} finally { level.setBlockAndUpdate(table,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void blastCatchUpStopsAtFuelAndOccupiedStation(GameTestHelper h) {
+		var level=h.getLevel();
+		var cabin=new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),682,CabinLifecycle.PACKED);
+		cabin=CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)));
+		var furnace=CabinSmelting.stations(cabin,1).entrySet().stream().filter(e -> e.getValue().is(Blocks.BLAST_FURNACE)).findFirst().orElseThrow().getKey();
+		var before=level.getBlockState(furnace);
+		try {
+			level.setBlockAndUpdate(furnace,Blocks.BLAST_FURNACE.defaultBlockState());
+			var order=job("smelt","iron_ingot_from_blasting_raw_iron").progress(64,0);
+			var policy=ProductionPolicy.EMPTY.recipe(order.recipe(),new ProductionPolicy.Rule(item(Items.IRON_INGOT))).checked(0);
+			var storage=store(new ItemStack(Items.RAW_IRON,64),new ItemStack(Items.COAL,4))
+				.withAutomation(EMPTY.install("smelt").policy(policy).jobs(List.of(order)));
+			var container=(net.minecraft.world.Container)level.getBlockEntity(furnace);
+			container.setItem(0,new ItemStack(Items.STONE));
+			h.assertTrue(ProductionQueue.plan(level,cabin,storage,order).status()==ProductionQueue.Status.STATION,"Do not commandeer occupied furnace");
+			container.clearContent();
+			for (int i=0;i<8;i++) storage=ProductionQueue.catchUp(level,with(cabin,storage),10000);
+			h.assertTrue(count(storage,Items.IRON_INGOT)==32 && count(storage,Items.RAW_IRON)==32 && count(storage,Items.COAL)==0
+				&& ProductionQueue.plan(level,cabin,storage,order).status()==ProductionQueue.Status.FUEL,
+				"Blast speed does not multiply the energy in four coal");
+		} finally { level.setBlockAndUpdate(furnace,before); }
 		h.succeed();
 	}
 }

@@ -51,6 +51,11 @@ final class CabinEvents {
 			// The arboretum doors and planting board are for guests too.
 			var used = serverLevel.getBlockState(hit.getBlockPos());
 			if (used.getBlock() instanceof ArboretumDoorBlock door) return door.use(serverPlayer, hit.getBlockPos(), used);
+			if (used.is(ArboretumBlocks.PLANTING_BOARD) && CabinArboretum.isArboretum(serverLevel) && player.isShiftKeyDown()) {
+				var grove = CabinArboretum.cabinAt(serverLevel.getServer(),hit.getBlockPos()).orElse(null);
+				if (grove!=null && AutomationMenu.open(serverPlayer,grove.uuid(),AutomationMenu.GARDEN,net.minecraft.world.item.Items.OAK_LOG))
+					return InteractionResult.SUCCESS_SERVER;
+			}
 			if (used.is(ArboretumBlocks.PLANTING_BOARD) && CabinArboretum.isArboretum(serverLevel))
 				return CabinArboretumMenu.open(serverPlayer, hit.getBlockPos());
 			if (CabinArboretum.isArboretum(serverLevel) && player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BlockItem held
@@ -78,11 +83,33 @@ final class CabinEvents {
 
 			if (serverLevel.dimension().equals(PocketDimension.LEVEL_KEY)) {
 				for (CabinRecord cabin : CabinRegistry.get(serverLevel.getServer()).cabins()) {
+					if (player.isShiftKeyDown() && cabin.upgrades().storage().level()>0) {
+						var pos=hit.getBlockPos();
+						if (pos.equals(PocketDimension.cellCenter(cabin.cellIndex()).offset(CabinKitchen.space(cabin).entrance()).below())
+							&& CabinKitchen.installed(cabin) && KitchenMenu.open(serverPlayer,cabin.uuid(),false)) return InteractionResult.SUCCESS_SERVER;
+						if (CabinKitchen.contains(cabin,pos) && serverPlayer.getMainHandItem().isEmpty()
+							&& serverLevel.getBlockEntity(pos) instanceof CookingStationBlockEntity station && station.isEmpty()
+							&& KitchenMenu.open(serverPlayer,cabin.uuid(),station instanceof ButcherBlockBlockEntity || station instanceof HangingHookBlockEntity))
+							return InteractionResult.SUCCESS_SERVER;
+						int greenhouse=cabin.upgrades().greenhouse().level();
+						int page=CabinCrafting.stations(cabin,cabin.upgrades().crafting().level()).containsKey(pos) ? AutomationMenu.CRAFT
+							: CabinSmelting.stations(cabin,cabin.upgrades().smelting().level()).containsKey(pos) ? AutomationMenu.SMELT
+							: greenhouse>0 && pos.equals(PocketDimension.cellCenter(cabin.cellIndex())
+								.offset(CabinGreenhouse.space(cabin,greenhouse).entrance()).below()) ? AutomationMenu.GARDEN : -1;
+						if (page>=0 && AutomationMenu.open(serverPlayer,cabin.uuid(),page,null)) return InteractionResult.SUCCESS_SERVER;
+					}
 					if (cabin.upgrades().enchanting().level() > 0) {
 						var supplied = CabinEnchanting.stations(cabin, cabin.upgrades().enchanting().level()).get(hit.getBlockPos());
 						if (supplied != null && !supplied.is(net.minecraft.world.level.block.Blocks.BOOKSHELF)) {
 							if (!CabinStorage.mayUse(cabin, player.getUUID())) return InteractionResult.FAIL;
-							if (supplied.is(net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE)) return CabinEnchantingMenu.open(serverPlayer, cabin);
+							boolean table=supplied.is(net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
+							boolean anvil=supplied.is(net.minecraft.world.level.block.Blocks.ANVIL);
+							if (cabin.upgrades().storage().level()>0) {
+								boolean occupied=table && GearProduction.active(serverLevel,cabin)!=null;
+								if (occupied || (table || anvil) && player.isShiftKeyDown())
+									return GearMenu.open(serverPlayer,cabin.uuid(),anvil) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+							}
+							if (table) return CabinEnchantingMenu.open(serverPlayer, cabin);
 						}
 					}
 					if (CabinCrafting.stations(cabin, cabin.upgrades().crafting().level()).containsKey(hit.getBlockPos()))

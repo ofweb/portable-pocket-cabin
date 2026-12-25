@@ -4,6 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -90,6 +93,11 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	}
 
 	@Override public List<ItemStack> stacks() { return copies(stacks); }
+	int count(ItemStack sample) {
+		int total=0;
+		for (var stack : stacks) if (ItemStack.isSameItemSameComponents(stack,sample)) total+=stack.getCount();
+		return total;
+	}
 	int capacity() { return CAPACITIES[level]; }
 	int used() { return stacks.size(); }
 	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions, mail, automation); }
@@ -99,6 +107,41 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	}
 
 	record Transfer(CabinStorageState state, ItemStack moved) { }
+
+	// Unpack only at player deposit boundaries. Returning receipt escrow must preserve exact stack identity.
+	Transfer receive(ItemStack offered,int limit,List<ItemStack> recent) {
+		var unpacked = new ArrayList<ItemStack>();
+		if (automation.policy().unpack() && offered.getCount() == 1 && limit > 0) {
+			var empty = offered.copy();
+			var box = offered.getOrDefault(DataComponents.CONTAINER,ItemContainerContents.EMPTY);
+			var bundle = offered.getOrDefault(DataComponents.BUNDLE_CONTENTS,BundleContents.EMPTY);
+			box.nonEmptyItemCopyStream().forEach(unpacked::add);
+			if (!unpacked.isEmpty()) empty.set(DataComponents.CONTAINER,ItemContainerContents.EMPTY);
+			if (!bundle.isEmpty()) {
+				bundle.itemCopyStream().forEach(unpacked::add);
+				empty.set(DataComponents.BUNDLE_CONTENTS,BundleContents.EMPTY);
+			}
+			if (!unpacked.isEmpty()) {
+				unpacked.add(empty);
+				var trial = this;
+				for (var part : unpacked) {
+					var transfer = trial.deposit(part,part.getCount());
+					if (transfer.moved().getCount() != part.getCount()) {
+						trial = null;
+						break;
+					}
+					trial = transfer.state();
+				}
+				if (trial != null) {
+					recent.addAll(unpacked);
+					return new Transfer(trial,offered.copy());
+				}
+			}
+		}
+		var intact = deposit(offered,limit);
+		if (!intact.moved().isEmpty()) recent.add(intact.moved());
+		return intact;
+	}
 
 	Transfer deposit(ItemStack offered, int limit) {
 		List<ItemStack> result = new ArrayList<>(stacks());

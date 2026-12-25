@@ -88,6 +88,7 @@ final class CookbookScreen extends Screen {
 	/** The Garden page shown instead of a recipe, or null. */
 	private String selectedPlant;
 	private EditBox search;
+	private KitchenRecipes automation;
 	private int scroll;
 	private int left;
 	private int top;
@@ -112,6 +113,7 @@ final class CookbookScreen extends Screen {
 		if (minecraft.level != null) {
 			recipes.addAll(CookbookAvailability.recipes(minecraft.level.recipeAccess().getSynchronizedRecipes().recipes()));
 		}
+		automation=new KitchenRecipes(recipes);
 		recipes.sort(Comparator.<RecipeHolder<CookingRecipe>>comparingInt(holder -> holder.value().station().ordinal())
 			.thenComparing(holder -> name(holder).getString()));
 		String query = search == null ? "" : search.getValue();
@@ -267,6 +269,16 @@ final class CookbookScreen extends Screen {
 		ItemStack result = recipe.result().create();
 		graphics.item(result, x, y);
 		hoverItem(graphics, result, x, y, mouseX, mouseY);
+		if (mouseX>=x+20 && mouseX<right-36 && mouseY>=y && mouseY<y+16) {
+			var id=selected.id().identifier();
+			if (automation.get(id)!=null) {
+				var limits=automation.complexity(id);
+				graphics.setComponentTooltipForNextFrame(font,List.of(
+					Component.literal("Kitchen tier "+limits.tier()),
+					Component.literal(limits.ingredients()+" ingredients, "+limits.steps()+" steps").withStyle(ChatFormatting.GRAY),
+					Component.literal("Deposit 10 to automate").withStyle(ChatFormatting.GOLD)),mouseX,mouseY);
+			} else graphics.setTooltipForNextFrame(font,Component.literal("Butchery tier 3"),mouseX,mouseY);
+		}
 		Component title = result.getCount() > 1 ? Component.literal(result.getCount() + " × ").append(result.getHoverName()) : result.getHoverName();
 		graphics.text(font, title, x + 20, y + 4, TEXT, false);
 		y += 20;
@@ -299,6 +311,9 @@ final class CookbookScreen extends Screen {
 			graphics.text(font, tastes, x, y, MUTED, false);
 			y += 13;
 		}
+		var key=selected.id().identifier();
+		String hint=automation.get(key)==null ? "Butchery tier 3" : "Kitchen tier "+automation.complexity(key).tier();
+		graphics.text(font,hint,right-font.width(hint),y,MUTED,false);
 		graphics.text(font, Component.translatable("screen.portable_pocket_cabin.cookbook.ingredients"), x, y, TEXT, false);
 		y += 11;
 		for (CookingRecipe.Counted entry : recipe.ingredients()) y = ingredient(graphics, entry, x, y, mouseX, mouseY);

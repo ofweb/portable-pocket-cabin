@@ -31,6 +31,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	private final java.util.Map<CabinStorageState.Identity, Integer> identitySlots = new java.util.HashMap<>();
 	private boolean exhausted;
 	private List<ItemStack> displayedStacks;
+	private ProductionPolicy displayedPolicy;
 	private int displayedCapacity = -1;
 	boolean inventoryTab;
 
@@ -65,11 +66,19 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	int quantity(int entry) { return (data.get(3 + entry * 2) & 0xffff) | (data.get(4 + entry * 2) << 16); }
 	int used() { return data.get(1); }
 	int capacity() { return data.get(2); }
-	boolean recent(int slot) { return data.get(4 + ENTRY_SLOTS * 2 + slot) != 0; }
+	boolean recent(int slot) { return data.get(4 + ENTRY_SLOTS * 2 + slot) % 2 != 0; }
+	int protection(int slot) { return data.get(4 + ENTRY_SLOTS * 2 + slot) / 2; }
 	boolean inbox() { return data.get(3 + ENTRY_SLOTS * 2) != 0; }
 
 	@Override public boolean clickMenuButton(Player player, int button) {
-		if (serverPlayer == null || !stillValid(player) || button < 0 || button > 3) return false;
+		if (serverPlayer == null || !stillValid(player) || button < 0 || button >= 16+ENTRY_SLOTS) return false;
+		if (button==4) return getCarried().isEmpty() && AutomationMenu.open(serverPlayer,cabinId,AutomationMenu.CRAFT,null);
+		if (button>=16) {
+			int slot=button-16;
+			return slot<entryCount() && !display.getItem(slot).isEmpty() && getCarried().isEmpty()
+				&& AutomationMenu.open(serverPlayer,cabinId,AutomationMenu.STORAGE,display.getItem(slot).getItem());
+		}
+		if (button>3) return false;
 		if (button == 3) return getCarried().isEmpty() && LoadoutMenu.open(serverPlayer,cabinId);
 		if (button == 2) {
 			if (!inbox() || !getCarried().isEmpty()) return false;
@@ -113,7 +122,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 			if (!stillValid(serverPlayer)) return;
 			CabinRecord cabin = registry.find(cabinId).orElseThrow();
 			if (cabin.upgrades().operationInProgress()) return;
-			CabinStorageState.Transfer transfer = cabin.upgrades().storage().deposit(source, limit);
+			CabinStorageState.Transfer transfer = cabin.upgrades().storage().receive(source, limit, new java.util.ArrayList<>());
 			if (transfer.moved().isEmpty()) return;
 			registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(transfer.state()));
 			source.shrink(transfer.moved().getCount());
@@ -200,7 +209,9 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 			&& CabinMailbox.installed(serverPlayer.level().getServer(), cabin) ? 1 : 0);
 		List<ItemStack> stacks = allowed ? cabin.upgrades().storage().stacks() : List.of();
 		int capacity = allowed ? cabin.upgrades().storage().capacity() : 0;
-		if (displayedStacks != null && displayedCapacity == capacity && sameItems(displayedStacks, stacks)) return;
+		var policy = allowed ? cabin.upgrades().storage().automation().policy() : ProductionPolicy.EMPTY;
+		if (displayedStacks != null && displayedPolicy.locks().equals(policy.locks()) && displayedCapacity == capacity && sameItems(displayedStacks, stacks)) return;
+		displayedPolicy=policy;
 		displayedStacks = stacks;
 		displayedCapacity = capacity;
 		List<ItemStack> entries = allowed ? cabin.upgrades().storage().entries() : List.of();
@@ -218,7 +229,10 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 		for (int i = 0; i < identities.size(); i++) {
 			ItemStack entry = current.getOrDefault(new CabinStorageState.Identity(identities.get(i)), ItemStack.EMPTY);
 			display.setItem(i, entry.isEmpty() ? ItemStack.EMPTY : entry.copyWithCount(1));
-			data.set(4 + ENTRY_SLOTS * 2 + i, !entry.isEmpty() && recent.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s, entry)) ? 1 : 0);
+			int lock = policy.locks().getOrDefault(ProductionPolicy.id(entry),0);
+			if (lock==0 && ProductionPolicy.special(entry)) lock=3;
+			boolean removed = !entry.isEmpty() && recent.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s,entry));
+			data.set(4 + ENTRY_SLOTS * 2 + i,lock*2+(removed ? 1 : 0));
 			data.set(3 + i * 2, entry.getCount() & 0xffff);
 			data.set(4 + i * 2, entry.getCount() >>> 16);
 		}

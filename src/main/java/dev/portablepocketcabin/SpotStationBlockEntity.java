@@ -74,6 +74,11 @@ final class SpotStationBlockEntity extends DisplayStationBlockEntity implements 
 		return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
 	}
 
+	void automate(ServerLevel level,int ticks) {
+		updateSky(level);
+		if (cooking.tick(level,items,Optional.empty(),ticks).finished()) changedForClients();
+	}
+
 	static void serverTick(ServerLevel level, BlockPos pos, BlockState state, SpotStationBlockEntity spots) {
 		long now = level.getGameTime();
 		long elapsed = spots.lastTime == NEVER ? 1 : now - spots.lastTime;

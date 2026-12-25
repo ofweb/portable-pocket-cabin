@@ -31,6 +31,15 @@ final class CabinItems {
 	static final Item CRAFTING_BOOK = registerBook("crafting_book", CabinBookItem.Type.CRAFTING);
 	static final Item KITCHEN_BOOK = registerBook("kitchen_book", CabinBookItem.Type.KITCHEN);
 
+	static final Item CRAFT_AUTOMATION_BOOK = registerBook("craft_automation_book", CabinBookItem.Type.CRAFT_AUTOMATION);
+	static final Item SMELT_AUTOMATION_BOOK = registerBook("smelt_automation_book", CabinBookItem.Type.SMELT_AUTOMATION);
+	static final Item HARVEST_AUTOMATION_BOOK = registerBook("harvest_automation_book", CabinBookItem.Type.HARVEST_AUTOMATION);
+	static final Item REPLANT_AUTOMATION_BOOK = registerBook("replant_automation_book", CabinBookItem.Type.REPLANT_AUTOMATION);
+	static final Item ENCHANT_AUTOMATION_BOOK = registerBook("enchant_automation_book", CabinBookItem.Type.ENCHANT_AUTOMATION);
+	static final Item KITCHEN_AUTOMATION_BOOK = registerBook("kitchen_automation_book", CabinBookItem.Type.KITCHEN_AUTOMATION);
+	static final Item BUTCHERY_AUTOMATION_BOOK = registerBook("butchery_automation_book", CabinBookItem.Type.BUTCHERY_AUTOMATION);
+	static final Item REPAIR_AUTOMATION_BOOK = registerBook("repair_automation_book", CabinBookItem.Type.REPAIR_AUTOMATION);
+	static final Item GROVE_AUTOMATION_BOOK = registerBook("grove_automation_book", CabinBookItem.Type.GROVE_AUTOMATION);
 	static final Item LOADOUT_BOOK = registerBook("loadout_book", CabinBookItem.Type.LOADOUT);
 	static final Item STORAGE_BOOK = registerBook("storage_book", CabinBookItem.Type.STORAGE);
 
