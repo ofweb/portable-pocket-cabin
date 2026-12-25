@@ -7,7 +7,9 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = (
     ("cabin-books-", "cabin/books", "Book installation"),
+    ("bookstall-", "cabin/bookstall", "Book vendors and village shops"),
     ("cabin-kitchen-", "cabin/kitchen", "Kitchen"),
+    ("cabin-mailbox-", "cabin/mailbox", "Receiving mail"),
     ("smelting-", "cabin/smelting", "Smelting room"),
     ("arboretum-", "cabin/arboretum", "Arboretum"),
     ("enchanting-library-", "cabin/enchanting", "Enchantment library"),

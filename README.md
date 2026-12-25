@@ -22,6 +22,28 @@ The Cabin category provides two independent windows for each side and rear wall.
 
 Only the owner can downgrade or remove a window, with two-click confirmation. The change returns exact paid materials beside the interior controller and restores the wall. Grandfathered tier-one windows return no materials. Any newly invalid fund is named during confirmation and returned separately. Dropped items then follow ordinary Minecraft behavior.
 
+### Finding cabin books in Survival
+
+Look for purple and gold canopies when exploring new villages. Each village has a 30% chance to try an outdoor stand with one vendor and a 10% chance to try a bookshop with two. Buildings need a clear site beside a street or the village square. Existing villages stay as they are. To start your own stall, craft a **Bookstall** with three books across the top, three wooden slabs in the middle, and a bookshelf between two planks on the bottom. An unemployed adult villager can claim the stall as a job site.
+
+Trade with the **Book Vendor** for an immediate purchase. Each vendor stocks one permanent specialty shared by all players. There is a 60% chance of a local specialty and a 40% chance of another title. Every villager type can sell every title, and the two vendors in a shop can have the same specialty. Normal trade prices can change with demand and reputation.
+
+| Cabin book | Favored by | Base emeralds | Expert order | Master order |
+|---|---|---:|---:|---:|
+| Storage | Plains, snowy | 12 | 36 | 28 |
+| Crafting | Plains, snowy | 12 | 36 | 28 |
+| Kitchen | Savanna | 16 | 48 | 40 |
+| Smelting | Desert, taiga | 16 | 48 | 40 |
+| Greenhouse | Jungle, swamp | 20 | 60 | 52 |
+| Enchanting | Desert | 24 | 64 | 56 |
+| Arboretum | Taiga | 24 | 64 | 56 |
+
+Trade paper, books and ink sacs to level the vendor. Once an **Expert** or **Master** is at work nearby, use their **Bookstall** to place a special order. Select the title with the arrows and pay the displayed price in ordinary emeralds. Each player can have one outstanding order per vendor. Expert orders take three days of server ticks (60 minutes at normal speed), Master orders take two (40 minutes). Sleep does not shorten this wait. The village can be unloaded.
+
+The paper receipt is a reminder. Your paid orders are saved with your player and survive death and restarts. Collect at **any** bookstall, even if the vendor or receipt is gone. The earliest delivery is shown first. If your inventory is full, make space and collect again. You can trade the books to other players.
+
+### Installing cabin books
+
 Cabin books share the **Books** tab in Cabin Upgrades. The owner places a book or stack in its input slot to preview the upgrades, then clicks **Install Book**. Installation consumes one copy and reveals upgrades for this cabin. Each upgrade needs its own funding and purchase.
 
 Cabin books look like enchanted books. Hover text identifies their upgrades. Copies of the same type stack up to 64; different types stay separate. Already installed books consume nothing. Unused copies return to inventory on close, or drop beside the player if inventory is full.
@@ -40,7 +62,7 @@ Owners and residents open the supplied table to learn or apply enchantments. Sel
 
 Install a Greenhouse Cabin Book through the **Books** tab, then fund the next purchase in the Greenhouse category. The room branches south from the west corridor and requires 5×5 main space. Its four gardens provide 24, 48, 112, and 200 default planting spots. Owners and residents can replace beds and waterlogged slab paths above a protected foundation. Expansion preserves existing plants, soil, water, and fixtures. Manual gardening needs no storage or automation.
 
-For development, obtain the book with `/give @s portable_pocket_cabin:greenhouse_book`. Book vendors and trades remain deferred. [Greenhouse implementation notes](docs/greenhouse.md) describe packed growth, supported plants, optional ingredients, and verification.
+For development, obtain the book with `/give @s portable_pocket_cabin:greenhouse_book`. [Greenhouse implementation notes](docs/greenhouse.md) describe packed growth, supported plants, optional ingredients, and verification.
 
 Install an Arboretum Book, then fund the next purchase in the Arboretum category. The first purchase needs 5×5 main space and puts a door in the west corridor's south wall, past the greenhouse. The door leads into the cabin's own grove: 7×7 with nine blocks of clear height, then 19×19 with twelve, then 29×29 with fifteen, behind glass walls and under a glass roof, with a wooden wall around the door. Each size costs wall logs, glass, and four kinds of sapling, and keeps everything already growing. The planting board has two pages. On **Teach**, place 15 saplings of a tree in the slot and press Teach; any vanilla tree or the mod's fruit and spice trees can be taught, and leftover saplings come back when the board closes. On **Plant**, the taught trees show as a grid of saplings: click one to plant it or stop, one, two, or three at a time by size. The grove plants a fixed grid of 4, 20, or 42 spots, mixing the chosen types, and replants a felled spot 30 seconds later. Its leaves and planted saplings give no saplings back, but logs, sticks, apples, and fruit drop as usual. While the cabin is deployed the grove keeps growing whether anyone is there or not; while it is packed the grove waits, then catches up when the cabin is set down again. Packing moves anyone in the grove outside, as it does for the cabin. The grove stands in the cabin's own woodland, which you can see through the glass from the first size. The last purchase, Woodlands, takes the roof and glass walls away: the wooden wall with the door stays standing on its own, the grove plants four tree types, and its rows loosen into a 51×51 transition where your trees mix with the woodland's own. Beyond lie gentle hills and ponds: oak forest to the south, birch to the west, flower forest to the east, taiga to the northwest and snowy taiga to the northeast, with dark forest, old birch, cherry and pine further out, and wider forests of every kind beyond. An apple and plum orchard lies about 260 blocks west and an orange and apricot orchard as far east. The woodland grows wild fruit, berries and herbs, and only gentle animals live there: cows, pigs, sheep, chickens, rabbits, foxes, and bees around their nests. It runs about 16,000 blocks out before it thins and turns you back. Deep in the woodland, from about 700 blocks out and a few hundred blocks apart, small lamp-lit clearings hold a door home: a short dirt path leads in, and using the door from either side brings anyone back beside the grove's door. The woodland looks after itself. A tree you fell replants from its own sapling 30 seconds later, and orchard rows replant their own fruit trees. Each time everyone has left, a third of what was built in the woodland vanishes without drops (chests and other containers, with their contents, only after four such visits), a third of the dug ground fills back in, and logs left floating from felled trees go. Builds in the grove itself are never touched. For development, use `/give @s portable_pocket_cabin:arboretum_book`.
 
@@ -155,6 +177,10 @@ Packing moves the entrance but keeps the cabin interior and its contents in plac
 
 Packing stops if an occupant has no safe evacuation destination or the packed item cannot be delivered. A player who logged out inside an inactive cabin returns to a safe destination on login. If the exterior or packed item is lost, an operator can inspect and recover the cabin without deleting its interior.
 
+**Receiving mail.** Install both central storage and lounge access. Anyone can send to the deployed cabin using the copper block beside its exterior door, or beside its door in the shared lounge. Click a stack in your inventory to preview the delivery, or right-click for one. Click the green dye to confirm. Closing without confirming keeps the items.
+
+The owner opens **Inventory → Inbox** in central storage or uses the lounge copper block (crouch there to send). Click a stack to collect it, or right-click for one. If the selected amount cannot fit, nothing moves. The 27 mail slots stay separate from storage and travel with the cabin. Only the owner can see or collect deliveries.
+
 Sleeping in a cabin bed makes it the owner's cabin home. If that bed is unavailable, respawning tries the current exterior, then a safe position near the death site for an inactive cabin. The last campsite and Overworld spawn remain fallbacks. A resident can sleep without changing their own home.
 
 Each player has one household role in each cabin: its owner, a resident, or a guest. Anyone can enter a deployed cabin. Residents use household facilities, storage, rooms, and upgrade funds. Only the owner installs or reverses upgrades and changes the household. Guests can use the exit, inspect upgrades, and eat or drink. They cannot change blocks, open interior inventories, interact with entities, use other items, or drop or collect items inside the cabin. A role in one cabin gives no access to another.
@@ -170,11 +196,17 @@ Normal player commands are:
 
 The owner can change residents while the cabin is deployed or packed. A new resident must be online or have joined this server before. A removed resident becomes a guest immediately.
 
+**Shared lounges.** Once your main room is 5×5, find **Lounge connection** in the Cabin tab. Each owner buys the upgrade once for 8 obsidian, 4 amethyst blocks and 1 iron door. With both cabins deployed, one owner runs `/cabin lounge invite <owner>` and the other runs `/cabin lounge accept <owner>` within two minutes. Any member owner can invite another unconnected owner, up to eight cabins.
+
+Use the iron door at the end of the east corridor to visit the lounge. The labelled doors lead to deployed cabins. **Everyone visiting the lounge can build, remove blocks and open shared containers there.** Keep private supplies in your own cabin. Entering a different cabin checks your role there. Use `/cabin lounge exit` for a safe way out if a door is blocked.
+
+Run `/cabin lounge` to see your membership and room number, or `/cabin lounge leave confirm` to disconnect your own cabin. You keep the upgrade. The last owner to leave can bring the room and its contents back with `/cabin lounge restore <number>` while their cabin is deployed and unconnected.
+
 The lifecycle commands `/cabin preview`, `/cabin deploy`, and `/cabin pack` remain available only to operators for debugging and recovery. The [material profile code](src/main/java/dev/portablepocketcabin/CabinMaterialProfiles.java) validates version 1 profiles. [Profiles](src/main/resources/data/portable_pocket_cabin/portable_pocket_cabin/material_profiles) give datapack examples.
 
 Central storage requires a Storage Cabin Book. The owner opens the interior Lodestone, selects Books, places the book in the input slot, and clicks Install Book to reveal all six capacity levels. Fund and install the first level in the Storage tab. The protected bookshelf on the opposite wall opens storage for owners and residents. The browser provides Search, Creative categories, Miscellaneous, and Inventory tabs. Fill moves eligible missing materials from storage into the selected upgrade fund.
 
-Book vendors and trades remain deferred. Operators can give the storage book with `/give @s portable_pocket_cabin:storage_book`.
+Operators can give the storage book with `/give @s portable_pocket_cabin:storage_book`.
 
 ## Development
 
@@ -207,10 +239,14 @@ Run the Fabric client GameTests separately with a working graphical display:
 ```sh
 just test-client
 # Or: ./gradlew runClientGameTest
+# Book vendor, order preview and receipt:
+PPC_TEST_BOOKSTALL=1 ./gradlew runClientGameTest
 # Book installation and screenshots only:
 PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
 # Smelting room and furnace panel only:
 PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
+# Mail delivery, storage access, and owner collection only:
+PPC_TEST_MAILBOX=1 ./gradlew runClientGameTest
 # Arboretum walk-through and screenshots only:
 PPC_TEST_ARBORETUM=1 ./gradlew runClientGameTest
 # Woodland around the grove, opened grove and orchards:

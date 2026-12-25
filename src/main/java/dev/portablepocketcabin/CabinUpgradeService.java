@@ -220,6 +220,7 @@ final class CabinUpgradeService {
 					UUID.randomUUID(), target, cabin.upgrades().enchanting().level(), offer.targetSize())
 				: target.isCrafting() ? new CabinUpgradeState.Installation(
 					UUID.randomUUID(), target, cabin.upgrades().crafting().level(), offer.targetSize())
+				: target.isLounge() ? new CabinUpgradeState.Installation(UUID.randomUUID(), target, 0, 1)
 				: target.isKitchen() ? new CabinUpgradeState.Installation(
 					UUID.randomUUID(), target, cabin.upgrades().kitchen().level(), 1)
 				: target.isSmelting() ? new CabinUpgradeState.Installation(
@@ -248,6 +249,7 @@ final class CabinUpgradeService {
 				: target.isGreenhouse() ? Outcome.success("Greenhouse upgraded.")
 				: target.isEnchanting() ? Outcome.success("Enchanting room upgraded.")
 				: target.isCrafting() ? Outcome.success("Crafting room upgraded.")
+				: target.isLounge() ? Outcome.success("Lounge installed. Use /cabin lounge invite <owner>.")
 				: target.isKitchen() ? Outcome.success("Kitchen installed.")
 				: target.isSmelting() ? Outcome.success("Smelting room upgraded.")
 				: target.isArboretum() ? Outcome.success("Arboretum grove grown.")

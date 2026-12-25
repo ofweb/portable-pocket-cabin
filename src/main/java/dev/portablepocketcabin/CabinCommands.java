@@ -29,6 +29,7 @@ final class CabinCommands {
 	) {
 		dispatcher.register(Commands.literal("cabin")
 			.then(Commands.literal("status").executes(context -> status(context.getSource())))
+			.then(CabinLounge.commands())
 			.then(Commands.literal("create")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.executes(context -> createForSource(context.getSource()))

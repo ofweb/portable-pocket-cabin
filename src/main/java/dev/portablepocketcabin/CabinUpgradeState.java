@@ -315,6 +315,7 @@ record CabinUpgradeState(
 		private static final Identifier GREENHOUSE = PortablePocketCabin.id("greenhouse");
 		private static final Identifier ENCHANTING = PortablePocketCabin.id("enchanting");
 		private static final Identifier CRAFTING = PortablePocketCabin.id("crafting");
+		private static final Identifier LOUNGE = PortablePocketCabin.id("lounge");
 		private static final Identifier KITCHEN = PortablePocketCabin.id("kitchen");
 		private static final Identifier ARBORETUM = PortablePocketCabin.id("arboretum");
 		private static final Identifier SMELTING = PortablePocketCabin.id("smelting");
@@ -350,6 +351,8 @@ record CabinUpgradeState(
 			} else if (type.equals(CRAFTING)) {
 				int level = Integer.parseInt(key);
 				if (level < 1 || level > 3) throw new IllegalArgumentException("Invalid crafting level");
+			} else if (type.equals(LOUNGE)) {
+				if (!key.equals("1")) throw new IllegalArgumentException("Invalid lounge level");
 			} else if (type.equals(KITCHEN)) {
 				if (Integer.parseInt(key) != 1) throw new IllegalArgumentException("Invalid kitchen level");
 			} else if (type.equals(SMELTING)) {
@@ -383,6 +386,9 @@ record CabinUpgradeState(
 
 		static Target crafting(int level) { return new Target(CRAFTING, Integer.toString(level)); }
 		boolean isCrafting() { return type.equals(CRAFTING); }
+
+		static Target lounge() { return new Target(LOUNGE, "1"); }
+		boolean isLounge() { return type.equals(LOUNGE); }
 
 		static Target kitchen() { return new Target(KITCHEN, "1"); }
 		boolean isKitchen() { return type.equals(KITCHEN); }
@@ -657,6 +663,8 @@ record CabinUpgradeState(
 				if (expectedState < 0 || expectedState >= 3 || targetState != expectedState + 1
 					|| Integer.parseInt(target.key()) != targetState)
 					throw new IllegalArgumentException("Crafting must advance one level");
+			} else if (target.isLounge()) {
+				if (expectedState != 0 || targetState != 1) throw new IllegalArgumentException("Lounge installs once");
 			} else if (target.isKitchen()) {
 				if (expectedState != 0 || targetState != 1) throw new IllegalArgumentException("Kitchen installs once");
 			} else if (target.isSmelting()) {

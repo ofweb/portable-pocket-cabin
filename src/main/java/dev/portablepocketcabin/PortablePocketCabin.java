@@ -15,6 +15,8 @@ public final class PortablePocketCabin implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		CabinItems.register();
+		BookVendors.register();
+		BookVillageSites.register();
 		CabinRecipes.register();
 		Seasoning.register();
 		CookingItems.register();
@@ -45,6 +47,7 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinStation.register();
 		CabinStationPayload.register();
 		CommandRegistrationCallback.EVENT.register(CabinCommands::register);
+		CabinMailbox.register();
 		CabinEvents.register();
 		CabinPacking.register();
 		CabinGreenhouseGrowth.register();
@@ -65,6 +68,7 @@ public final class PortablePocketCabin implements ModInitializer {
 			CabinKitchenStorage.recoverAll(server);
 			DedicatedServerStartupCheck.onServerStarted(server);
 			CabinCorridorStartupCheck.onServerStarted(server);
+			CabinLoungeStartupCheck.onServerStarted(server);
 			CabinGreenhouseStartupCheck.onServerStarted(server);
 			CabinEnchantingStartupCheck.onServerStarted(server);
 			CabinKitchenStartupCheck.onServerStarted(server);

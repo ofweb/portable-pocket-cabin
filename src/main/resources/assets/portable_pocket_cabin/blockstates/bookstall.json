@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "portable_pocket_cabin:block/bookstall",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "portable_pocket_cabin:block/bookstall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "portable_pocket_cabin:block/bookstall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "portable_pocket_cabin:block/bookstall",
+      "y": 270
+    }
+  }
+}

@@ -26,7 +26,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	private final ServerPlayer serverPlayer;
 	private final Inventory inventory;
 	private final SimpleContainer display = new SimpleContainer(ENTRY_SLOTS);
-	private final SimpleContainerData data = new SimpleContainerData(3 + ENTRY_SLOTS * 2);
+	private final SimpleContainerData data = new SimpleContainerData(4 + ENTRY_SLOTS * 2);
 	private final java.util.ArrayList<ItemStack> identities = new java.util.ArrayList<>();
 	private final java.util.Map<CabinStorageState.Identity, Integer> identitySlots = new java.util.HashMap<>();
 	private boolean exhausted;
@@ -65,9 +65,14 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	int quantity(int entry) { return (data.get(3 + entry * 2) & 0xffff) | (data.get(4 + entry * 2) << 16); }
 	int used() { return data.get(1); }
 	int capacity() { return data.get(2); }
+	boolean inbox() { return data.get(3 + ENTRY_SLOTS * 2) != 0; }
 
 	@Override public boolean clickMenuButton(Player player, int button) {
-		if (!stillValid(player) || button < 0 || button > 1) return false;
+		if (serverPlayer == null || !stillValid(player) || button < 0 || button > 2) return false;
+		if (button == 2) {
+			if (!inbox() || !getCarried().isEmpty()) return false;
+			return CabinMailbox.openStorage(serverPlayer, cabinId);
+		}
 		inventoryTab = button == 1;
 		return true;
 	}
@@ -189,6 +194,8 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	private void refresh() {
 		CabinRecord cabin = CabinRegistry.get(serverPlayer.level().getServer()).find(cabinId).orElse(null);
 		boolean allowed = CabinStorage.mayUse(cabin, serverPlayer.getUUID());
+		data.set(3 + ENTRY_SLOTS * 2, allowed && cabin.owner().equals(serverPlayer.getUUID())
+			&& CabinMailbox.installed(serverPlayer.level().getServer(), cabin) ? 1 : 0);
 		List<ItemStack> stacks = allowed ? cabin.upgrades().storage().stacks() : List.of();
 		int capacity = allowed ? cabin.upgrades().storage().capacity() : 0;
 		if (displayedStacks != null && displayedCapacity == capacity && sameItems(displayedStacks, stacks)) return;

@@ -62,6 +62,9 @@ final class CabinEvents {
 				}
 			}
 
+			var lounge = CabinLounge.use(serverPlayer, hit.getBlockPos());
+			if (lounge != InteractionResult.PASS) return lounge;
+
 			CabinRecord controlledCabin = CabinProtection.findInteriorController(serverLevel, hit.getBlockPos())
 				.orElse(null);
 			if (controlledCabin != null) {
@@ -210,6 +213,7 @@ final class CabinEvents {
 	}
 
 	private static void recoverOfflineOccupant(ServerPlayer player) {
+		if (CabinLounge.recover(player)) return;
 		if (CabinArboretum.isArboretum(player.level())) {
 			recoverGroveOccupant(player);
 			return;

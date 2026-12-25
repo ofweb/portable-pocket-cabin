@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "SSS",
+    "PFP"
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "S": "#minecraft:wooden_slabs",
+    "P": "#minecraft:planks",
+    "F": "minecraft:bookshelf"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:bookstall"
+  }
+}

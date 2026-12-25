@@ -471,7 +471,7 @@ public final class CabinRegistry extends SavedData {
 			rooms.add(new CabinRoom(id, CabinGreenhouse.TYPE, cabin.cellIndex(),
 				Optional.of(CabinGreenhouse.space(cabin, installation.targetState()))));
 			progression = new CabinProgression(progression.generalSize(), rooms,
-				progression.withCorridor(CabinCorridor.WEST).corridors());
+				progression.withCorridor(CabinCorridor.WEST).corridors(), progression.lounge());
 		} else if (installation.target().isEnchanting()) {
 			if (cabin.upgrades().enchanting().level() != installation.expectedState())
 				throw new IllegalStateException("Enchanting tier changed");
@@ -486,6 +486,10 @@ public final class CabinRegistry extends SavedData {
 				progression = progression.withCorridor(CabinCorridor.NORTH).withRoom(new CabinRoom(
 					installation.operationId(), CabinCrafting.TYPE, cabin.cellIndex(), Optional.of(CabinCrafting.space(cabin))));
 			}
+		} else if (installation.target().isLounge()) {
+			if (progression.lounge()) throw new IllegalStateException("Lounge access is already installed");
+			progression = new CabinProgression(progression.generalSize(), progression.rooms(),
+				progression.withCorridor(CabinCorridor.EAST).corridors(), true);
 		} else if (installation.target().isKitchen()) {
 			if (cabin.upgrades().kitchen().level() != installation.expectedState())
 				throw new IllegalStateException("Kitchen level changed");

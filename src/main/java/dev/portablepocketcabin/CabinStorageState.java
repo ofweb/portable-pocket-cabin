@@ -8,14 +8,15 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions) {
+record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions, CabinMail mail) {
 	static final int[] CAPACITIES = {0, 54, 108, 216, 432, 864, 1728};
 	static final CabinStorageState EMPTY = new CabinStorageState(false, 0, List.of());
 	static final Codec<CabinStorageState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.BOOL.optionalFieldOf("revealed", false).forGetter(CabinStorageState::revealed),
 		Codec.INT.optionalFieldOf("level", 0).forGetter(CabinStorageState::level),
 		ItemStack.CODEC.listOf().optionalFieldOf("stacks", List.of()).forGetter(CabinStorageState::stacks),
-		Session.CODEC.listOf().optionalFieldOf("sessions", List.of()).forGetter(CabinStorageState::sessions)
+		Session.CODEC.listOf().optionalFieldOf("sessions", List.of()).forGetter(CabinStorageState::sessions),
+		CabinMail.CODEC.optionalFieldOf("mail", CabinMail.EMPTY).forGetter(CabinStorageState::mail)
 	).apply(instance, CabinStorageState::new));
 
 	CabinStorageState {
@@ -31,18 +32,24 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	}
 
 	CabinStorageState(boolean revealed, int level, List<ItemStack> stacks) {
-		this(revealed, level, stacks, List.of());
+		this(revealed, level, stacks, List.of(), CabinMail.EMPTY);
+	}
+	CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions) {
+		this(revealed, level, stacks, sessions, CabinMail.EMPTY);
+	}
+	CabinStorageState withMail(CabinMail value) {
+		return new CabinStorageState(revealed, level, stacks, sessions, value);
 	}
 	CabinStorageState withStacks(List<ItemStack> values) {
-		return new CabinStorageState(revealed, level, values, sessions);
+		return new CabinStorageState(revealed, level, values, sessions, mail);
 	}
 	CabinStorageState withSession(Session value) {
 		List<Session> updated = new ArrayList<>(sessions.stream().filter(s -> !s.player().equals(value.player())).toList());
 		updated.add(value);
-		return new CabinStorageState(revealed, level, stacks, updated);
+		return new CabinStorageState(revealed, level, stacks, updated, mail);
 	}
 	CabinStorageState withoutSession(java.util.UUID player) {
-		return new CabinStorageState(revealed, level, stacks, sessions.stream().filter(s -> !s.player().equals(player)).toList());
+		return new CabinStorageState(revealed, level, stacks, sessions.stream().filter(s -> !s.player().equals(player)).toList(), mail);
 	}
 	record Escrow(ItemStack stack, boolean storage) {
 		static final Codec<Escrow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -81,10 +88,10 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	@Override public List<ItemStack> stacks() { return copies(stacks); }
 	int capacity() { return CAPACITIES[level]; }
 	int used() { return stacks.size(); }
-	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions); }
+	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions, mail); }
 	CabinStorageState upgrade(int target) {
 		if (target != level + 1) throw new IllegalArgumentException("Storage requires the previous level");
-		return new CabinStorageState(revealed, target, stacks, sessions);
+		return new CabinStorageState(revealed, target, stacks, sessions, mail);
 	}
 
 	record Transfer(CabinStorageState state, ItemStack moved) { }
@@ -105,7 +112,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			remaining -= count;
 		}
 		result.sort(Comparator.comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
-		return new Transfer(new CabinStorageState(revealed, level, result, sessions),
+		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail),
 			requested == remaining ? ItemStack.EMPTY : offered.copyWithCount(requested - remaining));
 	}
 
@@ -120,7 +127,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			remaining -= count;
 		}
 		result.removeIf(ItemStack::isEmpty);
-		return new Transfer(new CabinStorageState(revealed, level, result, sessions),
+		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail),
 			requested == remaining ? ItemStack.EMPTY : selected.copyWithCount(requested - remaining));
 	}
 

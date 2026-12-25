@@ -3,6 +3,8 @@
   "package": "dev.portablepocketcabin.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BookVillageMixin",
+    "BookVendorMixin",
     "CorridorBlockEntityMixin",
     "CorridorLevelMixin",
     "CorridorMovementMixin",
