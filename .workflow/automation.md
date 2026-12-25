@@ -1,22 +1,22 @@
 # Automation and personal loadouts
 
-Review of master at d77a096. This is a proposed delivery plan. All rooms can support automation suited to their purpose. Manual play remains available independently.
+## Current implementation
 
-**Start with personal entry loadouts.** Storage and the successful entry event already exist. In parallel, design job reservations and implement one crafting job before adding the other production rooms. The [backlog](backlog.md) still lists these features as ready for shaping. The code has manual rooms, custody and time tracking, but no general job runner, reserve accounting, learned product catalogue or loadout state. Smelting jobs (B-0042) still need a brief.
+See the [player guide](../README.md#personal-entry-loadouts) for the controls and [room job examples](../README.md#room-automation). The first implementation covers all currently installed production rooms. Personal equipment plans, the most recent deposits, unlocks, reserves, furnace fuel credit and job progress are saved with each cabin’s storage. Older saves default to disabled automation.
 
 ## Entry loadouts · B-0029
 
-The [draft](features/B-0029/brief.md) assumes owner-only rules and leaves resident access open. To let players set their own refresh, use these proposed defaults.
+Once the owner installs a Loadout Book and central storage, each household member can [edit a personal inventory layout](features/B-0029/brief.md). Each deposited stack sets its target and stays in the editor. Ignored positions take no part in refresh. The cabin draws from carried items first, then available storage. Excess items go into storage. The player can find the latest automatic deposits through **Just removed**.
 
-- The owner installs the loadout book and purchases the upgrade once for the cabin. The owner and each current resident independently opt in and edit only their own presets, keyed by cabin UUID and player UUID. A guest or connected visitor cannot refresh from someone else's storage. An owner cannot force an inventory change on another player. Disable the former resident's rules on removal and require fresh opt-in if readmitted.
-- Preview a named preset at storage before enabling it. For example, a mining preset keeps 16–32 torches and 8–16 meals. On arriving with five torches and 20 meals it takes 11 torches and deposits four meals. Quantities inside the range stay untouched. Zero to zero deposits every eligible match. Overlapping rules for the same item and slots take the greatest minimum and maximum. Reject ambiguous overlapping filters in the preview.
-- Start with ordinary, exact stack matches in the main inventory and explicitly enabled hotbar slots. Leave armor, offhand, protected slots, named or damaged gear, containers, custom components and unmatched items alone. Add explicit durability and enchantment filters later. No implicit dumping, crafting, repairs, enchanting or job requests.
-- In [CabinEvents.enter](../src/main/java/dev/portablepocketcabin/CabinEvents.java), refresh once after successful teleport and occupancy registration. Use the same hook after successful entry through a [lounge door](../src/main/java/dev/portablepocketcabin/CabinLounge.java), checking the role in the destination cabin. Skip failed travel, join, respawn, reconciliation, internal room travel and arboretum return. Avoid triggering from every occupancy update.
-- Recheck role and installed storage on the server. Skip during upgrades, pending custody or another inventory operation. Plan each rule on copies in a stable order. Require the complete transfer to fit, leave a blocked rule untouched, and continue with the rest. Respect committed inputs, reserved space and, by default, hard reserves for automatic withdrawals. Manual withdrawals retain their existing rights.
-- Record an operation ID and final slot contents with the storage change before mutating player inventory. Confirm the player save before clearing custody. Recover interrupted entries before accepting other inventory changes. Reuse [storage recovery](../src/main/java/dev/portablepocketcabin/CabinStorage.java) patterns. The kitchen commit helper requires a physical station and cannot be called with an empty list.
-- Save a personal report showing actual movements and shortfalls. Undo uses a new checked transfer of available items, never restores a stale inventory snapshot. Offer an exception for a returned item so the next arrival does not immediately undo the player's choice.
+Entry runs once after successful exterior or lounge travel. It skips visitors, internal movement, joins, recovery and pending transfers. A storage receipt records the new inventory until the player save is confirmed. Removing a resident disables refresh and preserves paid items for personal reclamation.
 
-**First acceptance test.** Two residents enter together with different presets and only enough torches for one. One refresh succeeds and the other reports a shortage. Repeat with a full inventory, full storage, revoked access, interrupted player save, duplicate entry notification and a restart. Count every item across player inventories, storage and outstanding receipts.
+## Room jobs today
+
+Each room action has an independent unlock. The owner queues a limited number of operations. The server advances orders while the cabin is deployed and storage is idle. Stock remains available to other users while work waits. Each operation rechecks inputs and capacity, then commits the updated storage and order together. If another operation spent the same items, work waits. Cancelling leaves completed output in storage. There is no input escrow or offline catch-up in this version. Garden actions use ordinary world drops.
+
+## Longer-term design
+
+The following table includes future rooms and extensions to existing jobs. Dedicated automation books, learned products, job chaining, commissioning, offline progress, stock targets and cross-cabin jobs remain open.
 
 ## What each room should do
 
@@ -42,4 +42,4 @@ The [draft](features/B-0029/brief.md) assumes owner-only rules and leaves reside
 4. **Add room actions and jobs.** Separate reserved production from player-operated station inventories. Physical actions require loaded, validated fixtures. Apply the [station receipt](decisions/adr/0012-confirm-storage-transfers-with-station-receipts.md) model when changing world and registry data together. Use bounded server game time, never wall time or forced chunk loads. Empty packed cabins cannot run placed blocks. Preserve existing greenhouse, grove and [time-station](decisions/adr/0013-catch-up-time-stations-from-saved-game-time.md) catch-up without double counting. Keep unattended job catch-up disabled until its operation and time caps are settled.
 5. **Add demand triggers last.** Stock targets and upgrade plans reuse proven jobs. Never simultaneously reserve the same shortfall twice. Keep optional kiln and charcoal profiles separate. B-0027 coal production remains undecided. Add cross-cabin delivery only after manual mail and resource permissions survive restarts.
 
-**Decisions before implementation.** Confirm resident opt-in, protected slots and whether loadouts honor hard reserves. Set book prices, tier costs, work rates, catch-up caps and kitchen sample counts. Define how stations are shared and how job cancellation accounts for partially consumed fuel and intermediates. Test on a real multiplayer server before claiming release readiness.
+**Decisions before implementation.** Set book prices, tier costs, work rates, catch-up caps and kitchen sample counts. Define how stations are shared and how job cancellation accounts for partially consumed fuel and intermediates. Test on a real multiplayer server before claiming release readiness.

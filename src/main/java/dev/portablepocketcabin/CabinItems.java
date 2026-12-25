@@ -31,6 +31,7 @@ final class CabinItems {
 	static final Item CRAFTING_BOOK = registerBook("crafting_book", CabinBookItem.Type.CRAFTING);
 	static final Item KITCHEN_BOOK = registerBook("kitchen_book", CabinBookItem.Type.KITCHEN);
 
+	static final Item LOADOUT_BOOK = registerBook("loadout_book", CabinBookItem.Type.LOADOUT);
 	static final Item STORAGE_BOOK = registerBook("storage_book", CabinBookItem.Type.STORAGE);
 
 	static final Item DIMENSIONAL_LOGIC_CORE = registerSimple("dimensional_logic_core");

@@ -8,7 +8,7 @@ Portable Pocket Cabin gives players a home that travels with them in Survival mo
 
 Players can get a [Cabin Kit](context.md#cabin-kit) through Survival mode and create one lasting pocket home. Players can deploy, pack, and move it between safe sites. The interior, its contents, and purchased upgrades stay with the cabin through travel, restart, and recovery. Players choose wood types for the cabin's appearance through its [Cabin palette](context.md#cabin-palette). The palette gives the home the same materials through each move.
 
-The cabin becomes a useful household as the player explores. Its owner can give access to other players, receive deliveries, and keep resources for household use. Larger [general space](context.md#general-space) and different rooms give space for living, crops, animals, and trees. A house cat can have a home there. Players can learn from exploration to use production, enchanting, and owner loadouts. Players learn real cooking and see how much work ordinary food takes. Players can connect cabins for safe visits and work together. Each cabin keeps its identity and resources. Each cabin must get and install cabin books locally to reveal upgrades. Learned enchantments stay local to each cabin. Connections do not give automation capabilities or learned enchantments.
+The cabin becomes a useful household as the player explores. Its owner can give access to other players, receive deliveries, and keep resources for household use. Larger [general space](context.md#general-space) and different rooms give space for living, crops, animals, and trees. A house cat can have a home there. Players can learn from exploration to use production, enchanting, and personal loadouts. Players learn real cooking and see how much work ordinary food takes. Players can connect cabins for safe visits and work together. Each cabin keeps its identity and resources. Each cabin must get and install cabin books locally to reveal upgrades. Learned enchantments stay local to each cabin. Connections do not give automation capabilities or learned enchantments.
 
 Production at higher tiers uses advanced upgrade materials to place automation after the stage where gathering its resource should be routine. Previously collected and traded materials satisfy the gate. The owner does not need a separate personal achievement. [The production decision](decisions/pdr/0013-gate-production-through-player-progress.md) states the rule without selecting exact costs or tiers.
 
@@ -73,7 +73,7 @@ The cabin provides its own cooking system. Players learn real techniques at Mine
 
 ### Loadouts
 
-Loadouts have their own cabin book and upgrade path, independent of production rooms and their automation. They move existing items between central storage and player inventory. Loadouts do not craft or enchant missing items. Equipment production remains a separate capability.
+Loadouts use an inventory-shaped template for each player and cabin. On entry, store extras and replenish the chosen slots and gear from central storage. Players find their latest deposits in Just removed. One Loadout Book unlocks the feature for the cabin. Each player supplies their own deposits. Ignored slots stay untouched. Loadouts do not craft or enchant missing items. Equipment production remains a separate capability.
 
 ### Upgrade materials and exploration
 

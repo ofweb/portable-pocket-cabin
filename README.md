@@ -33,6 +33,7 @@ Trade with the **Book Vendor** for an immediate purchase. Each vendor stocks one
 | Storage | Plains, snowy | 12 | 36 | 28 |
 | Crafting | Plains, snowy | 12 | 36 | 28 |
 | Kitchen | Savanna | 16 | 48 | 40 |
+| Loadout | Savanna | 16 | 48 | 40 |
 | Smelting | Desert, taiga | 16 | 48 | 40 |
 | Greenhouse | Jungle, swamp | 20 | 60 | 52 |
 | Enchanting | Desert | 24 | 64 | 56 |
@@ -44,7 +45,7 @@ The paper receipt is a reminder. Your paid orders are saved with your player and
 
 ### Installing cabin books
 
-Cabin books share the **Books** tab in Cabin Upgrades. The owner places a book or stack in its input slot to preview the upgrades, then clicks **Install Book**. Installation consumes one copy and reveals upgrades for this cabin. Each upgrade needs its own funding and purchase.
+Cabin books share the **Books** tab in Cabin Upgrades. The owner places a book or stack in its input slot to preview the upgrades, then clicks **Install Book**. Installation consumes one copy and reveals upgrades for this cabin. Room upgrades need their own funding and purchase. The Loadout Book unlocks the editor directly once central storage is installed.
 
 Cabin books look like enchanted books. Hover text identifies their upgrades. Copies of the same type stack up to 64; different types stay separate. Already installed books consume nothing. Unused copies return to inventory on close, or drop beside the player if inventory is full.
 
@@ -208,6 +209,41 @@ Central storage requires a Storage Cabin Book. The owner opens the interior Lode
 
 Operators can give the storage book with `/give @s portable_pocket_cabin:storage_book`.
 
+### Personal entry loadouts
+
+The owner installs one **Loadout Book** in **Cabin Upgrades → Books** for the whole household. Buy it from a book vendor or place a special order. Each cabin needs its own book. Installing the book before storage is fine. Once both are installed, open **Central storage → Inventory → Loadout**.
+
+Each player leaves real items in the upper grid to keep a personal loadout. There is no extra amethyst fee. For a target of 32 torches, deposit 32 torches and keep a separate supply in storage for refills.
+
+1. Select an item below, then click a destination above to leave a stack or right-click to leave one. Shift-click a lower slot to move its stack to the corresponding position above. The lower grid previews what you will carry after saving.
+2. With no source selected, click an upper stack to take it back, or right-click to take one. Select the same source again to deselect it.
+3. Choose **Ignore**, mark empty upper slots, then click **Done**. A red barrier means the corresponding player slot stays untouched on entry, even if it contains an item needed elsewhere. Right-clicking an empty upper slot also toggles this setting. Take back a deposit before ignoring its slot.
+4. **Save & use** commits the transfers and enables automatic refresh. **Pause** saves the transfers and disables refresh. **Reset** reverts unsaved changes. Closing without saving cancels edits.
+
+On entry through the front door or a connected lounge, the cabin fills target slots using carried items and then available storage. Deposits stay in the editor. Empty, unmarked positions are cleared. **An empty active layout stores everything removable outside ignored slots.** A former resident can use `/cabin auto reclaim` with free inventory space to collect personal deposits. Old copy-based layouts start empty and disabled after updating. Existing paid layouts wait for book installation. Until then, use `/cabin auto reclaim` to take back the deposited items.
+
+The cabin respects locked armor and automatic withdrawal reserves. Gear can have different durability, while enchantments, names and other components must match. A shortage leaves a gap. If the extras cannot fit, the entire swap is skipped. Open the **Just removed** hopper tab in storage to find the item types from your latest deposit. It shows current shared quantities. Withdraw items normally and update your plan or pause it to keep them on the next visit.
+
+[Book installation](screenshots/cabin/books/cabin-books-loadout-preview.png) · [Editor](screenshots/cabin/storage/cabin-storage-loadout.png) · [Ignored slots](screenshots/cabin/storage/cabin-storage-loadout-ignore.png) · [Just removed](screenshots/cabin/storage/cabin-storage-just-removed.png)
+
+### Room automation
+
+The first version uses owner commands from inside a deployed cabin. Install storage and the corresponding room. Each capability costs one book and eight amethyst shards in storage. Run `/cabin auto unlock craft` for example. Use `/cabin auto status` for current orders, `/cabin auto cancel craft` to stop remaining work, and `/cabin auto reserve 16` while holding a plain item to protect 16 from automatic use. Set the reserve to zero to clear it.
+
+| Capability | Example | What happens |
+| --- | --- | --- |
+| craft | `/cabin auto run craft minecraft:stick 4` | Run four crafting table recipes and return remainders. |
+| smelt | `/cabin auto run smelt minecraft:iron_ingot_from_smelting_raw_iron 8` | Use an idle furnace or the matching blast furnace for blasting recipes. Unused burn time carries over. |
+| cook | `/cabin auto run cook portable_pocket_cabin:cooking/mill/bone_meal_from_bones 2` | Grind two batches at a mill in the kitchen. Use the recipe ID for a different station. |
+| enchant | `/cabin auto enchant minecraft:efficiency 1` | Hold an ordinary pickaxe as a pattern. The library takes a matching tool, lapis and amethyst from storage and applies a known enchantment. |
+| harvest | `/cabin auto run harvest 12` | Pick up to twelve ripe crop blocks in the greenhouse, waiting for more to mature when needed. |
+| replant | `/cabin auto run replant 12` | Harvest and pay one seed or crop from each yield to replant wheat, carrots, potatoes or beets. Use this instead of harvest when you want to keep growing. |
+| grove | `/cabin auto run grove 3` | Fell three straight trunks capped by natural leaves on the managed planting grid. The existing grove replants them. Keep decorative trees off these spots. |
+
+Each capability runs one order of 1–64 operations at a time. Orders pause during packing and storage transactions. At completion each operation checks the current recipe, loaded station, stock and output capacity. A blocked operation retries without spending inputs. Orders persist across restarts. Completed batches stay completed when you cancel. Production uses server time and only local stock. There is no offline production. Harvest and grove drops land in the room for pickup.
+
+The current kitchen worker produces base recipes with counted ingredients, containers, water buckets, bottled oil and suitable fuel. It has no seasoning controls or outdoor drying. Automatic furnaces give no player XP. Available fuels are coal, charcoal, sticks and blaze rods. For more planned features see the [automation review](.workflow/automation.md).
+
 ## Development
 
 Requires JDK 25 or newer.
@@ -247,6 +283,7 @@ PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
 PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
 # Mail delivery, storage access, and owner collection only:
 PPC_TEST_MAILBOX=1 ./gradlew runClientGameTest
+PPC_TEST_LOADOUT=1 ./gradlew runClientGameTest
 # Arboretum walk-through and screenshots only:
 PPC_TEST_ARBORETUM=1 ./gradlew runClientGameTest
 # Woodland around the grove, opened grove and orchards:

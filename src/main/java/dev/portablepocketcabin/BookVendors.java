@@ -52,7 +52,8 @@ public final class BookVendors {
 		SMELTING(CabinItems.SMELTING_BOOK, 16, 48),
 		GREENHOUSE(CabinItems.GREENHOUSE_BOOK, 20, 60),
 		ENCHANTING(CabinItems.ENCHANTING_BOOK, 24, 64),
-		ARBORETUM(CabinItems.ARBORETUM_BOOK, 24, 64);
+		ARBORETUM(CabinItems.ARBORETUM_BOOK, 24, 64),
+		LOADOUT(CabinItems.LOADOUT_BOOK, 16, 48);
 
 		final Item item;
 		final int price;
@@ -108,7 +109,7 @@ public final class BookVendors {
 
 	static List<Book> preferred(Holder<VillagerType> type) {
 		if (type.is(VillagerType.DESERT)) return List.of(Book.ENCHANTING, Book.SMELTING);
-		if (type.is(VillagerType.SAVANNA)) return List.of(Book.KITCHEN);
+		if (type.is(VillagerType.SAVANNA)) return List.of(Book.KITCHEN, Book.LOADOUT);
 		if (type.is(VillagerType.TAIGA)) return List.of(Book.ARBORETUM, Book.SMELTING);
 		if (type.is(VillagerType.JUNGLE) || type.is(VillagerType.SWAMP)) return List.of(Book.GREENHOUSE);
 		return List.of(Book.STORAGE, Book.CRAFTING);

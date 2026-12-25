@@ -34,7 +34,7 @@ public final class BookVendorGameTest {
 				if (preferred.contains(book)) local++;
 			}
 			helper.assertTrue(local > 1100 && local < 1300 && found.containsAll(BookVendors.CATALOGUE),
-				"Every biome offers all seven titles with about 60% local specialties");
+				"Every biome offers all eight titles with about 60% local specialties");
 		}
 		helper.succeed();
 	}

@@ -171,6 +171,7 @@ final class CabinEvents {
 		);
 		if (teleported) {
 			CabinOccupancyData.get(exteriorLevel.getServer()).enter(player.getUUID(), current);
+			CabinLoadouts.enter(player, current);
 		}
 		return teleported ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
 	}

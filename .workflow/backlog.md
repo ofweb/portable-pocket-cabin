@@ -135,12 +135,12 @@ See the [automation and personal loadout review](automation.md) for the proposed
 - Feature Brief: [Equipment requisitions brief](features/B-0028/brief.md).
 - Relationships: Uses B-0008, B-0024, and B-0038.
 
-## B-0029: Owner loadouts
+## B-0029: Personal loadout progression
 
 - Status: Ready for Shape
-- Value: Let an owner use loadout rules to move existing items between player inventory and central storage through separate book-unlocked upgrades.
+- Value: Inventory layouts and automatic entry transfers are playable. Consider additional presets and durability filters.
 - Direction: [Loadouts](direction.md#loadouts).
-- Feature Brief: [Owner loadouts brief](features/B-0029/brief.md).
+- Feature Brief: [Personal loadouts brief](features/B-0029/brief.md).
 - Relationships: Uses B-0004 and B-0038. Independent of B-0028 and production rooms.
 
 ## B-0030: Safe packed cabin access

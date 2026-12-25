@@ -4,6 +4,7 @@ import dev.portablepocketcabin.CabinCrafting;
 import dev.portablepocketcabin.CabinExterior;
 import dev.portablepocketcabin.CabinGreenhouse;
 import dev.portablepocketcabin.CabinItems;
+import net.minecraft.world.item.Items;
 import dev.portablepocketcabin.CabinMaterialProfiles;
 import dev.portablepocketcabin.CabinPalette;
 import dev.portablepocketcabin.CabinProtection;
@@ -50,6 +51,10 @@ public final class PortablePocketCabinClientGameTest
         context.getInput().resizeWindow(1280, 800);
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
+        if ("1".equals(System.getenv("PPC_TEST_LOADOUT"))) {
+            captureLoadout(context);
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_MAILBOX"))) {
             captureMailbox(context);
             return;
@@ -60,6 +65,7 @@ public final class PortablePocketCabinClientGameTest
             return;
         }
         if (captureAll) {
+            captureLoadout(context);
             captureMailbox(context);
             BookVendorScreenshots.capture(context);
         }
@@ -318,8 +324,9 @@ public final class PortablePocketCabinClientGameTest
                 inventory.setItem(4, new ItemStack(CabinItems.KITCHEN_BOOK));
                 inventory.setItem(5, new ItemStack(CabinItems.ARBORETUM_BOOK));
                 inventory.setItem(6, new ItemStack(CabinItems.SMELTING_BOOK));
+                inventory.setItem(7, new ItemStack(CabinItems.LOADOUT_BOOK));
             });
-            for (int inventorySlot : new int[] {0, 2, 3, 4, 5, 6}) {
+            for (int inventorySlot : new int[] {0, 2, 3, 4, 5, 6, 7}) {
                 open(context, world, cabinId);
                 selectBooks(context, world);
                 inputBook(context, world, inventorySlot);
@@ -336,6 +343,7 @@ public final class PortablePocketCabinClientGameTest
                 var registry = CabinRegistry.get(server);
                 var cabin = registry.find(cabinId).orElseThrow();
                 check(menu.booksSelected() && menu.groupCount() == 9 && cabin.upgrades().storage().revealed()
+                    && cabin.upgrades().storage().automation().loadoutBookInstalled()
                     && cabin.upgrades().greenhouse().revealed(), "Books tab must remain after all books are installed");
                 check(player.getInventory().countItem(CabinItems.STORAGE_BOOK) == 3
                     && player.getInventory().countItem(CabinItems.GREENHOUSE_BOOK) == 0,
@@ -1929,6 +1937,126 @@ public final class PortablePocketCabinClientGameTest
             world.getConnection().waitForChunksRender();
             context.waitTicks(25);
             capture(context, "cabin-mailbox-lounge");
+        }
+    }
+
+    private static void captureLoadout(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world, false);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.BOOK), new ItemStack(Items.AMETHYST_SHARD,8)));
+                registry.updateUpgradeState(id,cabin.upgrades().withStorage(storage));
+                CabinStorage.placeControl(player.level(),cabin,3);
+                var inv = player.getInventory();
+                inv.clearContent();
+                inv.setItem(0,new ItemStack(Items.IRON_PICKAXE));
+                inv.setItem(1,new ItemStack(Items.TORCH,32));
+                inv.setItem(8,new ItemStack(Items.BREAD,12));
+                inv.setItem(9,new ItemStack(Items.OAK_PLANKS,24));
+                inv.setItem(39,new ItemStack(Items.IRON_HELMET));
+                inv.setItem(40,new ItemStack(Items.SHIELD));
+                check(!LoadoutMenu.open(player,id) && CabinAutomation.execute(player,"loadout")==0
+                    && CabinAutomation.execute(player,"unlock loadout")==0,"Storage and ordinary books cannot unlock loadouts");
+                inv.setItem(7,new ItemStack(CabinItems.LOADOUT_BOOK,2));
+            });
+            open(context,world,id);
+            selectBooks(context,world);
+            inputBook(context,world,7);
+            capture(context,"cabin-books-loadout-preview");
+            installBook(context,world);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var menu = (CabinUpgradeMenu)player.containerMenu;
+                check(!menu.clickMenuButton(player,CabinUpgradeMenu.BUTTON_INSTALL_BOOK) && menu.bookStack().getCount()==1,
+                    "Duplicate installation does not spend the spare book");
+                player.closeContainer();
+                var cabin = CabinRegistry.get(server).find(id).orElseThrow();
+                check(cabin.upgrades().storage().automation().loadoutBookInstalled()
+                    && player.getInventory().countItem(CabinItems.LOADOUT_BOOK)==1,"One book unlocks the household");
+                for (int i=0; i<36; i++) if (player.getInventory().getItem(i).is(CabinItems.LOADOUT_BOOK))
+                    player.getInventory().setItem(i,ItemStack.EMPTY);
+                CabinStorage.open(player,cabin);
+            });
+            context.waitFor(c -> c.gui.screen() instanceof CabinStorageScreen);
+            context.runOnClient(c -> ((CabinStorageScreen)c.gui.screen()).select((int)net.minecraft.world.item.CreativeModeTabs.tabs().stream()
+                .filter(t -> t.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).count()+2));
+            context.waitTicks(5);
+            capture(context,"cabin-storage-loadout-access");
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,3));
+            context.waitFor(c -> c.gui.screen() instanceof LoadoutScreen);
+            context.waitTicks(4);
+            capture(context,"cabin-storage-loadout-empty");
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,LoadoutMenu.IGNORE));
+            context.waitFor(c -> ((LoadoutMenu)c.player.containerMenu).marking());
+            context.runOnClient(c -> {
+                for (int slot : new int[]{0,8,9,40}) c.gameMode.handleContainerInput(c.player.containerMenu.containerId,slot,0,
+                    net.minecraft.world.inventory.ContainerInput.PICKUP,c.player);
+            });
+            context.waitFor(c -> ((LoadoutMenu)c.player.containerMenu).ignored(40));
+            capture(context,"cabin-storage-loadout-ignore");
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,LoadoutMenu.IGNORE));
+            context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.containerMenu.containerId,42,0,
+                net.minecraft.world.inventory.ContainerInput.PICKUP,c.player));
+            context.waitFor(c -> ((LoadoutMenu)c.player.containerMenu).selection()==1);
+            capture(context,"cabin-storage-loadout-selected");
+            context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.containerMenu.containerId,1,1,
+                net.minecraft.world.inventory.ContainerInput.PICKUP,c.player));
+            context.waitFor(c -> c.player.containerMenu.getSlot(1).getItem().getCount()==1
+                && c.player.containerMenu.getSlot(42).getItem().getCount()==31);
+            context.runOnClient(c -> {
+                c.gameMode.handleContainerInput(c.player.containerMenu.containerId,1,0,net.minecraft.world.inventory.ContainerInput.PICKUP,c.player);
+                c.gameMode.handleContainerInput(c.player.containerMenu.containerId,80,0,net.minecraft.world.inventory.ContainerInput.QUICK_MOVE,c.player);
+            });
+            context.waitFor(c -> c.player.containerMenu.getSlot(39).hasItem() && !c.player.containerMenu.getSlot(42).hasItem());
+            capture(context,"cabin-storage-loadout");
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,LoadoutMenu.SAVE));
+            world.getConnection().waitForServerboundPackets();
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var inv = player.getInventory();
+                check(inv.getItem(39).isEmpty() && inv.getItem(1).isEmpty(),"Deposits leave player inventory");
+                var paid = cabin.upgrades().storage().automation().profile(player.getUUID());
+                check(paid.slots().get(1).getCount()==32 && paid.slots().get(39).is(Items.IRON_HELMET),"Real items held");
+                var storage = cabin.upgrades().storage().withStacks(List.of(new ItemStack(Items.IRON_HELMET),new ItemStack(Items.TORCH,20)));
+                registry.updateUpgradeState(id,cabin.upgrades().withStorage(storage));
+                inv.setItem(39,ItemStack.EMPTY);
+                inv.setItem(1,new ItemStack(Items.TORCH,12));
+                inv.setItem(19,new ItemStack(Items.EMERALD,7));
+                inv.setItem(20,new ItemStack(Items.RAW_IRON,28));
+                CabinLoadouts.enter(player,cabin);
+                check(inv.getItem(39).is(Items.IRON_HELMET) && inv.getItem(1).getCount()==32
+                    && inv.getItem(19).isEmpty() && inv.getItem(20).isEmpty() && inv.getItem(40).is(Items.SHIELD)
+                    && inv.getItem(0).is(Items.IRON_PICKAXE) && inv.getItem(9).getCount()==24,"Equip and preserve ignored items");
+                CabinStorage.open(player,registry.find(id).orElseThrow());
+            });
+            context.waitFor(c -> c.gui.screen() instanceof CabinStorageScreen);
+            context.runOnClient(c -> ((CabinStorageScreen)c.gui.screen()).select((int)net.minecraft.world.item.CreativeModeTabs.tabs().stream()
+                .filter(t -> t.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).count()+3));
+            context.waitFor(c -> ((CabinStorageScreen)c.gui.screen()).visibleEntries().size()==2);
+            capture(context,"cabin-storage-just-removed");
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,3));
+            context.waitFor(c -> c.gui.screen() instanceof LoadoutScreen && ((LoadoutMenu)c.player.containerMenu).enabled());
+            context.getInput().resizeWindow(960,720);
+            context.waitTicks(5);
+            capture(context,"cabin-storage-loadout-small");
+            context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.containerMenu.containerId,1,0,
+                net.minecraft.world.inventory.ContainerInput.PICKUP,c.player));
+            context.waitFor(c -> !c.player.containerMenu.getSlot(1).hasItem());
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,LoadoutMenu.OFF));
+            world.getConnection().waitForServerboundPackets();
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var cabin = CabinRegistry.get(server).find(id).orElseThrow();
+                var profile = cabin.upgrades().storage().automation().profile(player.getUUID());
+                check(!profile.enabled() && profile.slots().get(39).is(Items.IRON_HELMET),"Pause retains paid gear");
+                check(profile.slots().get(1).isEmpty() && player.getInventory().countItem(Items.TORCH)==64,"Take back exactly 32 torches");
+            });
+            context.getInput().resizeWindow(1280,800);
         }
     }
 
