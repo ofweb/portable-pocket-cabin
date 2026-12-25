@@ -34,6 +34,7 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinUpgradeMenu.register();
 		CabinStorageMenu.register();
 		CabinStorage.register();
+		LoadoutMenu.register();
 		CabinCrafting.register();
 		CabinSmelting.register();
 		CabinSmeltingStation.register();
@@ -48,6 +49,7 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinStationPayload.register();
 		CommandRegistrationCallback.EVENT.register(CabinCommands::register);
 		CabinMailbox.register();
+		CabinAutomation.register();
 		CabinEvents.register();
 		CabinPacking.register();
 		CabinGreenhouseGrowth.register();

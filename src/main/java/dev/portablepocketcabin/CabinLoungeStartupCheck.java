@@ -70,7 +70,11 @@ final class CabinLoungeStartupCheck {
 		var first = install(server, FIRST, 0);
 		var second = install(server, SECOND, 60);
 		var registry = CabinRegistry.get(server);
-		registry.updateUpgradeState(first.uuid(), first.upgrades().withStorage(CabinStorageState.EMPTY.reveal().upgrade(1)));
+		var template = new java.util.ArrayList<>(java.util.Collections.nCopies(41, ItemStack.EMPTY));
+		template.set(8, new ItemStack(Items.AMETHYST_SHARD, 4));
+		var config = new CabinAutomationState(java.util.List.of("loadout_book"), java.util.List.of(
+			new CabinAutomationState.Profile(FIRST, true, template, java.util.List.of())), java.util.List.of(), java.util.Map.of(), 0);
+		registry.updateUpgradeState(first.uuid(), first.upgrades().withStorage(CabinStorageState.EMPTY.reveal().upgrade(1).withAutomation(config)));
 		var data = CabinLoungeData.get(server);
 		check(data.invite(first.uuid(), second.uuid(), 0) && data.accept(first.uuid(), "First", second.uuid(), "Second", 1) == 0,
 			"Both owners accepted the lounge");
@@ -146,6 +150,13 @@ final class CabinLoungeStartupCheck {
 			var storage = registry.find(first.uuid()).orElseThrow().upgrades().storage();
 			check(storage.mail().contents().isEmpty() && storage.stacks().isEmpty() && storage.sessions().isEmpty()
 				&& player.getInventory().countItem(Items.AMETHYST_SHARD) == 6, "Collection never duplicates or auto-deposits mail");
+			check(CabinLounge.use(player, door) == InteractionResult.SUCCESS_SERVER, "Owner returns through the lounge");
+			var refreshed = registry.find(first.uuid()).orElseThrow().upgrades().storage();
+			check(player.getInventory().getItem(8).is(Items.AMETHYST_SHARD) && player.getInventory().getItem(8).getCount() == 4
+				&& refreshed.stacks().size() == 1 && refreshed.stacks().getFirst().getCount() == 2
+				&& refreshed.automation().profile(FIRST).removed().getFirst().getCount() == 2 && refreshed.sessions().isEmpty(),
+				"Saved loadout applies once through the lounge after restart");
+			check(CabinLounge.use(player, entry) == InteractionResult.SUCCESS_SERVER, "Return to the shared lounge");
 			var build = CabinLoungeRoom.center(0).above();
 			check(!CabinProtection.isProtected(level, build) && CabinCorridors.mayChange(level, FIRST, build)
 				&& CabinCorridors.mayChange(level, SECOND, build), "Shared building space remains editable");

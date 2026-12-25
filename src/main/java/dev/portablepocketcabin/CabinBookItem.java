@@ -12,7 +12,7 @@ import java.util.List;
 /** A cabin book describes the upgrades it reveals through the shared installer. */
 final class CabinBookItem extends Item {
 
-	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING }
+	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING, LOADOUT }
 
 	private final Type type;
 	CabinBookItem(Properties properties, Type type) {
@@ -33,6 +33,7 @@ final class CabinBookItem extends Item {
 	boolean revealed(CabinUpgradeState state) {
 		return switch (type) {
 			case ENCHANTING -> state.enchanting().revealed();
+			case LOADOUT -> state.storage().automation().loadoutBookInstalled();
 			case STORAGE -> state.storage().revealed();
 			case CRAFTING -> state.crafting().revealed();
 			case GREENHOUSE -> state.greenhouse().revealed();
@@ -45,6 +46,7 @@ final class CabinBookItem extends Item {
 	CabinUpgradeState reveal(CabinUpgradeState state) {
 		return switch (type) {
 			case ENCHANTING -> state.withEnchanting(state.enchanting().reveal());
+			case LOADOUT -> state.withStorage(state.storage().withAutomation(state.storage().automation().installLoadoutBook()));
 			case STORAGE -> state.withStorage(state.storage().reveal());
 			case CRAFTING -> state.withCrafting(state.crafting().reveal());
 			case GREENHOUSE -> state.withGreenhouse(state.greenhouse().reveal());
@@ -66,6 +68,7 @@ final class CabinBookItem extends Item {
 		return switch (type) {
 			case ENCHANTING -> java.util.stream.IntStream.rangeClosed(1, 5)
 				.<Component>mapToObj(level -> Component.translatable("book.portable_pocket_cabin.enchanting_" + level)).toList();
+			case LOADOUT -> List.of(Component.translatable("book.portable_pocket_cabin.loadout"));
 			case STORAGE -> List.of(Component.translatable("book.portable_pocket_cabin.storage"));
 			case CRAFTING -> List.of(
 				Component.translatable("book.portable_pocket_cabin.crafting"),

@@ -539,7 +539,7 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 			bookStack().shrink(1);
 			registry.updateUpgradeState(cabinId, book.reveal(registry.find(cabinId).orElseThrow().upgrades()));
 			checkpointBookInput();
-			setActionMessage("Installed. Purchase upgrades separately.");
+			setActionMessage(book == CabinItems.LOADOUT_BOOK ? "Installed. Use Loadout in storage." : "Installed. Purchase upgrades separately.");
 			broadcastChanges();
 			return true;
 		}

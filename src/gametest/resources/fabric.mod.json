@@ -20,6 +20,7 @@
       "dev.portablepocketcabin.CabinCookingStationGameTest",
       "dev.portablepocketcabin.CabinKitchenGameTest",
       "dev.portablepocketcabin.CabinMailboxGameTest",
+      "dev.portablepocketcabin.CabinAutomationGameTest",
       "dev.portablepocketcabin.CabinCounterStationGameTest",
       "dev.portablepocketcabin.CabinPressGameTest",
       "dev.portablepocketcabin.CabinCookingEngineGameTest",

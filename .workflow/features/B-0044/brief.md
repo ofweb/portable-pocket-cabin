@@ -27,7 +27,7 @@ Acceptance:
 - A book vendor offers one cabin book, selected randomly when its trade screen first opens. The offer is saved and shared by all players and cabins.
 - The vendor keeps its book type. Restocking adds copies without selecting a different type. Multiple vendors can select the same type.
 - Each book type has higher selection rates in some villager biomes. The villager's biome sets the rate at selection; moving the villager or bookstall does not change it.
-- A 60% roll selects from preferred titles and 40% from the remaining titles. Desert villagers favor enchanting and smelting. All villager biomes can select all seven available titles.
+- A 60% roll selects from preferred titles and 40% from the remaining titles. Desert villagers favor enchanting and smelting. Savanna villagers favor kitchen and loadout books. All villager biomes can select all eight available titles.
 - Other vendors and the player's cabin do not affect selection.
 - Purchasing a book does not change cabin state. Players can give or trade books to other players.
 

@@ -386,7 +386,9 @@ public final class CabinRegistry extends SavedData {
 		}
 		List<UUID> residents = new ArrayList<>(cabin.residents());
 		residents.remove(playerId);
-		CabinRecord updated = copyResidents(cabin, residents);
+		var storage = cabin.upgrades().storage();
+		var cleaned = storage.withAutomation(storage.automation().revoke(playerId));
+		CabinRecord updated = copyUpgrades(copyResidents(cabin, residents), cabin.upgrades().withStorage(cleaned));
 		replace(updated);
 		return updated;
 	}
@@ -627,7 +629,7 @@ public final class CabinRegistry extends SavedData {
 		);
 	}
 
-	private static CabinRecord copyUpgrades(CabinRecord cabin, CabinUpgradeState upgrades) {
+	static CabinRecord copyUpgrades(CabinRecord cabin, CabinUpgradeState upgrades) {
 		return copyProgressionAndUpgrades(cabin, cabin.progression(), upgrades);
 	}
 

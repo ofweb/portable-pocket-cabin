@@ -1,0 +1,235 @@
+package dev.portablepocketcabin;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.level.block.Blocks;
+import java.util.*;
+import static dev.portablepocketcabin.CabinAutomationState.*;
+
+public final class CabinAutomationGameTest {
+	private static List<ItemStack> slots() { return new ArrayList<>(Collections.nCopies(41,ItemStack.EMPTY)); }
+	private static CabinStorageState store(ItemStack... stacks) { return new CabinStorageState(true,1,List.of(stacks)); }
+	private static Job job(String room,String recipe) {
+		return new Job(room,Identifier.parse(recipe),Identifier.withDefaultNamespace("air"),1,1,0);
+	}
+
+	@GameTest
+	public void loadoutMovesExtrasAndFillsGearOnce(GameTestHelper h) {
+		var player = UUID.randomUUID();
+		var target = slots();
+		target.set(0,new ItemStack(Items.TORCH,32));
+		target.set(39,new ItemStack(Items.IRON_HELMET));
+		target.set(40,new ItemStack(Items.SHIELD));
+		var inventory = slots();
+		inventory.set(14,new ItemStack(Items.TORCH,12));
+		inventory.set(39,new ItemStack(Items.LEATHER_HELMET));
+		inventory.set(40,new ItemStack(Items.BREAD,8));
+		var state = EMPTY.installLoadoutBook().save(new Profile(player,true,target,List.of()));
+		var storage = store(new ItemStack(Items.TORCH,20),new ItemStack(Items.IRON_HELMET)).withAutomation(state);
+		var plan = CabinLoadouts.plan(storage,inventory,player,Set.of());
+		h.assertTrue(plan.inventory().get(0).getCount()==32 && plan.inventory().get(39).is(Items.IRON_HELMET)
+			&& plan.inventory().get(40).isEmpty(),"Restock hotbar and equip available armor, never invent a shield");
+		h.assertTrue(plan.storage().automation().profile(player).removed().size()==2
+			&& plan.storage().automation().profile(UUID.randomUUID()).removed().isEmpty(),"Personal removal history");
+		h.assertTrue(!CabinLoadouts.plan(plan.storage(),plan.inventory(),player,Set.of()).changed(),"Entry must be idempotent");
+		h.assertTrue(!CabinLoadouts.plan(storage,inventory,UUID.randomUUID(),Set.of()).changed(),"Do not use another player's template");
+		h.assertTrue(CabinLoadouts.plan(storage,inventory,player,Set.of(39)).inventory().get(39).is(Items.LEATHER_HELMET),"Locked gear must stay");
+		h.succeed();
+	}
+
+	@GameTest
+	public void fullStorageRollsBackAndReservesProtectStock(GameTestHelper h) {
+		var player = UUID.randomUUID();
+		var inventory = slots();
+		inventory.set(2,new ItemStack(Items.DIAMOND));
+		var target = slots();
+		target.set(0,new ItemStack(Items.TORCH,12));
+		var state = new CabinAutomationState(List.of("loadout_book"),List.of(new Profile(player,true,target,List.of())),List.of(),
+			Map.of(Identifier.withDefaultNamespace("torch"),6),0);
+		var storage = new CabinStorageState(true,1,Collections.nCopies(54,new ItemStack(Items.STONE,64))).withAutomation(state);
+		var plan = CabinLoadouts.plan(storage,inventory,player,Set.of());
+		h.assertTrue(!plan.changed() && plan.inventory().get(2).is(Items.DIAMOND) && plan.storage()==storage,"Full storage leaves inventory intact");
+		plan = CabinLoadouts.plan(store(new ItemStack(Items.TORCH,10)).withAutomation(state),inventory,player,Set.of());
+		h.assertTrue(plan.inventory().get(0).getCount()==4,"Only unreserved torches may be taken");
+		h.succeed();
+	}
+
+	@GameTest
+	public void jobsAndProfilesPersistAndRevocationForgets(GameTestHelper h) {
+		var registry = new CabinRegistry();
+		var owner = UUID.randomUUID();
+		var resident = UUID.randomUUID();
+		var cabin = registry.create(owner);
+		registry.addResident(cabin.uuid(),owner,resident);
+		var job = job("craft","stick").progress(2,60);
+		var state = EMPTY.save(new Profile(resident,true,slots(),List.of(new ItemStack(Items.DIAMOND)))).jobs(List.of(job));
+		registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(store().withAutomation(state)));
+		var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		var copy = CabinRegistry.CODEC.parse(ops,CabinRegistry.CODEC.encodeStart(ops,registry).getOrThrow()).getOrThrow();
+		var restored = copy.find(cabin.uuid()).orElseThrow().upgrades().storage().automation();
+		h.assertTrue(restored.jobs().getFirst().equals(job) && restored.profile(resident).enabled(),"Resume saved jobs and templates");
+		var removed = copy.removeResident(cabin.uuid(),owner,resident).upgrades().storage().automation();
+		h.assertTrue(removed.profiles().isEmpty() && removed.jobs().size()==1,"Revoke only departing resident data");
+		h.succeed();
+	}
+
+	@GameTest
+	public void craftingAndCookingUseActualRecipes(GameTestHelper h) {
+		var level = h.getLevel();
+		var server = level.getServer();
+		var recipe = (CraftingRecipe)RoomJobs.recipe(server,job("craft","stick"));
+		var planks = store(new ItemStack(Items.OAK_PLANKS,2));
+		var made = RoomJobs.craft(level,planks,recipe);
+		h.assertTrue(made != null && made.stacks().getFirst().is(Items.STICK) && made.stacks().getFirst().getCount()==4,"Actual shaped stick recipe");
+		h.assertTrue(RoomJobs.craft(level,store(new ItemStack(Items.OAK_PLANKS)),recipe)==null,"Do not overspend inputs");
+		var mill = (CookingRecipe)RoomJobs.recipe(server,job("cook","portable_pocket_cabin:cooking/mill/bone_meal_from_bones"));
+		var bones = BuiltInRegistries.ITEM.getOptional(PortablePocketCabin.id("beef_bones")).orElseThrow();
+		var meal = RoomJobs.cook(level,store(new ItemStack(bones)),mill);
+		h.assertTrue(meal.stacks().getFirst().is(Items.BONE_MEAL) && meal.stacks().getFirst().getCount()==3,"Use counted kitchen inputs");
+		h.succeed();
+	}
+
+	@GameTest
+	public void greenhouseOnlyHarvestsMaturePlants(GameTestHelper h) {
+		var level = h.getLevel();
+		var pos = h.absolutePos(BlockPos.ZERO).above(3);
+		level.setBlockAndUpdate(pos.below(),Blocks.FARMLAND.defaultBlockState());
+		level.setBlockAndUpdate(pos,Blocks.CARROTS.defaultBlockState());
+		h.assertTrue(!GardenJobs.harvest(level,pos,true),"Do not pick unripe carrots");
+		var crop = (net.minecraft.world.level.block.CropBlock)Blocks.CARROTS;
+		level.setBlockAndUpdate(pos,crop.getStateForAge(crop.getMaxAge()));
+		h.assertTrue(GardenJobs.harvest(level,pos,true) && level.getBlockState(pos).equals(crop.getStateForAge(0)),"Pay one carrot to replant");
+		h.succeed();
+	}
+
+	@GameTest
+	public void furnaceQueueSpendsFuelOnceAndSurvivesReload(GameTestHelper h) {
+		var server = h.getLevel().getServer();
+		var pocket = h.getLevel();
+		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),678,CabinLifecycle.PACKED);
+		var order = job("smelt","iron_ingot_from_smelting_raw_iron").progress(2,180);
+		var state = new CabinAutomationState(List.of("smelt"),List.of(),List.of(order),Map.of(),0);
+		var storage = store(new ItemStack(Items.RAW_IRON,2),new ItemStack(Items.COAL)).withAutomation(state);
+		var upgrades = cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)).withStorage(storage);
+		cabin = CabinRegistry.copyUpgrades(cabin,upgrades);
+		h.assertTrue(!CabinAutomation.ready(server,cabin),"Packing pauses the worker");
+		var pos = CabinSmelting.stations(cabin,1).keySet().iterator().next();
+		var before = pocket.getBlockState(pos);
+		try {
+			pocket.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
+			var first = RoomJobs.tick(pocket,cabin);
+			h.assertTrue(first.automation().jobs().getFirst().remaining()==1 && first.automation().burnTicks()>0,"Spend one fuel and finish one recipe");
+			var ops = pocket.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			var resumed = CabinStorageState.CODEC.parse(ops,CabinStorageState.CODEC.encodeStart(ops,first).getOrThrow()).getOrThrow();
+			for (int step=0; step<10; step++) resumed = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,upgrades.withStorage(resumed)));
+			h.assertTrue(resumed.automation().jobs().isEmpty() && resumed.stacks().size()==1
+				&& resumed.stacks().getFirst().is(Items.IRON_INGOT) && resumed.stacks().getFirst().getCount()==2,"Carry paid fuel through reload");
+		} finally { pocket.setBlockAndUpdate(pos,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void enchantingRequiresKnowledgeAndMaterials(GameTestHelper h) {
+		var server = h.getLevel().getServer();
+		var pocket = h.getLevel();
+		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),679,CabinLifecycle.PACKED);
+		var order = new Job("enchant",Identifier.withDefaultNamespace("efficiency"),Identifier.withDefaultNamespace("iron_pickaxe"),1,1,0);
+		var storage = store(new ItemStack(Items.IRON_PICKAXE),new ItemStack(Items.LAPIS_LAZULI,2),new ItemStack(Items.AMETHYST_SHARD));
+		var room = new CabinEnchantingState(true,1,Map.of());
+		var pos = CabinEnchantmentLibrary.table(cabin);
+		var before = pocket.getBlockState(pos);
+		try {
+			pocket.setBlockAndUpdate(pos,Blocks.ENCHANTING_TABLE.defaultBlockState());
+			cabin = CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withEnchanting(room));
+			h.assertTrue(RoomJobs.produce(pocket,cabin,storage,order)==null,"Unlearned enchantment blocked");
+			cabin = CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withEnchanting(room.learn(order.recipe(),1)));
+			var result = RoomJobs.produce(pocket,cabin,storage,order);
+			h.assertTrue(result != null && result.stacks().size()==1 && result.stacks().getFirst().isEnchanted(),"Use exactly the library cost");
+		} finally { pocket.setBlockAndUpdate(pos,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void groveSkipsBarePostsAndFellsLeafyTrunks(GameTestHelper h) {
+		var level = h.getLevel();
+		var root = h.absolutePos(BlockPos.ZERO).above(5);
+		for (int y=0;y<4;y++) level.setBlockAndUpdate(root.above(y),Blocks.OAK_LOG.defaultBlockState());
+		h.assertTrue(!GardenJobs.fell(level,root),"Never fell a bare post");
+		level.setBlockAndUpdate(root.above(4),Blocks.OAK_LEAVES.defaultBlockState());
+		h.assertTrue(GardenJobs.fell(level,root) && level.getBlockState(root).isAir(),"Fell mature straight trunks");
+		h.succeed();
+	}
+
+	@GameTest
+	public void ignoredSlotsAreNeitherSourcesNorDestinations(GameTestHelper h) {
+		var player = UUID.randomUUID();
+		var targets = slots();
+		targets.set(0,new ItemStack(Items.TORCH,32));
+		var inventory = slots();
+		inventory.set(2,new ItemStack(Items.TORCH,16));
+		inventory.set(14,new ItemStack(Items.DIAMOND));
+		inventory.set(39,new ItemStack(Items.IRON_HELMET));
+		inventory.set(40,new ItemStack(Items.SHIELD));
+		inventory.set(10,new ItemStack(Items.DIRT));
+		var ignore = Set.of(2,14,39,40);
+		var paid = new Profile(player,true,targets,List.of(),ignore);
+		var storage = store(new ItemStack(Items.TORCH,7)).withAutomation(EMPTY.installLoadoutBook().save(paid));
+		var plan = CabinLoadouts.plan(storage,inventory,player,Set.of());
+		for (int i : ignore) h.assertTrue(ItemStack.matches(plan.inventory().get(i),inventory.get(i)),"Ignored position untouched");
+		h.assertTrue(plan.inventory().get(0).getCount()==7 && plan.inventory().get(10).isEmpty(),"Do not use deposits or ignored torches as stock");
+		var saved = plan.storage().automation().profile(player);
+		h.assertTrue(saved.ignored().equals(ignore) && saved.slots().get(0).getCount()==32 && saved.removed().size()==1,
+			"History update keeps paid items and exclusions");
+		h.succeed();
+	}
+
+	@GameTest
+	public void paidSlotsSurviveReloadWithoutMintingOldTemplates(GameTestHelper h) {
+		var id = UUID.randomUUID();
+		var slots = slots();
+		slots.set(5,new ItemStack(Items.DIAMOND,5));
+		var paid = new Profile(id,true,slots,List.of(),Set.of(1,40));
+		var ops = h.getLevel().registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+		var json = Profile.CODEC.encodeStart(ops,paid).getOrThrow().getAsJsonObject();
+		var restored = Profile.CODEC.parse(ops,json).getOrThrow();
+		h.assertTrue(restored.enabled() && restored.ignored().equals(Set.of(1,40)) && restored.slots().get(5).getCount()==5,"Paid state persists");
+		var revoked = EMPTY.save(restored).revoke(id).profile(id);
+		h.assertTrue(!revoked.enabled() && revoked.slots().get(5).getCount()==5,"Keep deposits claimable after departure");
+		json.add("slots",json.remove("deposits"));
+		json.remove("ignored");
+		var legacy = Profile.CODEC.parse(ops,json).getOrThrow();
+		h.assertTrue(!legacy.enabled() && legacy.slots().stream().allMatch(ItemStack::isEmpty),"A copied pattern cannot become paid items");
+		h.succeed();
+	}
+
+	@GameTest
+	public void loadoutBookIsCabinSpecificAndKeepsExistingDeposits(GameTestHelper h) {
+		var player = UUID.randomUUID();
+		var target = slots();
+		target.set(1,new ItemStack(Items.TORCH,12));
+		var prior = new CabinAutomationState(List.of("loadout","craft"),
+			List.of(new Profile(player,true,target,List.of(),Set.of(3))),List.of(),Map.of(),120);
+		var storage = store(new ItemStack(Items.TORCH,12)).withAutomation(prior);
+		var book = CabinBookItem.from(new ItemStack(CabinItems.LOADOUT_BOOK));
+		var before = CabinUpgradeState.EMPTY.withStorage(storage);
+		h.assertTrue(!book.revealed(before) && !CabinLoadouts.plan(storage,slots(),player,Set.of()).changed(),
+			"Legacy unlock does not bypass the book");
+		var installed = book.reveal(before);
+		var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		var after = CabinUpgradeState.CODEC.parse(ops,CabinUpgradeState.CODEC.encodeStart(ops,installed).getOrThrow()).getOrThrow();
+		var saved = after.storage().automation();
+		h.assertTrue(book.revealed(after) && !book.revealed(before) && saved.unlocked().contains("craft")
+			&& saved.burnTicks()==120 && saved.profile(player).ignored().contains(3),"Only the chosen cabin gains the unlock");
+		h.assertTrue(CabinLoadouts.plan(after.storage(),slots(),player,Set.of()).inventory().get(1).getCount()==12
+			&& saved.profile(player).slots().get(1).getCount()==12,"Paid deposit and separate stock survive installation");
+		var early = book.reveal(CabinUpgradeState.EMPTY);
+		h.assertTrue(book.revealed(early.withStorage(early.storage().reveal().upgrade(1))),"Install book before storage");
+		h.succeed();
+	}
+}

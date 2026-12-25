@@ -96,6 +96,7 @@ final class CabinLounge {
 					if (destination.isEmpty() || !destination.get().teleport(player, Direction.WEST.toYRot()))
 						return denied(player, "The east corridor is blocked. Use /cabin lounge exit to leave.");
 					CabinOccupancyData.get(server).enter(player.getUUID(), target);
+					CabinLoadouts.enter(player, target);
 					player.sendSystemMessage(Component.literal(member.ownerName() + "'s cabin • " + target.role(player.getUUID())), true);
 					return InteractionResult.SUCCESS_SERVER;
 				}

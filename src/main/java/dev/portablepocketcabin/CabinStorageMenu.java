@@ -26,7 +26,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	private final ServerPlayer serverPlayer;
 	private final Inventory inventory;
 	private final SimpleContainer display = new SimpleContainer(ENTRY_SLOTS);
-	private final SimpleContainerData data = new SimpleContainerData(4 + ENTRY_SLOTS * 2);
+	private final SimpleContainerData data = new SimpleContainerData(4 + ENTRY_SLOTS * 3);
 	private final java.util.ArrayList<ItemStack> identities = new java.util.ArrayList<>();
 	private final java.util.Map<CabinStorageState.Identity, Integer> identitySlots = new java.util.HashMap<>();
 	private boolean exhausted;
@@ -65,10 +65,12 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	int quantity(int entry) { return (data.get(3 + entry * 2) & 0xffff) | (data.get(4 + entry * 2) << 16); }
 	int used() { return data.get(1); }
 	int capacity() { return data.get(2); }
+	boolean recent(int slot) { return data.get(4 + ENTRY_SLOTS * 2 + slot) != 0; }
 	boolean inbox() { return data.get(3 + ENTRY_SLOTS * 2) != 0; }
 
 	@Override public boolean clickMenuButton(Player player, int button) {
-		if (serverPlayer == null || !stillValid(player) || button < 0 || button > 2) return false;
+		if (serverPlayer == null || !stillValid(player) || button < 0 || button > 3) return false;
+		if (button == 3) return getCarried().isEmpty() && LoadoutMenu.open(serverPlayer,cabinId);
 		if (button == 2) {
 			if (!inbox() || !getCarried().isEmpty()) return false;
 			return CabinMailbox.openStorage(serverPlayer, cabinId);
@@ -212,9 +214,11 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 				identities.add(entry.copyWithCount(1));
 			}
 		}
+		var recent = allowed ? cabin.upgrades().storage().automation().profile(serverPlayer.getUUID()).removed() : List.<ItemStack>of();
 		for (int i = 0; i < identities.size(); i++) {
 			ItemStack entry = current.getOrDefault(new CabinStorageState.Identity(identities.get(i)), ItemStack.EMPTY);
 			display.setItem(i, entry.isEmpty() ? ItemStack.EMPTY : entry.copyWithCount(1));
+			data.set(4 + ENTRY_SLOTS * 2 + i, !entry.isEmpty() && recent.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s, entry)) ? 1 : 0);
 			data.set(3 + i * 2, entry.getCount() & 0xffff);
 			data.set(4 + i * 2, entry.getCount() >>> 16);
 		}
