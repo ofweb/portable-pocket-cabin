@@ -1,6 +1,6 @@
 # The cabin mailbox receives items
 
-Status: Draft
+Status: Implemented (deployed cabins)
 Feature ID: B-0003
 
 ## Goal
@@ -67,9 +67,10 @@ The feature includes mailbox appearance after both prerequisites are installed, 
 - [Shared-lounge connection](../B-0009/brief.md).
 - [Mailbox automation](../../backlog.md#b-0032-mailbox-automation).
 
-## Open questions and assumptions
+## Delivery and collection
 
-- The mailbox capacity and the number of items in one transfer are open.
-- The method to collect items when the owner's inventory is full is open.
-- The scope of manual transfer into central storage is open.
-- Whether leaving a hallway network changes mailbox availability remains open. Installed connection upgrades persist under B-0009.
+Install both central storage and lounge access. The protected copper block beside the exterior door accepts deliveries even before another owner connects. In the shared lounge use the copper block by the destination door. Owners can crouch there to send, or interact normally to collect. The owner's storage Inventory tab also has an Inbox button.
+
+The sender selects one stack or right-clicks for a single item, checks the preview, then selects the green dye to confirm. Closing the preview keeps all items. Only the owner sees the 27-slot inbox. Left-click collects a stack and right-click collects one. Full destinations reject the entire selection. Central storage stays separate.
+
+Mail follows the cabin UUID through packing, restart, and disconnection from a lounge. The cabin registry writes mail and the resulting player inventory in one save using the existing storage custody session. A pending session blocks another transaction until recovery confirms the inventory. Packed lounge access remains deferred to B-0030.

@@ -61,6 +61,20 @@ loom {
 			vmArg "-Dportable-pocket-cabin.kitchen-test=verify"
 			programArg "nogui"
 		}
+		loungeTest {
+			server()
+			name "Lounge Installation Seed Test"
+			runDir "build/lounge-test"
+			vmArg "-Dportable-pocket-cabin.lounge-test=seed"
+			programArg "nogui"
+		}
+		loungeReloadTest {
+			server()
+			name "Lounge Restart Recovery Test"
+			runDir "build/lounge-test"
+			vmArg "-Dportable-pocket-cabin.lounge-test=verify"
+			programArg "nogui"
+		}
 		smeltingTest {
 			server()
 			name "Smelting Installation Seed Test"
@@ -204,6 +218,7 @@ tasks.named("check").configure {
 	dependsOn tasks.named("runEnchantingReloadTest")
 	dependsOn tasks.named("runKitchenReloadTest")
 	dependsOn tasks.named("runSmeltingReloadTest")
+	dependsOn tasks.named("runLoungeReloadTest")
 	dependsOn tasks.named("runArboretumReloadTest")
 }
 
@@ -295,6 +310,24 @@ publishing {
 		doLast {
 			def logFile = layout.projectDirectory.file("build/kitchen-test/logs/latest.log").asFile
 			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("Kitchen check did not finish: " + marker)
+		}
+	}
+}
+
+["runLoungeTest": "LOUNGE_INSTALLATION_TEST_PASSED", "runLoungeReloadTest": "LOUNGE_RECOVERY_TEST_PASSED"].each { taskName, marker ->
+	tasks.named(taskName).configure {
+		if (taskName == "runLoungeReloadTest") dependsOn tasks.named("runLoungeTest")
+		doFirst {
+			def runDirectory = layout.projectDirectory.dir("build/lounge-test").asFile
+			if (taskName == "runLoungeTest") project.delete(new File(runDirectory, "world"))
+			runDirectory.mkdirs()
+			new File(runDirectory, "logs/latest.log").delete()
+			new File(runDirectory, "eula.txt").text = "eula=true\n"
+			new File(runDirectory, "server.properties").text = "server-port=0\nonline-mode=false\n"
+		}
+		doLast {
+			def logFile = layout.projectDirectory.file("build/lounge-test/logs/latest.log").asFile
+			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("Lounge check did not finish: " + marker)
 		}
 	}
 }

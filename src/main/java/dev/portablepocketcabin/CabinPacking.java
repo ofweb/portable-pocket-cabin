@@ -97,6 +97,10 @@ final class CabinPacking {
 			return 0;
 		}
 
+		if (!CabinLounge.canDisconnect(server, cabin)) {
+			owner.sendSystemMessage(Component.literal("Players in the lounge need a safe exit before packing."));
+			return 0;
+		}
 		List<ServerPlayer> occupants = occupants(server, cabin);
 		for (ServerPlayer occupant : occupants) {
 			if (SafeDestinationResolver.resolveForCabin(occupant, cabin).isEmpty()) {
@@ -196,6 +200,10 @@ final class CabinPacking {
 			return;
 		}
 
+		if (!CabinLounge.canDisconnect(server, cabin)) {
+			abort(server, task, owner, "players in the lounge need a safe exit");
+			return;
+		}
 		List<ServerPlayer> occupants = occupants(server, cabin);
 		List<SafeDestinationResolver.Destination> destinations = new ArrayList<>();
 		for (ServerPlayer occupant : occupants) {

@@ -20,6 +20,7 @@ final class CabinUpgradeEffect implements CabinUpgradeService.UpgradeEffect {
 		if (offer.target().isGreenhouse()) return CabinGreenhouse.validate(pocket, cabin, offer.targetSize());
 		if (offer.target().isEnchanting()) return CabinEnchanting.validate(pocket, cabin, offer.targetSize());
 		if (offer.target().isCrafting()) return CabinCrafting.validate(pocket, cabin, offer.targetSize());
+		if (offer.target().isLounge()) return CabinCorridors.validateInstall(pocket, cabin, CabinCorridor.EAST);
 		if (offer.target().isKitchen()) return CabinKitchen.validate(pocket, cabin);
 		if (offer.target().isSmelting()) return CabinSmelting.validate(pocket, cabin, offer.targetSize());
 		if (offer.target().isArboretum()) return CabinArboretum.validate(pocket, cabin, offer.targetSize());
@@ -52,6 +53,10 @@ final class CabinUpgradeEffect implements CabinUpgradeService.UpgradeEffect {
 		}
 		if (installation.target().isCrafting()) {
 			CabinCrafting.install(pocket, cabin, installation);
+			return;
+		}
+		if (installation.target().isLounge()) {
+			CabinLounge.install(pocket, cabin);
 			return;
 		}
 		if (installation.target().isKitchen()) {
@@ -91,5 +96,6 @@ final class CabinUpgradeEffect implements CabinUpgradeService.UpgradeEffect {
 		CabinSmelting.finish(server, cabin);
 		CabinCorridors.finish(server, cabin.uuid());
 		CabinWindows.refresh(server, cabin);
+		if (cabin.progression().lounge()) CabinLounge.refreshDoor(server, cabin);
 	}
 }

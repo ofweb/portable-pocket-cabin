@@ -1,6 +1,6 @@
 # Players buy cabin books from book vendors
 
-Status: Draft
+Status: Implemented
 Feature ID: B-0044
 
 ## Goal
@@ -15,7 +15,7 @@ Story: A player finds a book vendor in a village or creates one with a bookstall
 
 Acceptance:
 
-- Villages can randomly include bookstall structures in small or large villages. Players can also place bookstalls.
+- Each newly generated village rolls once. Subject to safe terrain and space, 30% get a one-vendor outdoor stall and 10% a two-vendor bookshop. Players can also craft and place individual bookstalls.
 - A bookstall is a villager job block. Villagers without jobs can claim open bookstalls under normal job rules.
 
 ### S2: Buy a cabin book
@@ -27,13 +27,19 @@ Acceptance:
 - A book vendor offers one cabin book, selected randomly when its trade screen first opens. The offer is saved and shared by all players and cabins.
 - The vendor keeps its book type. Restocking adds copies without selecting a different type. Multiple vendors can select the same type.
 - Each book type has higher selection rates in some villager biomes. The villager's biome sets the rate at selection; moving the villager or bookstall does not change it.
-- Desert villagers favor enchanting room and enchanting automation books. All villager biomes can select all book types.
+- A 60% roll selects from preferred titles and 40% from the remaining titles. Desert villagers favor enchanting and smelting. All villager biomes can select all seven available titles.
 - Other vendors and the player's cabin do not affect selection.
 - Purchasing a book does not change cabin state. Players can give or trade books to other players.
 
+### S3: Order a missing title
+
+- An expert vendor serves the nearby bookstall and takes a premium order prepaid in ordinary emeralds. A master reduces the price and the three-day delay to two days.
+- Each player can have one uncollected order per vendor. The order and payment share the player save. The deadline uses server ticks across village unloading and restarts.
+- Any bookstall can deliver the earliest ready order, including after the vendor dies. The paper receipt is informational. A full inventory preserves a paid order. Only the buyer can collect, only once.
+
 ## Scope
 
-This draft records the book acquisition rules retained from B-0038 Shape. Installing purchased books follows B-0038.
+The [Survival guide](../../../README.md#finding-cabin-books-in-survival) lists craft ingredients, stock and order prices. Installing purchased books follows B-0038.
 
 ## Non-goals
 
@@ -47,8 +53,3 @@ Book installation, upgrade effects, costs, and purchase steps belong to B-0038 a
 - [Cabin book](../../context.md#cabin-book).
 - [Books reveal upgrades decision](../../decisions/pdr/0012-books-reveal-upgrades-before-purchase.md).
 - [Direction](../../direction.md).
-
-## Open questions and assumptions
-
-- Bookstall frequency, vendor appearance, trade costs, the full book list, and remaining biome selection rates remain open.
-- A player may trade with many vendors without finding a particular type.

@@ -9,13 +9,7 @@ Each item moves through these statuses:
 
 Implemented items leave the backlog. Their briefs and designs stay in [features](features/) as the record.
 
-## B-0003: Receiving mailbox
-
-- Status: Ready for Shape
-- Value: Let other players deliver items safely through one receiving mailbox that belongs to the cabin.
-- Direction: [Direction](direction.md).
-- Relationships: Uses B-0002. Requires installed storage in B-0004 and connected-lounge access in B-0009.
-- Feature Brief: [Receiving mailbox brief](features/B-0003/brief.md).
+See the [automation and personal loadout review](automation.md) for the proposed room actions, safeguards and implementation order.
 
 ## B-0006: House cat
 
@@ -32,14 +26,6 @@ Implemented items leave the backlog. Their briefs and designs stay in [features]
 - Direction: [Direction](direction.md).
 - Feature Brief: [Product knowledge brief](features/B-0007/brief.md).
 - Relationships: Uses B-0004 and B-0038. Used by B-0024 through B-0027 and B-0036 through B-0037.
-
-## B-0009: Connected cabin hallways
-
-- Status: Ready for Shape
-- Value: Let owners confirm cabin connections through a lasting hallway with doors that players cannot break.
-- Direction: [Direction](direction.md).
-- Feature Brief: [Feature brief](features/B-0009/brief.md).
-- Relationships: Uses B-0002. Used by B-0030.
 
 ## B-0011: Optional mod compatibility
 
@@ -235,14 +221,6 @@ Implemented items leave the backlog. Their briefs and designs stay in [features]
 - Direction: [Manual production rooms](direction.md#manual-production-rooms).
 - Relationships: Uses B-0005 and B-0038. Integrates B-0004. Used by brewing in B-0025.
 - Feature Brief: [Manual potion room brief](features/B-0043/brief.md).
-
-## B-0044: Book vendors and bookstalls
-
-- Status: Ready for Shape
-- Value: Let players buy cabin books from village book vendors, including vendors who claim bookstalls that players place.
-- Direction: [Direction](direction.md).
-- Feature Brief: [Book vendors brief](features/B-0044/brief.md).
-- Relationships: Supplies books for the B-0038 installation flow.
 
 ## B-0051: Food benefits
 

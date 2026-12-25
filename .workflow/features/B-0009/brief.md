@@ -1,6 +1,6 @@
 # Owners connect their cabins
 
-Status: Draft
+Status: Implemented
 Feature ID: B-0009
 
 ## Goal
@@ -8,8 +8,6 @@ Feature ID: B-0009
 Owners connect cabins through one hallway for the network. Each cabin keeps its identity, roles, storage, and settings.
 
 ## Stories and acceptance
-
-Shape must confirm these stories.
 
 ### S1: Connect cabins through a hallway
 
@@ -71,8 +69,15 @@ Storage and roles stay with each cabin. Ownership and resource transfers, world 
 - [Receiving mailbox](../B-0003/brief.md).
 - [Resource requests](../B-0031/brief.md).
 
-## Open questions and assumptions
+## Implementation choices
 
-- Upgrade costs, tiers, hallway dimensions, membership limits, and owner controls are open.
-- Possible upgrade materials include obsidian and amethyst, with Nether and End materials for higher tiers. Shape must confirm these materials.
-- Authority for network removal and the result for player blocks during removal are open questions.
+- After expanding the main room to 5×5, the household can fund the Lounge connection in the Cabin tab with 8 obsidian, 4 amethyst blocks and 1 iron door. This single permanent purchase adds the east corridor if needed.
+- The owner of a connected or unconnected cabin can invite another deployed, unconnected owner. The receiving owner accepts within two minutes. Invitations expire on restart or any change to the inviting lounge's membership.
+- A lounge holds eight cabins. The shared floor is 19×11 with four blocks of headroom. Waxed signs identify each owner. Inside the shell, everyone can build, remove blocks and use shared containers. Local household roles still govern each cabin separately.
+- Any owner may withdraw their own cabin. Other doors keep their positions. The last departure archives the empty lounge with all its contents. The last departing owner can restore that room by number. Its space is never reassigned.
+- Existing travel protections apply. If withdrawing or packing would remove the last usable exit for an online visitor, that operation stops. Players can use the exit command if a doorway is obstructed. On login, visitors whose original cabin has left return to a safe destination.
+- Access to packed interiors remains separate under B-0030. Mailbox collection and delivery belong to B-0003. The lounge never joins automation, funds or central storage across households.
+
+## Verification
+
+Run `./gradlew runGameTest runLoungeReloadTest`. The latter starts two server processes. It exercises membership, doors, shared building, mailbox prerequisites, guest travel, safe packing and leaving a lounge without deleting shared blocks.

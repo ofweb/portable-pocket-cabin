@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Persisted, player-owned progression state. Balancing definitions live elsewhere. */
-public record CabinProgression(int generalSize, List<CabinRoom> rooms, List<CabinCorridor> corridors) {
+public record CabinProgression(int generalSize, List<CabinRoom> rooms, List<CabinCorridor> corridors, boolean lounge) {
 	public static final int INITIAL_GENERAL_SIZE = 3;
 	public static final int GENERAL_SIZE_STEP = 2;
 	public static final int ABSOLUTE_MAX_GENERAL_SIZE = 21;
@@ -16,14 +16,22 @@ public record CabinProgression(int generalSize, List<CabinRoom> rooms, List<Cabi
 	public static final Codec<CabinProgression> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.INT.optionalFieldOf("general_size", INITIAL_GENERAL_SIZE).forGetter(CabinProgression::generalSize),
 		CabinRoom.CODEC.listOf().optionalFieldOf("rooms", List.of()).forGetter(CabinProgression::rooms),
-		CabinCorridor.CODEC.listOf().optionalFieldOf("corridors", List.of()).forGetter(CabinProgression::corridors)
+		CabinCorridor.CODEC.listOf().optionalFieldOf("corridors", List.of()).forGetter(CabinProgression::corridors),
+		Codec.BOOL.optionalFieldOf("lounge", false).forGetter(CabinProgression::lounge)
 	).apply(instance, CabinProgression::new));
 
 	public CabinProgression(int generalSize, List<CabinRoom> rooms) {
 		this(generalSize, rooms, List.of());
 	}
 
+	public CabinProgression(int generalSize, List<CabinRoom> rooms, List<CabinCorridor> corridors) {
+		this(generalSize, rooms, corridors, false);
+	}
+
 	public CabinProgression {
+		if (lounge && !corridors.contains(CabinCorridor.EAST)) {
+			throw new IllegalArgumentException("Lounge access requires the east corridor");
+		}
 		Objects.requireNonNull(rooms, "rooms");
 		rooms = List.copyOf(rooms);
 		corridors = List.copyOf(corridors);
@@ -61,19 +69,19 @@ public record CabinProgression(int generalSize, List<CabinRoom> rooms, List<Cabi
 
 	CabinProgression withGeneralSize(int size) {
 		int expansions = (size - generalSize) / GENERAL_SIZE_STEP;
-		return new CabinProgression(size, rooms.stream().map(room -> room.shifted(expansions)).toList(), corridors);
+		return new CabinProgression(size, rooms.stream().map(room -> room.shifted(expansions)).toList(), corridors, lounge);
 	}
 
 	CabinProgression withRoom(CabinRoom room) {
 		var updated = new java.util.ArrayList<>(rooms);
 		updated.add(room);
-		return new CabinProgression(generalSize, updated, corridors);
+		return new CabinProgression(generalSize, updated, corridors, lounge);
 	}
 
 	CabinProgression withCorridor(CabinCorridor corridor) {
 		if (corridors.contains(corridor)) return this;
 		var updated = new java.util.ArrayList<>(corridors);
 		updated.add(corridor);
-		return new CabinProgression(generalSize, rooms, updated);
+		return new CabinProgression(generalSize, rooms, updated, lounge);
 	}
 }

@@ -20,7 +20,7 @@ Acceptance:
 - Checks include upgrade recipes, material quantities, World attunement selection weights, room dimensions, and tier limits.
 - Room costs, growth, breeding, production, and catch-up have limits.
 - Storage, mailbox, and local fixture capacities have limits.
-- Players can find cabin books in Survival mode through the sources and rarity rules in B-0038.
+- Players can find cabin books in Survival mode through the sources and rarity rules in [B-0044](../B-0044/brief.md).
 - Jobs have limits for recipe depth, operations, work, catch-up, hard reserves, and rates.
 - Enchanting follows the learning, material, application limit, and automation slot rules in its workflow briefs.
 - Kiln, charcoal, coal, and optional production use their process profiles.

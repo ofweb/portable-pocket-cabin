@@ -29,6 +29,7 @@ import java.util.Set;
 
 final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu> {
 	private EditBox search;
+	private net.minecraft.client.gui.components.Button inbox;
 	private List<CreativeModeTab> categories = List.of();
 	private final Map<Item, Integer> order = new HashMap<>();
 	private final List<Map<Item, Integer>> categoryOrders = new ArrayList<>();
@@ -65,6 +66,10 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			final int index = i;
 			addRenderableWidget(new Tab(index, tabName(index), tabIcon(index)));
 		}
+		inbox = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Inbox"),
+			button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 2))
+			.bounds(leftPos + 139, topPos + 38, 48, 20).build());
+		inbox.visible = false;
 		selected = 0;
 		menu.inventoryTab = false;
 		rebuild();
@@ -110,7 +115,12 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 	}
 	List<ItemStack> visibleEntries() { return filtered.stream().map(index -> menu.slots.get(index).getItem().copy()).toList(); }
 	private int maxRow() { return Math.max(0, (filtered.size() + 8) / 9 - 5); }
-	@Override protected void containerTick() { super.containerTick(); rebuild(); }
+	@Override protected void containerTick() {
+		super.containerTick();
+		inbox.visible = menu.inventoryTab && menu.inbox();
+		inbox.active = menu.getCarried().isEmpty();
+		rebuild();
+	}
 	@Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		background(graphics);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite("hud/experience_bar_background"), leftPos + 9, topPos + 21, 162, 5);

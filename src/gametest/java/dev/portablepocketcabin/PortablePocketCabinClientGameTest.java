@@ -50,7 +50,19 @@ public final class PortablePocketCabinClientGameTest
         context.getInput().resizeWindow(1280, 800);
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
+        if ("1".equals(System.getenv("PPC_TEST_MAILBOX"))) {
+            captureMailbox(context);
+            return;
+        }
         boolean captureAll = "1".equals(System.getenv("PPC_CAPTURE_ALL"));
+        if ("1".equals(System.getenv("PPC_TEST_BOOKSTALL"))) {
+            BookVendorScreenshots.capture(context);
+            return;
+        }
+        if (captureAll) {
+            captureMailbox(context);
+            BookVendorScreenshots.capture(context);
+        }
         if ("1".equals(System.getenv("PPC_TEST_SMELTING"))) {
             captureSmelting(context);
             return;
@@ -300,11 +312,18 @@ public final class PortablePocketCabinClientGameTest
                     "Closing must return unused copies");
             });
 
-            for (int inventorySlot : new int[] {0, 2}) {
+            world.getServer().runOnServer(server -> {
+                var inventory = world.getConnection().getServerPlayer().getInventory();
+                inventory.setItem(3, new ItemStack(CabinItems.ENCHANTING_BOOK));
+                inventory.setItem(4, new ItemStack(CabinItems.KITCHEN_BOOK));
+                inventory.setItem(5, new ItemStack(CabinItems.ARBORETUM_BOOK));
+                inventory.setItem(6, new ItemStack(CabinItems.SMELTING_BOOK));
+            });
+            for (int inventorySlot : new int[] {0, 2, 3, 4, 5, 6}) {
                 open(context, world, cabinId);
                 selectBooks(context, world);
                 inputBook(context, world, inventorySlot);
-                capture(context, inventorySlot == 0 ? "cabin-books-storage-preview" : "cabin-books-greenhouse-preview");
+                if (inventorySlot <= 2) capture(context, inventorySlot == 0 ? "cabin-books-storage-preview" : "cabin-books-greenhouse-preview");
                 installBook(context, world);
                 world.getServer().runOnServer(server -> world.getConnection().getServerPlayer().closeContainer());
             }
@@ -316,7 +335,7 @@ public final class PortablePocketCabinClientGameTest
                 var menu = (CabinUpgradeMenu) player.containerMenu;
                 var registry = CabinRegistry.get(server);
                 var cabin = registry.find(cabinId).orElseThrow();
-                check(menu.booksSelected() && menu.groupCount() == 5 && cabin.upgrades().storage().revealed()
+                check(menu.booksSelected() && menu.groupCount() == 9 && cabin.upgrades().storage().revealed()
                     && cabin.upgrades().greenhouse().revealed(), "Books tab must remain after all books are installed");
                 check(player.getInventory().countItem(CabinItems.STORAGE_BOOK) == 3
                     && player.getInventory().countItem(CabinItems.GREENHOUSE_BOOK) == 0,
@@ -1823,6 +1842,93 @@ public final class PortablePocketCabinClientGameTest
                 );
                 player.closeContainer();
             });
+        }
+    }
+
+    private static void captureMailbox(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world, false);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var site = cabin.exterior().orElseThrow();
+                ExteriorCabin.place(server.overworld(), site, cabin.palette());
+                PocketDimension.applyGeneralSpaceExpansion(player.level(), cabin, 5);
+                cabin = registry.expandGeneralSpace(id, cabin.owner(), 3, 5, 21);
+                cabin = registry.updateUpgradeState(id, cabin.upgrades().withStorage(CabinStorageState.EMPTY.reveal().upgrade(1)));
+                check(!CabinMailbox.installed(server, cabin), "Storage alone gives no mailbox");
+                var target = CabinUpgradeState.Target.lounge();
+                var requirements = CabinUpgradeCatalog.groups(cabin, registry.worldAttunement().orElseThrow(), CabinUpgradeDefinitions.current())
+                    .stream().flatMap(g -> g.panels().stream()).filter(p -> p.target().equals(target)).findFirst().orElseThrow().requirements();
+                var stacks = requirements.stream().map(r -> new ItemStack(BuiltInRegistries.ITEM.getOptional(r.itemId()).orElseThrow(), r.count())).toList();
+                var operation = new CabinUpgradeState.Installation(UUID.randomUUID(), target, 0, 1);
+                registry.updateUpgradeState(id, cabin.upgrades().withFund(new CabinUpgradeState.Fund(target, requirements, stacks)).withInstallation(operation));
+                CabinLounge.install(player.level(), cabin);
+                cabin = registry.completeUpgradeInstallation(id, operation.operationId());
+                CabinStorage.placeControl(player.level(), cabin, 5);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+                var post = ExteriorCabin.frontStep(site).above();
+                player.teleportTo(server.overworld(), post.getX() + .5, post.getY(), post.getZ() + .5, Set.of(), 0, 0, false);
+            });
+            world.getConnection().waitForClientboundPackets();
+            context.waitTicks(35);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var site = CabinRegistry.get(server).find(id).orElseThrow().exterior().orElseThrow();
+                var address = new CabinMailbox.Address(id, server.overworld(), CabinMailbox.exterior(site), CabinMailbox.Access.EXTERIOR);
+                check(address.resolve(player, true) == null, "Nobody can read mail outside");
+                check(CabinMailbox.open(player, address, false).consumesAction(), "The exterior mailbox opens at " + player.blockPosition() + " with " + server.overworld().getBlockState(address.pos()));
+                player.containerMenu.clicked(36, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                check(player.getInventory().getItem(0).getCount() == 3, "The preview does not take the selected stack");
+            });
+            context.waitFor(client -> client.player.containerMenu instanceof CabinMailbox menu && menu.getSlot(2).hasItem());
+            capture(context, "cabin-mailbox-delivery");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.containerMenu.clicked(6, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                check(player.getInventory().getItem(0).isEmpty(), "Sending removes one stack");
+                player.closeContainer();
+                var cabin = CabinRegistry.get(server).find(id).orElseThrow();
+                var control = CabinStorage.control(cabin);
+                player.teleportTo(server.getLevel(PocketDimension.LEVEL_KEY), control.getX() + .5, control.getY(),
+                    control.getZ() + 1.5, Set.of(), 180, 0, false);
+                CabinStorage.open(player, cabin);
+            });
+            context.waitFor(client -> client.gui.screen() instanceof CabinStorageScreen
+                && client.player.containerMenu instanceof CabinStorageMenu menu && menu.inbox());
+            context.runOnClient(client -> ((CabinStorageScreen) client.gui.screen()).select(
+                (int) net.minecraft.world.item.CreativeModeTabs.tabs().stream()
+                    .filter(tab -> tab.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY).count() + 2));
+            capture(context, "cabin-mailbox-storage");
+            context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(client.player.containerMenu.containerId, 2));
+            context.waitFor(client -> client.player.containerMenu instanceof CabinMailbox menu && menu.getSlot(0).hasItem());
+            capture(context, "cabin-mailbox-inbox");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.containerMenu.clicked(0, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                var storage = CabinRegistry.get(server).find(id).orElseThrow().upgrades().storage();
+                check(storage.mail().contents().getFirst().getCount() == 2 && storage.stacks().isEmpty()
+                    && storage.sessions().isEmpty() && player.getInventory().getItem(0).getCount() == 1,
+                    "Only the selected amount moves from mail to the owner");
+
+                player.closeContainer();
+                var neighbor = CabinRegistry.get(server).create(UUID.randomUUID());
+                var data = CabinLoungeData.get(server);
+                check(data.invite(id, neighbor.uuid(), 0), "Create lounge invitation");
+                int index = data.accept(id, "Robin", neighbor.uuid(), "Ash", 1);
+                var pocket = server.getLevel(PocketDimension.LEVEL_KEY);
+                CabinLoungeRoom.ensure(pocket, index, data.hall(index));
+                var center = CabinLoungeRoom.center(index);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                player.teleportTo(pocket, center.getX() - 3.5, center.getY() + 1,
+                    center.getZ() + .5, Set.of(), 180, 5, false);
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(25);
+            capture(context, "cabin-mailbox-lounge");
         }
     }
 

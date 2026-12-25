@@ -233,13 +233,13 @@ final class ExteriorCabin {
 	}
 
 	static boolean projectionValid(ServerLevel level, CabinExterior exterior, CabinPalette palette) {
-		return matchesProjection(level, blocks(exterior, palette)) || matchesOldBox(level, exterior, palette);
+		return matchesProjection(level, exterior, blocks(exterior, palette)) || matchesOldBox(level, exterior, palette);
 	}
 
 	static boolean upgradeLegacyExterior(ServerLevel level, CabinExterior exterior, CabinPalette palette) {
 		Map<BlockPos, BlockState> current = blocks(exterior, palette);
 		Map<BlockPos, BlockState> old = boxBlocks(exterior, palette, CORNER_FRAME_DEPTH);
-		boolean alreadyCurrent = matchesProjection(level, current);
+		boolean alreadyCurrent = matchesProjection(level, exterior, current);
 		if (!alreadyCurrent && !matchesOldBox(level, exterior, palette)) {
 			return false;
 		}
@@ -254,7 +254,7 @@ final class ExteriorCabin {
 		}
 		boolean changed = false;
 		for (var entry : current.entrySet()) {
-			if (!isEntrance(exterior, entry.getKey()) && !level.getBlockState(entry.getKey()).equals(entry.getValue())) {
+			if (!isEntrance(exterior, entry.getKey()) && !mailboxAt(level, exterior, entry.getKey()) && !level.getBlockState(entry.getKey()).equals(entry.getValue())) {
 				level.setBlockAndUpdate(entry.getKey(), entry.getValue());
 				changed = true;
 			}
@@ -268,8 +268,13 @@ final class ExteriorCabin {
 		return changed;
 	}
 
-	private static boolean matchesProjection(ServerLevel level, Map<BlockPos, BlockState> blocks) {
+	private static boolean mailboxAt(ServerLevel level, CabinExterior exterior, BlockPos pos) {
+		return pos.equals(CabinMailbox.exterior(exterior)) && level.getBlockState(pos).is(Blocks.COPPER_BLOCK.waxed().unaffected());
+	}
+
+	private static boolean matchesProjection(ServerLevel level, CabinExterior exterior, Map<BlockPos, BlockState> blocks) {
 		for (var entry : blocks.entrySet()) {
+			if (mailboxAt(level, exterior, entry.getKey())) continue;
 			BlockState actual = level.getBlockState(entry.getKey());
 			BlockState expected = entry.getValue();
 			if (!actual.is(expected.getBlock())) {
@@ -333,7 +338,7 @@ final class ExteriorCabin {
 		}
 		Set<BlockPos> removed = new LinkedHashSet<>();
 		for (var entry : candidates.entrySet()) {
-			if (entry.getValue().stream().anyMatch(state -> level.getBlockState(entry.getKey()).is(state.getBlock()))) {
+			if (mailboxAt(level, exterior, entry.getKey()) || entry.getValue().stream().anyMatch(state -> level.getBlockState(entry.getKey()).is(state.getBlock()))) {
 				level.setBlock(entry.getKey(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE);
 				removed.add(entry.getKey());
 			}

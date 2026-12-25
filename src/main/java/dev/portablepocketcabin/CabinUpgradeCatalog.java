@@ -129,6 +129,17 @@ final class CabinUpgradeCatalog {
 				panels.add(window(cabin, attunement, definitions, new CabinWindowState.Identity(wall, slot)));
 			}
 		}
+		if (cabin.progression().generalSize() >= 5) {
+			boolean installed = cabin.progression().lounge();
+			panels.add(new Offer(CabinUpgradeState.Target.lounge(), "Lounge connection",
+				installed ? "Use /cabin lounge invite <owner>" : "Connect the east corridor to a shared lounge",
+				Identifier.withDefaultNamespace("iron_door"), installed ? 1 : 0, 1,
+				installed ? List.of() : List.of(
+					new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("obsidian"), 8),
+					new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("amethyst_block"), 4),
+					new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("iron_door"), 1)),
+				installed, ""));
+		}
 		List<Group> groups = new ArrayList<>();
 		groups.add(new Group(CABIN_GROUP, "Cabin", CABIN_ICON, panels));
 		if (cabin.upgrades().storage().revealed()) {
