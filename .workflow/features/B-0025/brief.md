@@ -64,4 +64,4 @@ This feature includes cooking and brewing process profiles that the cabin can us
 ## Open questions and assumptions
 
 - See [kitchen and butchery automation](../../../README.md#kitchen-and-butchery-automation) for tier costs, deposits, working stations and cancellation.
-- Brewing profiles, potion data and timings remain open. The kitchen produces base recipes. Optional seasoning controls remain open.
+- Brewing profiles, potion data and timings remain open. Optional seasoning is saved per kitchen slot. The kitchen uses the manual taste score, fits returned containers and respects protected stock.

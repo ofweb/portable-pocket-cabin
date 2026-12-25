@@ -134,14 +134,19 @@ final class KitchenStation {
 				if (fuel.isEmpty()) return ctx.waitFor(job,"Needs "+recipe.heat().orElseThrow().getSerializedName()+" heat fuel");
 			}
 		}
-		var test=RoomJobs.put(paid,recipe.result().create());
-		for (var extra : recipe.remainders()) test=RoomJobs.put(test,extra.create());
-		if (test==null) return ctx.waitFor(job,"Storage full");
+		var rule=ctx.plans.slots().get(job.recipe());
+		var seasoning=KitchenSeasoning.choose(paid,recipe,job.recipe().equals(step.key()) && rule!=null && rule.season());
+		if (seasoning==null) return ctx.waitFor(job,"Storage full");
+		if (KitchenSeasoning.finishing(recipe) && seasoning.spices().isEmpty())
+			return ctx.waitFor(job,"Needs matching seasoning");
+		paid=seasoning.storage();
 		String status="Making "+recipe.result().create().getHoverName().getString();
 		if (!commit) return ctx.waitFor(job,status);
 		var slots=new ArrayList<>(station.contents());
 		for (int i=0;i<inputs.size();i++) slots.set(i,inputs.get(i));
 		if (!container.isEmpty()) slots.set(pot!=null ? CookingPotBlockEntity.CONTAINER_SLOT : process.kind().containerSlot,container);
+		for (int i=0;i<seasoning.spices().size();i++)
+			slots.set(CookingMenu.Kind.of(kind).seasoningSlots[i],seasoning.spices().get(i));
 		var token=UUID.randomUUID();
 		station.applyTransfer(token,slots);
 		if (water) pot.fillWater();
@@ -176,7 +181,7 @@ final class KitchenStation {
 		}
 		int slot=output(station);
 		var result=station.getItem(slot);
-		if (!ItemStack.matches(result,target)) {
+		if (!KitchenSeasoning.matches(result,recipe)) {
 			if (station.isEmpty()) return ctx.waitFor(null,"Station emptied");
 			if (station instanceof ProcessStationBlockEntity p && p.covered()) return ctx.waitFor(job,"Counter covered");
 			var fire=heater(level,station);
@@ -191,7 +196,7 @@ final class KitchenStation {
 				if (station instanceof ProcessStationBlockEntity p && recipe.station().timeStation())
 					p.process().tick(level,p,CookingInput.Liquid.NONE,Optional.empty(),missing);
 				else if (station instanceof SpotStationBlockEntity s) s.automate(level,missing);
-				else for (int i=0;i<missing && !ItemStack.matches(station.getItem(slot),target);i++) {
+				else for (int i=0;i<missing && !KitchenSeasoning.matches(station.getItem(slot),recipe);i++) {
 					if (recipe.station().heated() && fire instanceof StoveBlockEntity stove)
 						StoveBlockEntity.serverTick(level,stove.getBlockPos(),stove.getBlockState(),stove);
 					var state=station.getBlockState();
@@ -208,7 +213,7 @@ final class KitchenStation {
 			}
 			station.setChanged();
 			result=station.getItem(slot);
-			if (!ItemStack.matches(result,target)) {
+			if (!KitchenSeasoning.matches(result,recipe)) {
 				int now=progress(station)*(recipe.station().worked() ? 20 : 1);
 				if (now<=job.elapsed()) return ctx.waitFor(job,"Check station, heat and inputs");
 				return ctx.waitFor(job.firing(job.step(),Math.min(elapsed,now),job.batch().orElseThrow()),status);
@@ -216,12 +221,11 @@ final class KitchenStation {
 		}
 		var after=RoomJobs.put(ctx.storage,result);
 		var extras=new ArrayList<Integer>();
-		for (var extra : recipe.remainders()) {
-			for (int i=slot+1;i<station.getContainerSize();i++) if (!extras.contains(i) && ItemStack.matches(station.getItem(i),extra.create())) {
-				after=RoomJobs.put(after,station.getItem(i));
-				extras.add(i);
-				break;
-			}
+		var menu=CookingMenu.Kind.of(recipe.station());
+		if (menu!=null) for (int i : menu.byproductSlots) {
+			if (i<0 || station.getItem(i).isEmpty()) continue;
+			after=RoomJobs.put(after,station.getItem(i));
+			extras.add(i);
 		}
 		if (after==null) return ctx.waitFor(job,"Storage full");
 		if (!commit) return ctx.waitFor(job,"Ready to collect");

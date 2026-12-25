@@ -40,6 +40,7 @@ final class KitchenScreen extends AbstractContainerScreen<KitchenMenu> {
 		add(FORWARD,236,42,19,">>","Forward ten");
 		add(DEPOSIT,9,100,246,"","Hold ten finished items from storage. They cannot be spent while held.");
 		add(RETURN,135,80,120,"","Deactivate and return all ten to storage. Loaded ingredients stay at the station.");
+		add(SEASON,93,80,82,"","Use up to two available seasonings that improve the dish. Counter finishes wait if none fit. Other dishes cook plain. Applies to the next batch.");
 		add(MODE,9,80,124,"","Switch between on demand and maintaining stock");
 		add(TOGGLE,9,82,120,"","Only stored carcasses are processed. Disabling leaves loaded items at the station.");
 		add(BLOOD,131,82,124,"","Tier 4. Collect blood when fresh and bottles are available.");
@@ -100,8 +101,16 @@ final class KitchenScreen extends AbstractContainerScreen<KitchenMenu> {
 			label(DEPOSIT,get(Field.CONFIRM)==DEPOSIT ? "Confirm deposit of 10" : "Deposit 10 from storage");
 			return;
 		}
+		boolean tastes=on(Field.TASTES);
+		controls.get(MODE).setWidth(tastes ? 82 : 124);
+		controls.get(RETURN).setX(leftPos+(tastes ? 177 : 135));
+		controls.get(RETURN).setWidth(tastes ? 78 : 120);
+		if (tastes) {
+			show(edit,SEASON);
+			label(SEASON,on(Field.SEASONED) ? "Season on" : "Season off");
+		}
 		show(edit,RETURN);
-		label(RETURN,get(Field.CONFIRM)==RETURN ? "Confirm return" : "Retrieve 10");
+		label(RETURN,get(Field.CONFIRM)==RETURN ? "Confirm" : "Retrieve 10");
 		show(edit && !on(Field.JOB),MODE);
 		label(MODE,get(Field.MODE)==ProductionPolicy.STOCK ? "Keep stock" : "On demand");
 		if (get(Field.MODE)==ProductionPolicy.STOCK) show(edit,MIN_DOWN,MIN_UP,MAX_DOWN,MAX_UP);
@@ -148,7 +157,7 @@ final class KitchenScreen extends AbstractContainerScreen<KitchenMenu> {
 			return;
 		}
 		if (menu.icon(0).isEmpty()) return;
-		text(g,menu.icon(0).getHoverName().getString(),71,47,142,false);
+		text(g,(on(Field.FINISH) ? "Season " : "")+menu.icon(0).getHoverName().getString(),71,47,142,false);
 		text(g,(get(Field.INDEX)+1)+" / "+get(Field.SIZE),9,65,66,false);
 		if (get(Field.PAGE)==MEAT) {
 			text(g,"Butchery tier "+butcher,80,65,170,false);

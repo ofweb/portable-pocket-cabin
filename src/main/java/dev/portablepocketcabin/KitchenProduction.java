@@ -48,7 +48,7 @@ final class KitchenProduction {
 			var recipe=KitchenRecipes.of(level.getServer()).get(key);
 			if (recipe==null) return;
 			var output=recipe.result().create();
-			int have=storage.count(output);
+			int have=KitchenSeasoning.count(storage,recipe);
 			if (have<rule.min()) jobs.add(order(key,Math.ceilDiv(rule.max()-have,output.getCount()),true));
 		});
 		if (state.unlocked().contains(BUTCHERY) && plans.butcher()>0) plans.animals().forEach((key,rule) -> {
@@ -72,8 +72,9 @@ final class KitchenProduction {
 		if (recipe==null || slot==null || !slot.covers(recipe.result().create()) || recipes.complexity(job.recipe()).tier()>plans.tier())
 			return waitFor(job,"Check tier and deposit");
 		if (job.batch().isPresent()) return KitchenStation.resume(this,job,recipes.get(job.step()),commit);
+		if (KitchenSeasoning.finishing(recipe) && !slot.season()) return waitFor(job,"Enable seasoning for this finish");
 		if (job.stock()) {
-			int deficit=slot.rule().max()-storage.count(recipe.result().create());
+			int deficit=slot.rule().max()-KitchenSeasoning.count(storage,recipe);
 			if (slot.rule().mode()!=STOCK || deficit<=0) return waitFor(null,"Target reached");
 			job=job.progress(Math.ceilDiv(deficit,recipe.result().count()),0);
 		}
@@ -88,6 +89,12 @@ final class KitchenProduction {
 		if (recipe==null) return new Step("Unknown recipe");
 		var demands=CookbookAvailability.demands(recipe);
 		var pool=RoomJobs.pool(storage);
+		// Plain water is the only component-bearing ingredient allowed in the kitchen.
+		var state=storage.automation();
+		for (var stack : storage.entries()) if (CookingAllocation.waterBottle(stack) && !state.policy().locks().containsKey(id(stack))) {
+			stack.shrink(state.reserves().getOrDefault(id(stack),0));
+			if (!stack.isEmpty()) pool.add(stack);
+		}
 		pool.sort(Comparator.comparing(rule::preferred).reversed());
 		for (int n=0;n<demands.size();n++) {
 			var need=demands.get(n);
@@ -106,6 +113,8 @@ final class KitchenProduction {
 			if (n<recipe.ingredients().size()) for (var item : items) {
 				if (storage.automation().policy().locks().containsKey(id(new ItemStack(item)))) continue;
 				for (var child : recipes.forItem(item)) {
+					// A counter finish consumes the very dish we are trying to source.
+					if (KitchenSeasoning.finishing(recipes.get(child))) continue;
 					var slot=plans.slots().get(child);
 					boolean automatic=slot!=null && slot.covers(recipes.get(child).result().create()) && recipes.complexity(child).tier()<=plans.tier();
 					if (!automatic && !recipes.simple(child) && !KitchenRecipes.finish(recipe,recipes.get(child))) {
