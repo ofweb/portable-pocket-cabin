@@ -259,12 +259,16 @@ Use [Upgrades](screenshots/cabin/automation/cabin-automation-kitchen-upgrades.pn
 | IV | 8 | 10 | 12 | 16 |
 | V | 12 | Unlimited | Unlimited | 32 |
 
+For dishes with requested tastes, switch [Season off](screenshots/cabin/automation/cabin-automation-kitchen-season-off.png) to [Season on](screenshots/cabin/automation/cabin-automation-kitchen-season-on.png) after depositing samples. The setting is saved per recipe and starts off. Each new batch uses up to two available seasonings that improve quality, preferring fewer items for the same score. The kitchen respects protected stock and reserves, returns empty bottles, and leaves intermediate products plain. If no seasoning fits, normal orders cook plain. Stock targets count plain, seasoned and well-balanced versions together.
+
+For a skillet or grill dish with a separate **Season** recipe, choose that recipe to finish plain food at the prep counter. These orders wait for a matching seasoning and count only finished, seasoned food toward their stock targets. Supply the cooked item yourself or let the kitchen prepare it.
+
 Put **ten plain finished items** in central storage. Under Recipes, select the dish and [confirm the deposit](screenshots/cabin/automation/cabin-automation-kitchen-deposit.png). The list starts with active recipes, then products in storage. All ten stay separate from usable stock. **Retrieve 10** stops that recipe and frees its slot once storage can accept the entire deposit. Cancelling leaves any loaded items at the station.
 
 - Order 1–64 batches, produce on demand for another recipe or [maintain minimum and maximum stock](screenshots/cabin/automation/cabin-automation-kitchen-stock.png). The progress bar tracks the current step. Alternative ingredients support automatic, preferred and restricted selection.
 - Supply any intermediate by hand. The kitchen uses stored ingredients first. It can chop, roast, grind and perform other simple steps on demand. A missing compound ingredient needs its own deposit for automatic production. It counts once as an ingredient and once as a sourcing step. Water, fuel, containers and tools still need to be supplied.
 - For onion soup, one tier II slot lets the kitchen chop and caramelise onions, use your bottled beef stock and simmer the soup. Deposit ten beef stocks in a second slot to roast bones, simmer stock with vegetables and strain it automatically. Storage receives the pulp and empty containers.
-- Provide the actual workstations in the room. Heated vessels use stoves and the appropriate fuel. Pots take water buckets or bottled oil. Knives wear with use. Worked stations take one action per second. Jobs use the normal base dish without extra seasoning. Recipes requiring direct sunlight still need a clear sky. Manually filling or emptying a working station can interrupt its job.
+- Provide the actual workstations in the room. Heated vessels use stoves and the appropriate fuel. Pots take water buckets or bottled oil. Knives wear with use. Worked stations take one action per second. Recipes requiring direct sunlight still need a clear sky. Manually filling or emptying a working station can interrupt its job.
 
 **[Butchery](screenshots/cabin/automation/cabin-automation-kitchen-butchery.png)** works independently of cooking slots. Enable each species separately and set how many dressed carcasses or whole fish to keep. Only supplied carcasses and fish are processed. No animals are bred or slaughtered.
 

@@ -1973,7 +1973,7 @@ public final class PortablePocketCabinClientGameTest
                 cabin = registry.find(cabinId).orElseThrow();
                 check(cabin.upgrades().kitchen().level() == 1, "The kitchen installs through Cabin Upgrades");
                 var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.AMETHYST_SHARD,32),
-                    new ItemStack(Items.IRON_INGOT,32),KitchenProductionGameTest.stack("onion_soup",10)))
+                    new ItemStack(Items.IRON_INGOT,32),KitchenProductionGameTest.stack("vegetable_soup",10)))
                     .withAutomation(CabinAutomationState.EMPTY.install(KitchenPlans.KITCHEN).install(KitchenPlans.BUTCHERY));
                 registry.updateUpgradeState(cabinId,cabin.upgrades().withStorage(storage));
                 player.closeContainer();
@@ -1998,6 +1998,10 @@ public final class PortablePocketCabinClientGameTest
             click.accept(KitchenMenu.DEPOSIT);
             capture(context,"cabin-automation-kitchen-deposit");
             click.accept(KitchenMenu.DEPOSIT);
+            capture(context,"cabin-automation-kitchen-season-off");
+            click.accept(KitchenMenu.SEASON);
+            context.waitFor(c -> ((KitchenMenu)c.player.containerMenu).on(KitchenMenu.Field.SEASONED));
+            capture(context,"cabin-automation-kitchen-season-on");
             click.accept(KitchenMenu.MODE);
             context.waitFor(c -> ((KitchenMenu)c.player.containerMenu).on(KitchenMenu.Field.JOB));
             capture(context,"cabin-automation-kitchen-stock");
@@ -2012,7 +2016,7 @@ public final class PortablePocketCabinClientGameTest
                 var storage=CabinRegistry.get(server).find(cabinId).orElseThrow().upgrades().storage();
                 var plans=storage.automation().policy().kitchen();
                 check(plans.tier()==2 && plans.butcher()==4 && plans.slots().isEmpty() && storage.automation().jobs().isEmpty()
-                    && storage.count(KitchenProductionGameTest.stack("onion_soup",1))==10,"Kitchen upgrades and refund");
+                    && storage.count(KitchenProductionGameTest.stack("vegetable_soup",1))==10,"Kitchen upgrades and refund");
                 check(plans.animals().values().stream().anyMatch(a -> a.enabled() && a.keep()==1 && a.blood()),"Butchery controls");
                 world.getConnection().getServerPlayer().closeContainer();
             });

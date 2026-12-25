@@ -82,12 +82,15 @@ final class CabinKitchenStartupCheck {
 			none, none, java.util.List.of(new ItemStack(net.minecraft.world.item.Items.WHEAT, 3)), java.util.List.of());
 		cabin = registry.find(cabin.uuid()).orElseThrow();
 		// Save a real pot and matching queue token alongside the interrupted manual transfer.
-		var soup=PortablePocketCabin.id("cooking/pot/onion_soup");
+		var soup=PortablePocketCabin.id("cooking/pot/mazamorra_morada");
 		var recipes=KitchenRecipes.of(server);
 		var sample=recipes.get(soup).result().create().copyWithCount(10);
 		var storage=KitchenPlans.save(new CabinStorageState(true,1,List.of(new ItemStack(Items.WHEAT,2),sample))
-			.withAutomation(CabinAutomationState.EMPTY.install(KitchenPlans.KITCHEN)),new KitchenPlans(2,0,Map.of(),Map.of()));
+			.withAutomation(CabinAutomationState.EMPTY.install(KitchenPlans.KITCHEN)),new KitchenPlans(5,0,Map.of(),Map.of()));
 		storage=storage.automation().policy().kitchen().deposit(storage,recipes,soup);
+		var plans=storage.automation().policy().kitchen();
+		var slot=plans.slots().get(soup);
+		storage=KitchenPlans.save(storage,plans.slot(soup,new KitchenPlans.Slot(slot.held(),slot.rule(),true)));
 		var token=UUID.randomUUID();
 		var base=center.offset(CabinKitchen.space(cabin).minimum()).offset(3,1,2);
 		CabinCorridors.applyWorldEffect(() -> {
@@ -97,15 +100,18 @@ final class CabinKitchenStartupCheck {
 			stove.setItem(0,new ItemStack(Items.STICK,4));
 			var pot=(CookingPotBlockEntity)pocket.getBlockEntity(base.above());
 			var slots=new java.util.ArrayList<>(pot.contents());
-			slots.set(0,new ItemStack(BuiltInRegistries.ITEM.getValue(PortablePocketCabin.id("caramelised_onion")),2));
-			slots.set(1,new ItemStack(BuiltInRegistries.ITEM.getValue(PortablePocketCabin.id("beef_stock"))));
+			int index=0;
+			for (var input : recipes.get(soup).ingredients())
+				slots.set(index++,new ItemStack(input.ingredient().items().findFirst().orElseThrow(),input.count()));
+			slots.set(CookingMenu.Kind.POT.seasoningSlots[0],new ItemStack(Items.SUGAR));
+			slots.set(CookingMenu.Kind.POT.seasoningSlots[1],new ItemStack(CookingItems.CIDER_VINEGAR));
 			slots.set(6,new ItemStack(Items.BOWL));
 			pot.applyTransfer(token,slots);
 			for (int i=0;i<100;i++) {
 				StoveBlockEntity.serverTick(pocket,base,stove.getBlockState(),stove);
 				CookingPotBlockEntity.serverTick(pocket,base.above(),pot.getBlockState(),pot);
 			}
-			require(pot.progress()==100,"Save a quarter-finished soup");
+			require(pot.progress()==100,"Save a half-finished dessert");
 		});
 		var job=KitchenProduction.order(soup,1,false).firing(soup,100,token);
 		registry.updateUpgradeState(cabin.uuid(), cabin.upgrades()
@@ -157,13 +163,14 @@ final class CabinKitchenStartupCheck {
 		var storage=cabin.upgrades().storage();
 		var saved=storage.automation().jobs().getFirst();
 		var pot=(CookingPotBlockEntity)KitchenStation.find(new KitchenProduction(pocket,cabin,storage),null,saved);
-		require(pot!=null && pot.progress()>=100,"Physical soup and progress survive restart and travel");
+		require(pot!=null && pot.progress()>=100,"Physical dessert and progress survive restart and travel");
 		for (int i=0;i<17;i++) storage=RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(storage)));
 		var output=KitchenRecipes.of(server).get(saved.recipe()).result().create();
-		require(storage.count(output)==1 && storage.count(new ItemStack(Items.GLASS_BOTTLE))==1 && pot.isEmpty()
-			&& storage.automation().jobs().isEmpty(),"Collect one soup and return one bottle");
+		require(storage.automation().policy().kitchen().slots().get(saved.recipe()).season(),"Seasoning preference survives restart");
+		require(storage.count(Seasoning.apply(output.copy(),Seasoning.WELL_BALANCED))==1 && storage.count(new ItemStack(Items.GLASS_BOTTLE))==2 && pot.isEmpty()
+			&& storage.automation().jobs().isEmpty(),"Collect one balanced dessert and both bottles");
 		storage=storage.automation().policy().kitchen().reclaim(storage,saved.recipe());
-		require(storage.count(output)==11,"Original ten samples are still held separately");
+		require(storage.count(output)==10,"Original ten samples are still held separately");
 		registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(storage));
 		PortablePocketCabin.LOGGER.info("KITCHEN_RECOVERY_TEST_PASSED");
 	}

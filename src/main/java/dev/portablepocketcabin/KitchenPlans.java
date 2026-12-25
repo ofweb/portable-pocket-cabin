@@ -20,10 +20,12 @@ record KitchenPlans(int tier,int butcher,Map<Identifier,Slot> slots,Map<Identifi
 	).apply(i,KitchenPlans::new));
 	KitchenPlans { slots=Map.copyOf(slots); animals=Map.copyOf(animals); }
 
-	record Slot(List<ItemStack> held,Rule rule) {
+	record Slot(List<ItemStack> held,Rule rule,boolean season) {
+		Slot(List<ItemStack> held,Rule rule) { this(held,rule,false); }
 		static final Codec<Slot> CODEC=RecordCodecBuilder.create(i -> i.group(
 			ItemStack.CODEC.listOf(1,10).fieldOf("held").forGetter(Slot::held),
-			Rule.CODEC.fieldOf("rule").forGetter(Slot::rule)
+			Rule.CODEC.fieldOf("rule").forGetter(Slot::rule),
+			Codec.BOOL.optionalFieldOf("season",false).forGetter(Slot::season)
 		).apply(i,Slot::new));
 		Slot { held=held.stream().map(ItemStack::copy).toList(); }
 		@Override public List<ItemStack> held() { return held.stream().map(ItemStack::copy).toList(); }

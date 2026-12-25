@@ -25,10 +25,10 @@ final class KitchenMenu extends AbstractContainerMenu {
 		new ExtendedMenuType<>(KitchenMenu::new,UUIDUtil.STREAM_CODEC));
 	static final int PANEL=0,FOOD=1,MEAT=2,UPGRADES=3,BUY=4,BUY_MEAT=5,PREV=6,NEXT=7,BACK=8,FORWARD=9,
 		DEPOSIT=10,RETURN=11,MODE=12,MIN_DOWN=13,MIN_UP=14,MAX_DOWN=15,MAX_UP=16,LESS=17,MORE=18,
-		ORDER=19,CANCEL=20,TOGGLE=21,BLOOD=22,SELECT=23,PREF=24,INPUT=25,ACTIVE=26;
+		ORDER=19,CANCEL=20,TOGGLE=21,BLOOD=22,SELECT=23,PREF=24,INPUT=25,ACTIVE=26,SEASON=27;
 	enum Field { PAGE,OWNER,READY,INSTALLED,BOOK,MEAT_BOOK,TIER,BUTCHER,SLOTS,USED,COST,IRON_COST,SHARDS,IRON,
 		INDEX,SIZE,CONFIRM,HELD,COUNT,NEEDED,INGREDIENTS,STEPS,MODE,MIN,MAX,AMOUNT,JOB,LEFT,PROGRESS,
-		ENABLED,KEEP,BLOOD,MARKED,PREFERENCE,ALTERNATIVES,VALID,BATCH,HAS_JOB }
+		ENABLED,KEEP,BLOOD,MARKED,PREFERENCE,ALTERNATIVES,VALID,BATCH,HAS_JOB,TASTES,SEASONED,FINISH }
 	private final SimpleContainerData data=new SimpleContainerData(Field.values().length);
 	private final SimpleContainer icons=new SimpleContainer(3);
 	private final UUID cabinId;
@@ -152,11 +152,12 @@ final class KitchenMenu extends AbstractContainerMenu {
 			var complexity=recipes().complexity(key());
 			var product=recipe.result().create();
 			icons.setItem(0,product);
+			set(Field.FINISH,KitchenSeasoning.finishing(recipe));
 			set(Field.BATCH,product.getCount());
 			set(Field.NEEDED,complexity.tier());
 			set(Field.INGREDIENTS,complexity.ingredients());
 			set(Field.STEPS,complexity.steps());
-			set(Field.COUNT,slot!=null ? storage.count(product) : CabinAutomation.available(storage,product));
+			set(Field.COUNT,slot!=null ? KitchenSeasoning.count(storage,recipe) : CabinAutomation.available(storage,product));
 			if (slot==null) {
 				boolean possible=plans.deposit(storage,recipes(),key())!=null;
 				set(Field.VALID,possible);
@@ -165,6 +166,8 @@ final class KitchenMenu extends AbstractContainerMenu {
 				return;
 			}
 			var rule=slot.rule();
+			set(Field.TASTES,!recipe.tastes().isEmpty());
+			set(Field.SEASONED,slot.season());
 			set(Field.MODE,rule.mode());
 			set(Field.MIN,rule.min());
 			set(Field.MAX,rule.max());
@@ -177,7 +180,7 @@ final class KitchenMenu extends AbstractContainerMenu {
 				icons.setItem(1,item);
 				set(Field.MARKED,rule.ingredients().contains(id(item)));
 			}
-			status("10 samples held separately");
+			status(on(Field.FINISH) ? "Counter finish needs matching seasoning" : "10 samples held separately");
 		}
 		if (current!=null) {
 			set(Field.JOB,true);
@@ -235,6 +238,8 @@ final class KitchenMenu extends AbstractContainerMenu {
 					var rule=slot.rule();
 					int min=rule.min(),max=rule.max();
 					if (button==LESS || button==MORE) amount=Math.clamp(amount+(button==MORE ? 1 : -1),1,64);
+					else if (button==SEASON && !recipes().get(key()).tastes().isEmpty())
+						storage=KitchenPlans.save(storage,plans.slot(key(),new KitchenPlans.Slot(slot.held(),rule,!slot.season())));
 					else if (button==CANCEL && current!=null) {
 						storage=storage.withAutomation(state.jobs(state.jobs().stream().filter(j -> j!=current).toList()));
 						if (current.stock()) rule=rule.targets(DEMAND,min,max);
@@ -258,7 +263,7 @@ final class KitchenMenu extends AbstractContainerMenu {
 							rule=rule.preferences(rule.preference(),selected);
 						}
 					} else return false;
-					if (!rule.equals(slot.rule())) storage=KitchenPlans.save(storage,plans.slot(key(),new KitchenPlans.Slot(slot.held(),rule)));
+					if (!rule.equals(slot.rule())) storage=KitchenPlans.save(storage,plans.slot(key(),new KitchenPlans.Slot(slot.held(),rule,slot.season())));
 				} else return false;
 			} else return false;
 			if (storage==null) {

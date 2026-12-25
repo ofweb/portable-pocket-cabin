@@ -140,11 +140,16 @@ final class RoomJobs {
 		var choices = new ArrayList<ItemStack>();
 		for (var row : amounts) {
 			for (int i = 0; i < row.length; i++) if (row[i] > 0) {
-				var input = pool.get(i).copyWithCount(row[i]);
-				var transfer = storage.withdraw(input,row[i]);
-				if (transfer.moved().getCount() != row[i]) return null;
-				storage = transfer.state();
-				choices.add(input);
+				// Aggregated storage entries may represent multiple non-stackable bottles or buckets.
+				var sample = pool.get(i);
+				for (int left=row[i];left>0;) {
+					int n=Math.min(left,sample.getMaxStackSize());
+					var transfer=storage.withdraw(sample,n);
+					if (transfer.moved().getCount()!=n) return null;
+					storage=transfer.state();
+					choices.add(transfer.moved());
+					left-=n;
+				}
 			}
 		}
 		return new Inputs(storage,choices);

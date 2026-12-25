@@ -152,8 +152,12 @@ final class CookingProcess {
 	/** The recipe's remainders, plus what used seasonings leave behind, such as the bottle of a splash of vinegar. */
 	private List<ItemStackTemplate> leftovers(Container container, CookingRecipe recipe) {
 		if (recipe.tastes().isEmpty() || seasoningSlots.length == 0) return recipe.remainders();
+		return leftovers(recipe, Seasoning.used(container, seasoningSlots));
+	}
+
+	static List<ItemStackTemplate> leftovers(CookingRecipe recipe, List<ItemStack> seasonings) {
 		List<ItemStackTemplate> leftovers = new ArrayList<>(recipe.remainders());
-		for (ItemStack seasoning : Seasoning.used(container, seasoningSlots)) {
+		for (ItemStack seasoning : seasonings) {
 			ItemStackTemplate remainder = seasoning.getItem().getCraftingRemainder();
 			if (remainder != null) leftovers.add(remainder);
 		}
@@ -169,7 +173,11 @@ final class CookingProcess {
 		}
 		ItemStack[] byproducts = new ItemStack[byproductSlots.length];
 		for (int i = 0; i < byproducts.length; i++) byproducts[i] = container.getItem(byproductSlots[i]).copy();
-		for (ItemStackTemplate remainder : leftovers(container, recipe)) {
+		return fitByproducts(byproducts, leftovers(container, recipe));
+	}
+
+	static boolean fitByproducts(ItemStack[] byproducts, List<ItemStackTemplate> leftovers) {
+		for (ItemStackTemplate remainder : leftovers) {
 			int chosen = choose(byproducts, remainder);
 			if (chosen < 0) return false;
 			if (byproducts[chosen].isEmpty()) byproducts[chosen] = remainder.create();

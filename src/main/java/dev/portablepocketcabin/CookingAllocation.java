@@ -14,6 +14,13 @@ import java.util.Optional;
  * list the stacks they would rather use first. Named and customised stacks supply nothing.
  */
 final class CookingAllocation {
+	// Water has a mandatory potion component. Only the exact vanilla bottle is safe.
+	static boolean waterBottle(ItemStack stack) {
+		return stack.is(net.minecraft.world.item.Items.POTION) && ItemStack.isSameItemSameComponents(stack,
+			net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION,
+				net.minecraft.world.item.alchemy.Potions.WATER));
+	}
+
 	private CookingAllocation() {
 	}
 
@@ -26,7 +33,7 @@ final class CookingAllocation {
 		int[] left = new int[stackCount];
 		for (int stack = 0; stack < stackCount; stack++) {
 			ItemStack item = stacks.get(stack);
-			left[stack] = CabinStation.ordinary(item) ? item.getCount() : 0;
+			left[stack] = CabinStation.ordinary(item) || waterBottle(item) ? item.getCount() : 0;
 		}
 		for (int demand = 0; demand < demandCount; demand++) {
 			need[demand] = demands.get(demand).count();
