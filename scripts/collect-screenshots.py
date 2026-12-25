@@ -17,6 +17,7 @@ GROUPS = (
     ("cabin-exterior-", "cabin/exterior", "Cabin exterior"),
     ("greenhouse-", "cabin/greenhouse", "Greenhouse"),
     ("cabin-storage-", "cabin/storage", "Cabin storage"),
+    ("cabin-automation-", "cabin/automation", "Automation"),
     ("cabin-upgrades-", "cabin/upgrades", "Cabin upgrades"),
     ("cooking-", "cooking", "Cooking stations"),
     ("vanilla-creative-", "vanilla/creative-inventory", "Vanilla creative inventory"),

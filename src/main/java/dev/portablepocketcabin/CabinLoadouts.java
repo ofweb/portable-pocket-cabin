@@ -19,6 +19,10 @@ final class CabinLoadouts {
 
 	// Simulate the complete swap on copies. Player items take priority over storage.
 	static Plan plan(CabinStorageState storage, List<ItemStack> inventory, UUID player, Set<Integer> locked) {
+		return plan(storage,inventory,player,locked,null,null);
+	}
+	static Plan plan(CabinStorageState storage, List<ItemStack> inventory, UUID player, Set<Integer> locked,
+		net.minecraft.server.level.ServerLevel level,CabinRecord cabin) {
 		var profile = storage.automation().profile(player);
 		if (!storage.automation().loadoutBookInstalled() || !profile.enabled()) return new Plan(storage,inventory,"",false);
 		locked = new HashSet<>(locked);
@@ -46,7 +50,7 @@ final class CabinLoadouts {
 			if (need > 0) {
 				for (var stack : next.stacks()) {
 					if (!matches(wanted,stack)) continue;
-					int count = Math.min(need,CabinAutomation.available(next,stack));
+					int count = Math.min(need,CabinAutomation.available(next,stack,true));
 					if (count <= 0) continue;
 					next = next.withdraw(stack,count).state();
 					output.set(i,stack.copyWithCount(output.get(i).getCount() + count));
@@ -61,18 +65,32 @@ final class CabinLoadouts {
 		for (int i = 0; i < 41; i++) {
 			var extra = pool.get(i);
 			if (locked.contains(i) || extra.isEmpty()) continue;
-			var transfer = next.deposit(extra,extra.getCount());
+			var transfer = next.receive(extra,extra.getCount(),removed);
 			if (transfer.moved().getCount() != extra.getCount())
 				return new Plan(storage,inventory,"Storage full. Inventory unchanged.",false);
-			removed.add(extra);
 			stored += extra.getCount();
 			next = transfer.state();
 		}
-		boolean changed = false;
+		int repaired=0, ordered=0;
+		if (level!=null && cabin!=null) {
+			if (!profile.repairs().isEmpty() && GearRepairs.ready(level,cabin)) {
+				var repairs=GearRepairs.apply(next,output,profile,locked);
+				next=repairs.storage();
+				repaired=repairs.count();
+			}
+			if (missing>0) {
+				int before=next.automation().jobs().size();
+				next=GearProduction.demand(level,cabin,next,targets,output,locked);
+				ordered=next.automation().jobs().size()-before;
+			}
+		}
+		boolean changed = ordered>0;
 		for (int i = 0; i < 41; i++) if (!ItemStack.matches(inventory.get(i),output.get(i))) changed = true;
 		if (!removed.isEmpty()) next = next.withAutomation(next.automation().save(
-			new CabinAutomationState.Profile(player,true,targets,removed,profile.ignored())));
+			new CabinAutomationState.Profile(player,true,targets,removed,profile.ignored(),profile.repairs())));
 		String report = "Stored " + stored + " • supplied " + supplied + " • missing " + missing;
+		if (repaired>0) report+=" • repaired "+repaired;
+		if (ordered>0) report+=" • equipment orders "+ordered;
 		if (!profile.ignored().containsAll(locked)) report += " • locked gear kept";
 		return new Plan(next,output,report,changed);
 	}
@@ -95,7 +113,7 @@ final class CabinLoadouts {
 				var slot = player.inventoryMenu.getSlot(5 + 39 - i);
 				if (!slot.mayPickup(player) || !template.get(i).isEmpty() && !slot.mayPlace(template.get(i))) locked.add(i);
 			}
-			var plan = plan(storage, receipt.inventory(), id, locked);
+			var plan = plan(storage, receipt.inventory(), id, locked,player.level(),cabin);
 			if (plan.changed() && !commit(player,cabin,plan.storage(),plan.inventory())) return;
 			if (!plan.report().isEmpty()) player.sendSystemMessage(Component.literal("Loadout • " + plan.report()));
 		}

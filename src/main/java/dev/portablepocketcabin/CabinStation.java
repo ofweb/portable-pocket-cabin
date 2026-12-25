@@ -42,6 +42,10 @@ public final class CabinStation {
 		else { inputs = new int[]{0}; result = 1; }
 	}
 
+	static boolean occupied(BlockPos pos) {
+		return OPEN.values().stream().anyMatch(s -> s.position.equals(pos) && s.player.containerMenu == s.menu);
+	}
+
 	static InteractionResult open(ServerPlayer player, CabinRecord cabin, BlockPos pos) {
 		if (!CabinStorage.mayUse(cabin, player.getUUID())) return InteractionResult.FAIL;
 		var state = player.level().getBlockState(pos);

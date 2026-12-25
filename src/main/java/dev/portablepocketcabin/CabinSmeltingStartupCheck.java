@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -93,8 +94,15 @@ final class CabinSmeltingStartupCheck {
 		var inventory = Collections.nCopies(FakePlayer.get(pocket).getInventory().getContainerSize(), ItemStack.EMPTY);
 		var receipt = new CabinKitchenTransfer(UUID.randomUUID(), OWNER,
 			List.of(new CabinKitchenTransfer.Change(pos, station.receiptContents(), filled)), inventory, inventory, List.of(ore), List.of());
+		// Run an independent automatic load beside the interrupted manual transfer.
+		var recipe = ProductionRecipe.lookup(server,net.minecraft.resources.Identifier.parse("minecraft:gold_ingot_from_blasting_raw_gold"));
+		var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.RAW_IRON,2),
+			new ItemStack(Items.RAW_GOLD),new ItemStack(Items.COAL)))
+			.withAutomation(CabinAutomationState.EMPTY.install("smelt").jobs(List.of(recipe.job(1))));
+		var loaded = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(storage)));
+		require(loaded.automation().jobs().getFirst().batch().isPresent(),"Automatic furnace loaded before restart");
 		registry.updateUpgradeState(cabin.uuid(), cabin.upgrades()
-			.withStorage(new CabinStorageState(true, 1, List.of(new ItemStack(Items.RAW_IRON, 2))))
+			.withStorage(loaded)
 			.withKitchen(cabin.upgrades().kitchen().withPending(receipt)));
 		CabinRegistry.flush(server);
 		station.applyReceipt(receipt.operation(), filled);
@@ -109,7 +117,7 @@ final class CabinSmeltingStartupCheck {
 		require(cabin.upgrades().smelting().level() == 3 && cabin.upgrades().installation().isEmpty(),
 			"The interrupted smelting upgrade completes");
 		for (var entry : CabinSmelting.stations(cabin, 3).entrySet()) {
-			require(pocket.getBlockState(entry.getKey()).equals(entry.getValue()) && CabinProtection.isProtected(pocket, entry.getKey()),
+			require(pocket.getBlockState(entry.getKey()).setValue(BlockStateProperties.LIT,false).equals(entry.getValue()) && CabinProtection.isProtected(pocket, entry.getKey()),
 				"All supplied stations are installed and protected");
 		}
 		var receipt = cabin.upgrades().kitchen().pendingFor(OWNER).orElseThrow();
@@ -123,6 +131,14 @@ final class CabinSmeltingStartupCheck {
 			"The saved transfer keeps its storage withdrawal exactly once");
 		checkFurnace((ReceiptStation) pocket.getBlockEntity(pos), receipt.operation());
 
+		var loaded = cabin.upgrades().storage();
+		var order = loaded.automation().jobs().getFirst();
+		var active = FurnaceProduction.find(pocket,cabin,order);
+		require(active != null && active.getItem(0).is(Items.RAW_GOLD),"In-flight furnace retains its order after restart");
+		for (int i=0;i<10;i++) loaded = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(loaded)));
+		require(loaded.automation().jobs().isEmpty() && loaded.count(new ItemStack(Items.GOLD_INGOT))==1,
+			"Resume and collect exactly one gold ingot");
+		cabin = registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(loaded));
 		var target = CabinUpgradeState.Target.generalSpace(7);
 		var fund = new CabinUpgradeState.Fund(target, List.of(new CabinUpgradeState.Requirement(
 			BuiltInRegistries.ITEM.getKey(Items.DIAMOND), 1)), List.of(new ItemStack(Items.DIAMOND)));

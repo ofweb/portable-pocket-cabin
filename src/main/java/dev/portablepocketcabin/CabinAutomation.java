@@ -15,17 +15,22 @@ import java.util.*;
 import static dev.portablepocketcabin.CabinAutomationState.*;
 
 final class CabinAutomation {
-	static final List<String> ROOMS = List.of("craft","smelt","cook","enchant","harvest","replant","grove");
-	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | run <room> [recipe] <count> | enchant <id> <level> | cancel <room>";
+	static final List<String> ROOMS = List.of("craft","smelt","cook",GearPlans.ROOM,"harvest","replant","grove");
+	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | run <room> [recipe] <count> | enchant | cancel <room>";
 	static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
 			var registry = CabinRegistry.get(server);
 			for (var cabin : registry.cabins()) {
 				var storage = cabin.upgrades().storage();
-				if (storage.automation().jobs().isEmpty() || !ready(server, cabin)) continue;
-				var next = RoomJobs.tick(server.getLevel(PocketDimension.LEVEL_KEY), cabin);
-				if (next != storage) registry.updateUpgradeState(cabin.uuid(), cabin.upgrades().withStorage(next));
+				if (!ready(server,cabin) || storage.automation().jobs().isEmpty()
+					&& !GearProduction.stock(storage.automation()) && !KitchenProduction.active(storage.automation())
+					&& storage.automation().policy().recipes().values().stream().noneMatch(r -> r.mode()==ProductionPolicy.STOCK)) continue;
+				var level = server.getLevel(PocketDimension.LEVEL_KEY);
+				if (level == null) continue;
+				var next = ProductionQueue.catchUp(level,cabin,server.overworld().getGameTime());
+				var current = next == storage ? cabin : registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(next));
+				GearProduction.show(level,current);
 			}
 		});
 	}
@@ -37,8 +42,11 @@ final class CabinAutomation {
 	}
 
 	static int available(CabinStorageState storage, ItemStack sample) {
-		int total = storage.stacks().stream().filter(s -> ItemStack.isSameItemSameComponents(s, sample)).mapToInt(ItemStack::getCount).sum();
-		return Math.max(0, total - storage.automation().reserves().getOrDefault(BuiltInRegistries.ITEM.getKey(sample.getItem()), 0));
+		return available(storage,sample,false);
+	}
+	static int available(CabinStorageState storage, ItemStack sample,boolean loadout) {
+		int total = storage.count(sample);
+		return Math.max(0, total - storage.automation().policy().held(storage.automation(),sample,loadout));
 	}
 
 	static LiteralArgumentBuilder<CommandSourceStack> commands() {
@@ -78,6 +86,7 @@ final class CabinAutomation {
 			return 1;
 		}
 		try {
+			if (action.equals("enchant")) return GearMenu.open(player,cabin.uuid(),false) ? 1 : 0;
 			if (action.equals("loadout")) return LoadoutMenu.open(player,cabin.uuid()) ? 1 : 0;
 			if (!owner) return reply(player,"Only the cabin owner manages jobs and reserves.",0);
 			switch (action) {
@@ -87,42 +96,41 @@ final class CabinAutomation {
 					var reserves = new HashMap<>(state.reserves());
 					var item = BuiltInRegistries.ITEM.getKey(held.getItem());
 					if (count == 0) reserves.remove(item); else reserves.put(item,count);
-					state = new CabinAutomationState(state.unlocked(),state.profiles(),state.jobs(),reserves,state.burnTicks());
+					state = state.reserves(reserves);
 				}
 				case "unlock" -> {
 					if (key.equals("loadout") || key.equals("loadout_book"))
 						return reply(player,"Install a Loadout Book in Cabin Upgrades > Books.",0);
-					if (!RoomJobs.installed(cabin,key) || state.unlocked().contains(key)) return reply(player,"Install the room first or check existing unlocks.",0);
-					for (Item item : List.of(Items.BOOK,Items.AMETHYST_SHARD)) {
-						int count = item == Items.BOOK ? 1 : 8;
-						var stack = new ItemStack(item);
-						if (available(storage,stack) < count) return reply(player,"Each unlock costs one book and eight amethyst shards from unreserved storage.",0);
-						storage = storage.withdraw(stack,count).state();
-					}
-					var rooms = new ArrayList<>(state.unlocked());
-					rooms.add(key);
-					state = new CabinAutomationState(rooms,state.profiles(),state.jobs(),state.reserves(),state.burnTicks());
+					return reply(player,"Install the matching Automation Book in Cabin Upgrades > Books.",0);
 				}
 				case "cancel" -> {
+					if (key.equals(KitchenPlans.KITCHEN) || key.equals(KitchenPlans.BUTCHERY)) return reply(player,"Use the kitchen controls.",0);
+					if (key.equals(GearPlans.ROOM)) return reply(player,"Cancel individual equipment orders in Automation > Gear.",0);
 					if (state.jobs().stream().noneMatch(j -> j.room().equals(key))) return reply(player,"No matching job.",0);
 					state = state.jobs(state.jobs().stream().filter(j -> !j.room().equals(key)).toList());
 				}
-				case "run","enchant" -> {
-					boolean enchanting = action.equals("enchant");
-					String room = enchanting ? "enchant" : key;
-					if (!state.unlocked().contains(room) || !RoomJobs.installed(cabin,room) || room.equals("loadout")
-						|| !enchanting && room.equals("enchant")) return reply(player,"Unlock that room first. Use /cabin auto enchant for equipment.",0);
+				case "run" -> {
+					if (key.equals("cook")) return reply(player,"Use the kitchen panel and deposit ten samples first.",0);
+					String room = key;
+					if (room.equals(GearPlans.ROOM) || room.equals("enchant"))
+						return reply(player,"Use the Automation panel for equipment.",0);
+					if (!state.unlocked().contains(room) || !RoomJobs.installed(cabin,room) || !ROOMS.contains(room))
+						return reply(player,"Unlock that room first.",0);
 					if (state.jobs().stream().anyMatch(j -> j.room().equals(room))) return reply(player,"Finish or cancel the current job first.",0);
 					boolean garden = RoomJobs.garden(room);
-					if (args.length != (enchanting || garden ? 3 : 4)) return reply(player,HELP,0);
-					var recipe = Identifier.tryParse(garden ? room : enchanting ? key : args[2]);
+					if (args.length != (garden ? 3 : 4)) return reply(player,HELP,0);
+					var recipe = Identifier.tryParse(garden ? room : args[2]);
 					int n = Integer.parseInt(args[args.length - 1]);
-					if (recipe == null || n < 1 || n > 64 || enchanting && !CabinStation.ordinary(held)) return reply(player,"Check the ID and amount (1–64). Hold a plain equipment sample for enchantment.",0);
-					var job = new Job(room,recipe, BuiltInRegistries.ITEM.getKey(enchanting ? held.getItem() : Items.AIR),
-						enchanting ? n : 1, enchanting ? 1 : n,0);
+					if (recipe == null || n < 1 || n > 64) return reply(player,"Check the ID and amount (1–64).",0);
+					var job = new Job(room,recipe, BuiltInRegistries.ITEM.getKey(Items.AIR),1,n,0);
+					if (ProductionQueue.production(room)) {
+						var product = ProductionRecipe.lookup(server,recipe);
+						if (product == null || !product.enabled(state.policy())) return reply(player,"Learn and enable this recipe in Automation first.",0);
+					}
 					if (!RoomJobs.valid(server,job)) return reply(player,"Unknown or unsupported recipe for this room.",0);
 					var jobs = new ArrayList<>(state.jobs());
 					jobs.add(job);
+					if (state.jobs().isEmpty()) state = state.policy(state.policy().checked(server.overworld().getGameTime()));
 					state = state.jobs(jobs);
 				}
 				default -> { return reply(player,HELP,0); }

@@ -1,6 +1,6 @@
 # A cabin makes meals and potions with jobs
 
-Status: Draft
+Status: Cooking implemented in the owner panel. Brewing remains a draft.
 Feature ID: B-0025
 
 ## Goal
@@ -11,16 +11,16 @@ A cabin can make known meals and potions through process profiles that the cabin
 
 ### S1: Prepare a meal
 
-Story: An owner or resident requests a known meal and receives it after a cooking job.
+Story: The owner orders a dish or maintains stock. Residents can inspect progress.
 
 Acceptance:
 
-- The cabin gets a safe meal product template only after that meal enters central storage. A recipe does not give the cabin a product template.
+- The owner activates a kitchen slot by setting aside ten finished products from central storage. Retrieving the deposit returns the items and frees the slot.
 - A job must have a process profile for cooking, its installed capability, the ingredients in that profile, output space, and work time.
 - Cooking jobs require the kitchen room in B-0041. Manual kitchen use does not require cooking automation.
 - Cooking jobs require their needed physical workstations to be present in the kitchen. Rearranged stations can satisfy this requirement without occupying their original installation positions.
 - The player sees the selected process profile, inputs, items the job gives back, other items the job makes, work time, and reason for each pause.
-- Cooking jobs do not make their ingredients. They do not place seeds, harvest, feed, or slaughter.
+- Jobs use available ingredients first. Simple preparation can run inside a job. Compound intermediates can be supplied manually or made in another active slot. Butchery uses its own book and processes supplied carcasses only.
 
 ### S2: Brew a potion
 
@@ -63,8 +63,5 @@ This feature includes cooking and brewing process profiles that the cabin can us
 
 ## Open questions and assumptions
 
-- Cooking and brewing process profiles that the cabin can use without optional mods are open. Safe meal and potion parts are open.
-- Work times and other work values are open.
-- Cooking jobs should perform B-0045 cooking recipes with their manual stations, heat levels, and times. How recipes relate to process profiles is open.
-- Cooking automation requires its automation book. Commissioning a recipe consumes some of its finished product. No count of manual preparations is required.
-- Required cooking workstations, readiness conditions, and behaviour when a station is removed during a job remain open. Visible station activity and sharing stations with manual use remain open.
+- See [kitchen and butchery automation](../../../README.md#kitchen-and-butchery-automation) for tier costs, deposits, working stations and cancellation.
+- Brewing profiles, potion data and timings remain open. The kitchen produces base recipes. Optional seasoning controls remain open.

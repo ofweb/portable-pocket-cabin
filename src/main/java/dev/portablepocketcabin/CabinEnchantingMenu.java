@@ -49,6 +49,7 @@ final class CabinEnchantingMenu extends AbstractContainerMenu {
 		addDataSlots(data);
 		if (serverPlayer != null) reset();
 	}
+	boolean uses(UUID id) { return cabinId.equals(id); }
 	static void register() { }
 	static InteractionResult open(ServerPlayer player, CabinRecord cabin) {
 		if (!CabinEnchantmentLibrary.valid(player, cabin)) {

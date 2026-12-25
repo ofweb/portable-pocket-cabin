@@ -29,7 +29,7 @@ import java.util.Set;
 
 final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu> {
 	private EditBox search;
-	private net.minecraft.client.gui.components.Button inbox, loadout;
+	private net.minecraft.client.gui.components.Button inbox, loadout, automation, protectedItems;
 	private List<CreativeModeTab> categories = List.of();
 	private final Map<Item, Integer> order = new HashMap<>();
 	private final List<Map<Item, Integer>> categoryOrders = new ArrayList<>();
@@ -58,7 +58,10 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			}
 			categoryOrders.add(categoryOrder);
 		}
-		search = addRenderableWidget(new EditBox(font, leftPos + 9, topPos + 5, 160, 14, Component.literal("Search")));
+		search = addRenderableWidget(new EditBox(font, leftPos + 9, topPos + 5, 112, 14, Component.literal("Search")));
+		protectedItems = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Protected"),
+			button -> select(selected==0 ? categories.size()+4 : 0))
+			.bounds(leftPos+124,topPos+2,63,17).build());
 		search.setMaxLength(80);
 		search.setHint(Component.literal("Search"));
 		search.setResponder(value -> { row = 0; rebuild(); });
@@ -74,11 +77,16 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 3))
 			.bounds(leftPos + 123, topPos + 1, 64, 18).build());
 		loadout.visible = false;
+		automation = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Automation"),
+			button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId,4))
+			.bounds(leftPos+8,topPos+1,110,18).build());
+		automation.visible=false;
 		selected = 0;
 		menu.inventoryTab = false;
 		rebuild();
 	}
 	private Component tabName(int index) {
+		if (index == categories.size() + 4) return Component.literal("Protected");
 		if (index == categories.size() + 3) return Component.literal("Just removed");
 		if (index == 0) return Component.literal("Search");
 		if (index <= categories.size()) return categories.get(index - 1).getDisplayName();
@@ -96,6 +104,8 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 		menu.inventoryTab = index == categories.size() + 2;
 		minecraft.gameMode.handleInventoryButtonClick(menu.containerId, menu.inventoryTab ? 1 : 0);
 		search.visible = index == 0;
+		protectedItems.visible=index==0 || index==categories.size()+4;
+		protectedItems.setMessage(Component.literal(index==0 ? "Protected" : "All"));
 		rebuild();
 	}
 	void searchFor(String value) { select(0); search.setValue(value); }
@@ -106,7 +116,7 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			ItemStack stack = menu.slots.get(i).getItem();
 			if (stack.isEmpty()) continue;
 			String query = search.getValue().toLowerCase(Locale.ROOT);
-			boolean matches = selected == categories.size() + 3 ? menu.recent(i) : selected == 0 ? query.isEmpty()
+			boolean matches = selected == categories.size()+4 ? menu.protection(i)>0 : selected == categories.size() + 3 ? menu.recent(i) : selected == 0 ? query.isEmpty()
 				|| net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().contains(query)
 				|| getTooltipFromContainerItem(stack).stream().anyMatch(line -> line.getString().toLowerCase(Locale.ROOT).contains(query))
 				: selected <= categories.size() ? categories.get(selected - 1).getDisplayItems().stream()
@@ -123,6 +133,8 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 	private int maxRow() { return Math.max(0, (filtered.size() + 8) / 9 - 5); }
 	@Override protected void containerTick() {
 		super.containerTick();
+		automation.visible = menu.inventoryTab;
+		automation.active = menu.getCarried().isEmpty();
 		loadout.visible = menu.inventoryTab;
 		loadout.active = menu.getCarried().isEmpty();
 		inbox.visible = menu.inventoryTab && menu.inbox();
@@ -144,6 +156,8 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 				if (entry < filtered.size()) {
 					ItemStack stack = menu.slots.get(filtered.get(entry)).getItem();
 					graphics.fakeItem(stack, x, y);
+					if (menu.protection(filtered.get(entry))>0)
+						graphics.blitSprite(RenderPipelines.GUI_TEXTURED,sprite("widget/locked_button"),x-1,y-1,8,8);
 					int quantity = menu.quantity(filtered.get(entry));
 					graphics.itemDecorations(font, stack, x, y, quantity == 1 ? null
 						: quantity >= 1000 ? quantity / 1000 + "k" : Integer.toString(quantity));
@@ -161,7 +175,7 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			leftPos + 8 + i * 18, topPos + 125, 18, 18);
 	}
 	@Override protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		if (selected != 0) graphics.text(font, tabName(selected), 9, 7, 0xff404040, false);
+		if (selected != 0 && !menu.inventoryTab) graphics.text(font, tabName(selected), 9, 7, 0xff404040, false);
 	}
 	@Override protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		super.extractTooltip(graphics, mouseX, mouseY);
@@ -171,6 +185,9 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 		if (index >= 0 && index < filtered.size()) {
 			var tooltip = new ArrayList<>(getTooltipFromContainerItem(menu.slots.get(filtered.get(index)).getItem()));
 			tooltip.add(Component.literal("Stored: " + menu.quantity(filtered.get(index))));
+			int lock=menu.protection(filtered.get(index));
+			if (lock>0) tooltip.add(Component.literal(List.of("","Protected","For loadout","Protected from production").get(lock)));
+			tooltip.add(Component.literal("Ctrl-click for automation"));
 			graphics.setComponentTooltipForNextFrame(font, tooltip, mouseX, mouseY);
 		}
 	}
@@ -183,6 +200,10 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 		if (index >= 0 && (event.button() == 0 || event.button() == 1)) {
 			if (index >= filtered.size() && menu.getCarried().isEmpty()) return true;
 			int slot = index < filtered.size() ? filtered.get(index) : 0;
+			if (event.hasControlDown() && menu.getCarried().isEmpty()) {
+				minecraft.gameMode.handleInventoryButtonClick(menu.containerId,16+slot);
+				return true;
+			}
 			minecraft.gameMode.handleContainerInput(menu.containerId, slot, event.button(),
 				event.hasShiftDown() ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP, minecraft.player);
 			return true;

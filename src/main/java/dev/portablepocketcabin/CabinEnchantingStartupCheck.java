@@ -47,6 +47,17 @@ final class CabinEnchantingStartupCheck {
 				cabin = registry.updateUpgradeState(cabin.uuid(), cabin.upgrades().withEnchanting(library));
 			}
 			if (tier == 5) {
+				var template = new GearPlans.Template(0,Identifier.withDefaultNamespace("diamond_sword"),
+					Map.of(Identifier.withDefaultNamespace("sharpness"),2),ProductionPolicy.DEMAND,1,2);
+				var policy = ProductionPolicy.EMPTY.gear(new GearPlans(1,true,List.of(template)))
+					.checked(server.overworld().getGameTime());
+				var state = CabinAutomationState.EMPTY.install(GearPlans.ROOM).install(GearPlans.REPAIR)
+					.policy(policy).jobs(List.of(template.order(1,false)));
+				var storage = new CabinStorageState(true,1,List.of(template.plain(),
+					new ItemStack(Items.AMETHYST_SHARD,2),new ItemStack(Items.LAPIS_LAZULI,4))).withAutomation(state);
+				var started = ProductionQueue.advance(pocket,CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(storage)),200);
+				require(started.automation().jobs().getFirst().elapsed()==200,"Equipment order halfway complete");
+				cabin = registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(started));
 				var shelf = CabinEnchanting.stations(cabin, 5).keySet().stream().filter(pos -> !CabinEnchanting.stations(registry.findByOwner(OWNER).orElseThrow(), 4).containsKey(pos)).findFirst().orElseThrow();
 				pocket.setBlockAndUpdate(shelf, Blocks.CHEST.defaultBlockState());
 				((ChestBlockEntity)pocket.getBlockEntity(shelf)).setItem(0, new ItemStack(Items.DIAMOND, 7));
@@ -77,6 +88,15 @@ final class CabinEnchantingStartupCheck {
 		registry.beginDeployment(cabin.uuid(), OWNER, cabin.lastExterior().orElseThrow()); registry.finishDeployment(cabin.uuid());
 		cabin = registry.findByOwner(OWNER).orElseThrow();
 		require(pocket.getBlockState(table.south()).is(Blocks.GOLD_BLOCK), "Redeployment preserves room contents");
+		var storage=cabin.upgrades().storage();
+		var gear=storage.automation().policy().gear();
+		require(gear.repair() && gear.slots()==2 && gear.at(0)!=null && storage.automation().jobs().getFirst().elapsed()>=200,
+			"Templates, upgrades and work survive a restart and travel");
+		var done=ProductionQueue.advance(pocket,cabin,200);
+		var result=gear.at(0).result(cabin.upgrades().enchanting(),server.registryAccess());
+		require(done.automation().jobs().isEmpty() && done.stacks().size()==1 && done.count(result)==1,
+			"Complete exactly once with the expected lapis and amethyst cost");
+		registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(done));
 		PortablePocketCabin.LOGGER.info("ENCHANTING_RECOVERY_TEST_PASSED");
 	}
 	private static void require(boolean condition, String message) { if (!condition) throw new IllegalStateException(message); }

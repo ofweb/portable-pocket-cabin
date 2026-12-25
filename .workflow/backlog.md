@@ -22,6 +22,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0007: Product knowledge and automation books
 
 - Status: Ready for Shape
+- Playable scope: [Five books and per-recipe learning](automation.md#room-jobs-today).
 - Value: Let a cabin learn safe product templates and purchase automation capabilities after their books reveal the upgrades.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Product knowledge brief](features/B-0007/brief.md).
@@ -98,6 +99,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0024: Bounded crafting jobs
 
 - Status: Ready for Shape
+- Playable scope: [Fixed-output crafting chains](automation.md#room-jobs-today).
 - Value: Plan and operate local crafting jobs with recipes, hard reserves, work time, and safe outputs.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Crafting jobs brief](features/B-0024/brief.md).
@@ -114,6 +116,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0026: Room automation
 
 - Status: Ready for Shape
+- Playable scope: [Greenhouse actions and managed grove](automation.md#room-jobs-today).
 - Value: Add automatic actions that owners can enable independently in greenhouse, livestock, and forestry rooms. Manual use stays the same.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Room automation brief](features/B-0026/brief.md).
@@ -194,6 +197,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0036: Local stock targets
 
 - Status: Ready for Shape
+- Playable scope: [Minimum and maximum targets](automation.md#room-jobs-today).
 - Value: Let owners select local stock targets that start production with limits through known recipes and installed capabilities.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Stock targets brief](features/B-0036/brief.md).
@@ -210,6 +214,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0042: Smelting jobs
 
 - Status: Ready for Shape
+- Playable scope: [Furnace and blast furnace orders](automation.md#room-jobs-today).
 - Value: Let the household request automatic material processing through smelting capabilities unlocked separately from the manual room.
 - Direction: [Manual production rooms](direction.md#manual-production-rooms).
 - Relationships: Uses B-0004, B-0007, B-0024, and B-0040.

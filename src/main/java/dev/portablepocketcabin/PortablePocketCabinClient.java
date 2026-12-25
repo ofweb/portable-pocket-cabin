@@ -16,6 +16,9 @@ public final class PortablePocketCabinClient implements ClientModInitializer {
 		MenuScreens.register(LoadoutMenu.TYPE, LoadoutScreen::new);
 		MenuScreens.register(CabinMailbox.TYPE, net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
 		MenuScreens.register(BookOrderMenu.TYPE, BookOrderScreen::new);
+		MenuScreens.register(AutomationMenu.TYPE, AutomationScreen::new);
+		MenuScreens.register(GearMenu.TYPE, GearScreen::new);
+		MenuScreens.register(KitchenMenu.TYPE, KitchenScreen::new);
 		for (CookingMenu.Kind kind : CookingMenu.Kind.values()) MenuScreens.register(CookingMenu.type(kind), CookingScreen::new);
 		BlockEntityRenderers.register(CookingBlocks.SKILLET_ENTITY, CookingItemsRenderer.skillet());
 		BlockEntityRenderers.register(CookingBlocks.GRILL_ENTITY, CookingItemsRenderer.grill());

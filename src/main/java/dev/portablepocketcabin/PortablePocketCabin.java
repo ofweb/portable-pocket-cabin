@@ -35,6 +35,9 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinStorageMenu.register();
 		CabinStorage.register();
 		LoadoutMenu.register();
+		AutomationMenu.register();
+		GearMenu.register();
+		KitchenMenu.register();
 		CabinCrafting.register();
 		CabinSmelting.register();
 		CabinSmeltingStation.register();

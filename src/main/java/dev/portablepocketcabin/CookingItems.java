@@ -14,7 +14,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 final class CookingItems {
-	static final Item KITCHEN_KNIFE = register("kitchen_knife", properties -> properties.stacksTo(1));
+	static final Item KITCHEN_KNIFE = register("kitchen_knife", properties -> properties.durability(250));
 	static final Item COOKBOOK = register("cookbook", properties -> properties.stacksTo(1), CookbookItem::new);
 	/** Works the mixing bowl: each use mixes, kneads, whisks, or rubs in once. */
 	static final Item SPOON = register("spoon", properties -> properties.stacksTo(1));

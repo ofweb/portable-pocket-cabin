@@ -132,7 +132,7 @@ The effort of manual cooking motivates automation. Automation follows familiar p
 | Prepared ingredients | Butter, dough, tomato sauce, stocks, dried and fermented products |
 | Kitchen production | Butchery, sausages, cheese, bread, pastry |
 
-The stages are not rigid technology tiers. Kitchen automation requires its automation book and upgrade purchase. Commissioning automation for a recipe also consumes a quantity of its finished product and needs installed equipment. No count of personal manual preparations is required, following [PDR-0013](../decisions/pdr/0013-gate-production-through-player-progress.md). Automating some of the work is expected: the complexity of cooking makes it a large gameplay improvement.
+The [kitchen and butchery controls](../../README.md#kitchen-and-butchery-automation) have separate books and upgrade paths. A kitchen slot holds ten finished products until the owner retrieves them. Tiers limit active slots, distinct ingredients and preparation steps. The cabin accepts intermediate products supplied by hand. A missing compound ingredient needs its own active slot to be produced automatically.
 
 Automation uses the same ingredients, stations, heat levels, and times as manual cooking. Equipment capacity and resources limit concurrent production. Stock targets keep pantry quantities, such as 32 salt, 16 flour, and 8 chicken stock. Automation expands upstream over time: once butchery is automated, stock production can draw bones from carcasses. Eventually a player making lasagne finds pasta sheets, minced beef, tomato sauce, stock, and cheese already in storage.
 

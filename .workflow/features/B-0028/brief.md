@@ -1,7 +1,11 @@
 # An owner requests enchanted equipment
 
-Status: Draft
+Status: Original draft, superseded in part by the implementation
 Feature ID: B-0028
+
+## Implemented scope
+
+See [equipment automation](../../../README.md#enchanting-and-automatic-repairs). Purchased slots hold complete equipment templates. The cabin also supports minimum/maximum stock and loadout requests. Resources are checked again at completion. Advance reservation and a full bill of materials across intermediate recipes remain outside this version. Repairs have their own book and use personal loadout settings. The original draft below records the earlier design.
 
 ## Goal
 
