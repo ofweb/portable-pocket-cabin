@@ -75,6 +75,20 @@ loom {
 			vmArg "-Dportable-pocket-cabin.brewing-test=verify"
 			programArg "nogui"
 		}
+		catVisitTest {
+			server()
+			name "CatVisit Installation Seed Test"
+			runDir "build/catVisit-test"
+			vmArg "-Dportable-pocket-cabin.catVisit-test=seed"
+			programArg "nogui"
+		}
+		catVisitReloadTest {
+			server()
+			name "CatVisit Restart Recovery Test"
+			runDir "build/catVisit-test"
+			vmArg "-Dportable-pocket-cabin.catVisit-test=verify"
+			programArg "nogui"
+		}
 		loungeTest {
 			server()
 			name "Lounge Installation Seed Test"
@@ -343,6 +357,24 @@ publishing {
 		doLast {
 			def logFile = layout.projectDirectory.file("build/brewing-test/logs/latest.log").asFile
 			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("Brewing check did not finish: " + marker)
+		}
+	}
+}
+
+["runCatVisitTest": "CAT_VISIT_INSTALLATION_TEST_PASSED", "runCatVisitReloadTest": "CAT_VISIT_RECOVERY_TEST_PASSED"].each { taskName, marker ->
+	tasks.named(taskName).configure {
+		if (taskName == "runCatVisitReloadTest") dependsOn tasks.named("runCatVisitTest")
+		doFirst {
+			def runDirectory = layout.projectDirectory.dir("build/catVisit-test").asFile
+			if (taskName == "runCatVisitTest") project.delete(new File(runDirectory, "world"))
+			runDirectory.mkdirs()
+			new File(runDirectory, "logs/latest.log").delete()
+			new File(runDirectory, "eula.txt").text = "eula=true\n"
+			new File(runDirectory, "server.properties").text = "server-port=0\nonline-mode=false\n"
+		}
+		doLast {
+			def logFile = layout.projectDirectory.file("build/catVisit-test/logs/latest.log").asFile
+			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("CatVisit check did not finish: " + marker)
 		}
 	}
 }

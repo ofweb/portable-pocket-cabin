@@ -44,6 +44,7 @@ public final class HouseCats extends SavedData {
 		() -> new HouseCats(List.of()), CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 	final Map<UUID, Home> homes = new HashMap<>();
 	private final Map<UUID, UUID> byCat = new HashMap<>();
+	final CatGroveVisit grove = new CatGroveVisit();
 	final Map<UUID, HouseCatGoal> active = new HashMap<>();
 
 	HouseCats(List<Home> saved) {
@@ -65,6 +66,8 @@ public final class HouseCats extends SavedData {
 		setDirty();
 	}
 
+	Home homeForCat(UUID cat) { return homes.get(byCat.get(cat)); }
+
 	private void remove(Home h) {
 		byCat.remove(h.cat);
 		homes.remove(h.cabin);
@@ -73,15 +76,23 @@ public final class HouseCats extends SavedData {
 	}
 
 	public static boolean protectedCat(Object entity) {
-		return entity instanceof Cat cat && cat.level().dimension() == PocketDimension.LEVEL_KEY && cat.entityTags().contains(MARK);
+		return entity instanceof Cat cat && (cat.level().dimension() == PocketDimension.LEVEL_KEY || CabinArboretum.isArboretum(cat.level())) && cat.entityTags().contains(MARK);
 	}
 
 	static void register() {
 		CatFurniture.register();
+		CatCareMemory.register();
+		CatSignal.register();
+		CatStroke.register();
+		CatPlaces.register();
+		CatBedtime.register();
+		CatRoutines.register();
 		// Check visitors before the packing code can remove simulation tickets from the host.
 		ServerTickEvents.START_SERVER_TICK.register(server -> {
 			var data = get(server);
 			for (var goal : List.copyOf(data.active.values())) goal.checkVisit();
+			CatVisits.get(server).recover(server,data);
+			data.grove.tick(server,data);
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,source,amount) -> !protectedCat(entity));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity,source) -> {
@@ -95,10 +106,11 @@ public final class HouseCats extends SavedData {
 			if (!(entity instanceof Cat cat) || cat.getOwnerReference() == null) return;
 			var data = get(level.getServer());
 			var h = data.homes.get(data.byCat.get(cat.getUUID()));
-			if (level.dimension() != PocketDimension.LEVEL_KEY) {
+			if (level.dimension() != PocketDimension.LEVEL_KEY && !CabinArboretum.isArboretum(level)) {
 				// The physical cat made it outside before the saved record was cleared.
 				if (h != null) data.remove(h);
 				cat.removeTag(MARK);
+				if (CatSignal.get(cat) != null) CatSignal.clear(cat);
 				return;
 			}
 			if (h == null && !cat.entityTags().contains(MARK)) return;
@@ -111,14 +123,20 @@ public final class HouseCats extends SavedData {
 				data.save(h);
 			}
 			cat.addTag(MARK);
+			CatSignal.show(cat,CatMotion.Action.IDLE,Integer.MAX_VALUE);
 			cat.removeAllGoals(g -> true);
+			if (CabinArboretum.isArboretum(level)) { data.grove.loaded(cat); return; }
 			var goal = new HouseCatGoal(data,level,cat,c.uuid());
 			data.active.put(cat.getUUID(),goal);
 			cat.getGoalSelector().addGoal(0,goal);
 		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity,level) -> {
-			if (entity instanceof Cat cat && level.dimension() == PocketDimension.LEVEL_KEY)
+			if (entity instanceof Cat cat && CabinArboretum.isArboretum(level)) get(level.getServer()).grove.unloaded(cat);
+			if (entity instanceof Cat cat && level.dimension() == PocketDimension.LEVEL_KEY) {
+				var visits = CatVisits.get(level.getServer());
+				if (visits.pending(cat.getUUID())) visits.track(cat);
 				get(level.getServer()).active.remove(cat.getUUID());
+			}
 		});
 		UseEntityCallback.EVENT.register((player,world,hand,entity,hit) -> {
 			if (!(player instanceof ServerPlayer p) || !protectedCat(entity)) return InteractionResult.PASS;
@@ -186,7 +204,16 @@ public final class HouseCats extends SavedData {
 			data.save(new Home(h.cabin,h.cat,h.bed,visits,h.favourite,h.lastSeen));
 			return result(p,visits ? "Visits enabled with consenting lounge neighbours." : "Visits disabled.",true);
 		}
+		if (data.grove.visiting(h.cat)) {
+			if (action.equals("recall") && (p.level() == level && inside(c,p.blockPosition()) || CabinArboretum.inGrove(p,c)))
+				return data.grove.recall(s,h,c) ? result(p,"Your cat is home.",true)
+					: result(p,"Clear a safe landing at home. Your cat will retry.",false);
+			return result(p,"Your cat is in the arboretum. Use /cabin cat recall to bring it home.",action.equals("status"));
+		}
 		var goal = data.active.get(h.cat);
+		if (goal == null && action.equals("recall") && p.level() == level && inside(c,p.blockPosition())
+			&& CatVisits.get(s).lookup(level,h.cat,true))
+			return result(p,"Looking for your visiting cat. Keep a landing clear at home.",true);
 		if (goal == null) return result(p,"Your cat is not loaded. Try again after entering the cabin.",false);
 		if (action.equals("status")) return result(p,goal.description() + (h.visits ? " • Visits on" : " • Private"),true);
 		if (p.level() != level || !inside(c,p.blockPosition())) return result(p,"Enter your cabin first.",false);
@@ -232,7 +259,9 @@ public final class HouseCats extends SavedData {
 			|| outside.dimension() == PocketDimension.LEVEL_KEY || !safe(outside,cat,pos)) return false;
 		var moved = (Cat)Livestock.move(cat,outside,pos);
 		if (moved == null) return false;
+		CatVisits.get(outside.getServer()).clear(h.cat);
 		moved.removeTag(MARK);
+		CatSignal.clear(moved);
 		moved.setLying(false);
 		moved.setInSittingPose(true);
 		moved.setOrderedToSit(true);

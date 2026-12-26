@@ -21,6 +21,7 @@ abstract class CatGroomingModelMixin extends AbstractFelineModel<FelineRenderSta
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/FelineRenderState;)V", at = @At("TAIL"))
 	private void ppc$groom(FelineRenderState state, CallbackInfo ci) {
 		if (!(state instanceof CatRenderState) || !state.isSitting) return;
+		if (dev.portablepocketcabin.CatMotion.busy((CatRenderState)state)) return;
 		Float time = state.getData(CatGrooming.TIME);
 		if (time == null) return;
 

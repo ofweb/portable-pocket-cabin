@@ -43,7 +43,7 @@ final class CabinLoungeStartupCheck {
 		if (!value) throw new IllegalStateException(message);
 	}
 
-	private static CabinRecord install(MinecraftServer server, UUID owner, int x) {
+	static CabinRecord install(MinecraftServer server, UUID owner, int x) {
 		var registry = CabinRegistry.get(server);
 		var cabin = registry.create(owner);
 		var pocket = server.getLevel(PocketDimension.LEVEL_KEY);

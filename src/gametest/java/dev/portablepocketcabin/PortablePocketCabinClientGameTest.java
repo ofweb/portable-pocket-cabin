@@ -57,6 +57,13 @@ public final class PortablePocketCabinClientGameTest
             }
             return;
         }
+        if ("1".equals(System.getenv("PPC_TEST_CAT_MOTION"))) {
+            try (var world = context.worldBuilder().create()) {
+                createCabin(world, false);
+                CatMotionTest.run(context, world);
+            }
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_CAT_BLINK"))) {
             try (var world = context.worldBuilder().create()) {
                 createCabin(world, false);
@@ -216,7 +223,7 @@ public final class PortablePocketCabinClientGameTest
             captureWoodland(context);
             return;
         }
-        if ("1".equals(System.getenv("PPC_TEST_ARBORETUM"))) {
+        if ("1".equals(System.getenv("PPC_TEST_ARBORETUM")) || "1".equals(System.getenv("PPC_TEST_CAT_GROVE"))) {
             captureArboretum(context);
             return;
         }
@@ -608,6 +615,10 @@ public final class PortablePocketCabinClientGameTest
             world.getConnection().waitForClientboundPackets();
             world.getConnection().waitForChunksRender();
             context.waitTicks(10);
+            if ("1".equals(System.getenv("PPC_TEST_CAT_GROVE"))) {
+                CatGroveClientTest.run(context, world, cabinId);
+                return;
+            }
             capture(context, "arboretum-door");
             world.getServer().runOnServer(server -> {
                 var player = world.getConnection().getServerPlayer();
@@ -3717,6 +3728,12 @@ public final class PortablePocketCabinClientGameTest
                 palette,
                 cabin.progression().generalSize()
             );
+            // Cat tests reload the Overworld chunk when transferring the physical animal.
+            // Reconciliation must find the real exterior after that chunk reloads.
+            if ("1".equals(System.getenv("PPC_TEST_HOUSE_CAT")) || "1".equals(System.getenv("PPC_TEST_CAT_GROVE"))) {
+                var exterior = registry.find(cabin.uuid()).orElseThrow().exterior().orElseThrow();
+                ExteriorCabin.place(server.overworld(), exterior, palette);
+            }
             registry.markInteriorGenerated(cabin.uuid());
             registry.finishDeployment(cabin.uuid());
             BlockPos entrance = PocketDimension.interiorEntrance(
