@@ -20,6 +20,8 @@ Datapack progression ingredients use `"palette_slot": "planks"` for this split. 
 
 The Cabin category provides two independent windows for each side and rear wall. Windows grow through `1×2`, `2×2`, `3×3`, `5×4`, `7×6`, and `9×8` tiers, refuse obstructed footprints, and move with the walls after expansion. Each window stays on its own side of the reserved wall center for future room passages. Base windows first fit at 5×5. A wall's second window becomes available after its first is installed and both footprints fit.
 
+Installed main-room windows show the nearby exterior automatically. Walk sideways or crouch to change the view. Water, lava, rain, snow and nearby creatures appear through the glass. Players stay out of the view. **Sneak and use the glass with an empty main hand** to open or close that window's curtain for yourself. Curtains reset when you leave the main room. Windows remain sealed. The original coloured panes show exterior conditions while a view loads or is unavailable. Use the client JVM option `-Dppc.liveWindow=false` to keep those panes all the time. See [live window behaviour and limits](docs/live-window-prototype.md) for what the view can display.
+
 Only the owner can downgrade or remove a window, with two-click confirmation. The change returns exact paid materials beside the interior controller and restores the wall. Grandfathered tier-one windows return no materials. Any newly invalid fund is named during confirmation and returned separately. Dropped items then follow ordinary Minecraft behavior.
 
 ### Finding cabin books in Survival
@@ -439,6 +441,9 @@ PPC_TEST_HERD=1 ./gradlew runClientGameTest
 PPC_TEST_ALCHEMY=1 ./gradlew runClientGameTest
 # Potion room, stand and brewing controls
 PPC_TEST_BREW=1 ./gradlew runClientGameTest
+# Live windows with an integrated server, then a dedicated server
+PPC_TEST_WINDOW=1 ./gradlew runClientGameTest
+PPC_TEST_WINDOW=1 PPC_WINDOW_DEDICATED=1 ./gradlew runClientGameTest
 ./gradlew runBrewingReloadTest
 # Mail delivery, storage access, and owner collection only:
 PPC_TEST_MAILBOX=1 ./gradlew runClientGameTest

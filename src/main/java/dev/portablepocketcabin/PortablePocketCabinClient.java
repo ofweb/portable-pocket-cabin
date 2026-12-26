@@ -9,6 +9,7 @@ public final class PortablePocketCabinClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		CabinStationClient.register();
+		LiveCabinWindow.register();
 		MenuScreens.register(CabinUpgradeMenu.TYPE, CabinUpgradeScreen::new);
 		MenuScreens.register(CabinEnchantingMenu.TYPE, CabinEnchantingScreen::new);
 		MenuScreens.register(CabinArboretumMenu.TYPE, CabinArboretumScreen::new);
