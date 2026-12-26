@@ -23,6 +23,8 @@ public final class PortablePocketCabin implements ModInitializer {
 		Butchery.register();
 		CookingStation.register();
 		CookingBlocks.register();
+		FireplaceBlock.register();
+		CabinFurniture.register();
 		CookingWorld.register();
 		PlantNeeds.register();
 		CookingPlants.register();
@@ -55,6 +57,7 @@ public final class PortablePocketCabin implements ModInitializer {
 		WindowNetwork.register();
 		CommandRegistrationCallback.EVENT.register(CabinCommands::register);
 		CabinMailbox.register();
+		HouseCats.register();
 		Livestock.register();
 		CabinAutomation.register();
 		CabinEvents.register();

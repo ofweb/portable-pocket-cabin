@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:leather",
+    "T": "minecraft:string",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "T T",
+    "WCW"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:window_hammock"
+  }
+}

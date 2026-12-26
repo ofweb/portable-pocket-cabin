@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/stone_bricks",
+    "stone": "minecraft:block/stone_bricks",
+    "rim": "minecraft:block/polished_andesite",
+    "beam": "minecraft:block/stripped_spruce_log",
+    "plaque": "minecraft:block/chiseled_stone_bricks"
+  },
+  "elements": [
+    {"from": [0, 0, 1], "to": [16, 11, 16], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [0, 10, 0.5], "to": [16, 12, 16], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [0, 12, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#beam", "rotation": 90}, "east": {"texture": "#beam"}, "south": {"texture": "#beam", "rotation": 90}, "west": {"texture": "#beam"}, "up": {"texture": "#beam"}, "down": {"texture": "#beam"}}},
+    {"from": [4, 1, 0.75], "to": [12, 9, 1], "faces": {"north": {"texture": "#plaque", "uv": [0, 0, 16, 16]}, "east": {"texture": "#plaque"}, "south": {"texture": "#plaque"}, "west": {"texture": "#plaque"}, "up": {"texture": "#plaque"}, "down": {"texture": "#plaque"}}},
+    {"from": [1, 0.5, 0.5], "to": [3, 9.5, 1], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [13, 0.5, 0.5], "to": [15, 9.5, 1], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}}
+  ]
+}

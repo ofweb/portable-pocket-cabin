@@ -10,6 +10,8 @@ public final class PortablePocketCabinClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		CabinStationClient.register();
 		LiveCabinWindow.register();
+		CatBlinkLayer.register();
+		net.minecraft.client.renderer.entity.EntityRenderers.register(CabinFurniture.SEAT, net.minecraft.client.renderer.entity.NoopRenderer::new);
 		MenuScreens.register(CabinUpgradeMenu.TYPE, CabinUpgradeScreen::new);
 		MenuScreens.register(CabinEnchantingMenu.TYPE, CabinEnchantingScreen::new);
 		MenuScreens.register(CabinArboretumMenu.TYPE, CabinArboretumScreen::new);

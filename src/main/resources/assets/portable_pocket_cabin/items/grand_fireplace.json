@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "portable_pocket_cabin:block/grand_fireplace_hearth"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "portable_pocket_cabin:block/grand_fireplace_roaring"
+      }
+    ]
+  }
+}

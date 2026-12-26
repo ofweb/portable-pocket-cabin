@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/stone_bricks",
+    "cap": "minecraft:block/spruce_log_top",
+    "beam": "minecraft:block/stripped_spruce_log"
+  },
+  "elements": [
+    {"from": [3.5, 2, 3], "to": [8.0, 6.5, 12], "faces": {"north": {"texture": "#beam", "rotation": 90}, "east": {"texture": "#beam"}, "south": {"texture": "#beam", "rotation": 90}, "west": {"texture": "#beam"}, "up": {"texture": "#beam"}, "down": {"texture": "#beam"}}},
+    {"from": [3.5, 2, 2.5], "to": [8.0, 6.5, 3], "faces": {"north": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "east": {"texture": "#cap"}, "south": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "west": {"texture": "#cap"}, "up": {"texture": "#cap"}, "down": {"texture": "#cap"}}},
+    {"from": [8.5, 2, 3], "to": [13.0, 6.5, 12], "faces": {"north": {"texture": "#beam", "rotation": 90}, "east": {"texture": "#beam"}, "south": {"texture": "#beam", "rotation": 90}, "west": {"texture": "#beam"}, "up": {"texture": "#beam"}, "down": {"texture": "#beam"}}},
+    {"from": [8.5, 2, 2.5], "to": [13.0, 6.5, 3], "faces": {"north": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "east": {"texture": "#cap"}, "south": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "west": {"texture": "#cap"}, "up": {"texture": "#cap"}, "down": {"texture": "#cap"}}},
+    {"from": [6, 6.5, 3], "to": [10.5, 11.0, 12], "faces": {"north": {"texture": "#beam", "rotation": 90}, "east": {"texture": "#beam"}, "south": {"texture": "#beam", "rotation": 90}, "west": {"texture": "#beam"}, "up": {"texture": "#beam"}, "down": {"texture": "#beam"}}},
+    {"from": [6, 6.5, 2.5], "to": [10.5, 11.0, 3], "faces": {"north": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "east": {"texture": "#cap"}, "south": {"texture": "#cap", "uv": [0, 0, 16, 16]}, "west": {"texture": "#cap"}, "up": {"texture": "#cap"}, "down": {"texture": "#cap"}}}
+  ]
+}

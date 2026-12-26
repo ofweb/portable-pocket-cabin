@@ -3,6 +3,7 @@
   "package": "dev.portablepocketcabin.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "HouseCatSafetyMixin",
     "BookVillageMixin",
     "BookVendorMixin",
     "CorridorBlockEntityMixin",
@@ -33,6 +34,17 @@
     "defaultRequire": 1
   },
   "client": [
+    "CatBlinkClockMixin",
+    "CatBlinkRendererMixin",
+    "CatGroomingMixin",
+    "CatGroomingRendererMixin",
+    "CatGroomingModelMixin",
+    "CatRestMixin",
+    "CatRendererMixin",
+    "CatStretchModelMixin",
+    "CatKneadingMixin",
+    "CatKneadingRendererMixin",
+    "CatKneadingModelMixin",
     "CabinStationScreenMixin",
     "CabinStationBackgroundMixin",
     "CabinSmeltingScreenMixin"

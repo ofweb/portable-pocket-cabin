@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "#minecraft:logs_that_burn",
+    "S": "minecraft:stone_bricks",
+    "F": "portable_pocket_cabin:fireplace",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": ["LSL", "SCS", "LFL"],
+  "result": { "id": "portable_pocket_cabin:grand_fireplace" }
+}

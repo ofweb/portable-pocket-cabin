@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "RWR",
+    "WCW",
+    "RWR"
+  ],
+  "key": {
+    "C": "minecraft:cyan_wool",
+    "R": "minecraft:red_wool",
+    "W": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:woven_rug",
+    "count": 6
+  }
+}

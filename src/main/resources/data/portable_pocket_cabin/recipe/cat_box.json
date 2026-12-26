@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:paper"
+  },
+  "pattern": [
+    "A A",
+    "AAA"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:cat_box"
+  }
+}

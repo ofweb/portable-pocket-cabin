@@ -1,0 +1,17 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:cooked_salmon"
+    },
+    {
+      "item": "portable_pocket_cabin:catnip"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:cat_treat",
+    "count": 4
+  }
+}

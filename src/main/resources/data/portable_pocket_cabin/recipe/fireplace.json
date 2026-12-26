@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stone_bricks",
+    "C": "minecraft:campfire",
+    "I": "minecraft:iron_bars"
+  },
+  "pattern": ["PPP", "SCS", "SIS"],
+  "result": { "id": "portable_pocket_cabin:fireplace" }
+}

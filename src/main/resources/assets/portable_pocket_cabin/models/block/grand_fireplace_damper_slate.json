@@ -1,0 +1,8 @@
+{
+  "parent": "portable_pocket_cabin:block/grand_fireplace_damper",
+  "textures": {
+    "stone": "minecraft:block/deepslate_bricks",
+    "rim": "minecraft:block/polished_deepslate",
+    "beam": "minecraft:block/stripped_oak_log"
+  }
+}

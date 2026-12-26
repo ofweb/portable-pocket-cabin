@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P  ",
+    "PHP",
+    "S S"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "H": "minecraft:leather",
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:rocking_chair",
+    "count": 1
+  }
+}

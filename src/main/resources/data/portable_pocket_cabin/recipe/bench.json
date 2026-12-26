@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "PTP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:stick",
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:bench",
+    "count": 1
+  }
+}

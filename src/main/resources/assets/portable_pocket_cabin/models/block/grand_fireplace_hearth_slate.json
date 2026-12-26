@@ -1,0 +1,6 @@
+{
+  "parent": "portable_pocket_cabin:block/grand_fireplace_hearth",
+  "textures": {
+    "rim": "minecraft:block/polished_deepslate"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "PGP",
+    "PGP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "G": "minecraft:gold_nugget",
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:bedside_table",
+    "count": 1
+  }
+}

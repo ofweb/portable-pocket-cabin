@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/stone_bricks",
+    "stone": "minecraft:block/stone_bricks",
+    "rim": "minecraft:block/polished_andesite",
+    "iron": "minecraft:block/polished_blackstone",
+    "wood": "minecraft:block/spruce_planks",
+    "brick": "minecraft:block/bricks",
+    "coal": "minecraft:block/coal_block",
+    "log": "minecraft:block/campfire_log"
+  },
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [0.5, 2, 11], "to": [15.5, 13, 16], "faces": {"north": {"texture": "#brick"}, "east": {"texture": "#brick"}, "south": {"texture": "#brick"}, "west": {"texture": "#brick"}, "up": {"texture": "#brick"}, "down": {"texture": "#brick"}}},
+    {"from": [0.5, 2, 1], "to": [3.5, 12, 11], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [0.0, 2, 0.5], "to": [4.0, 3.5, 11], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [0.0, 10.5, 0.5], "to": [4.0, 12, 11], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [12.5, 2, 1], "to": [15.5, 12, 11], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [12.0, 2, 0.5], "to": [16.0, 3.5, 11], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [12.0, 10.5, 0.5], "to": [16.0, 12, 11], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [0.5, 12, 1], "to": [15.5, 14, 16], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [0, 14, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#wood"}, "east": {"texture": "#wood"}, "south": {"texture": "#wood"}, "west": {"texture": "#wood"}, "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}},
+    {"from": [3.5, 2, 2], "to": [12.5, 3, 11], "faces": {"north": {"texture": "#coal"}, "east": {"texture": "#coal"}, "south": {"texture": "#coal"}, "west": {"texture": "#coal"}, "up": {"texture": "#coal"}, "down": {"texture": "#coal"}}},
+    {"from": [4.25, 2, 1.5], "to": [5.0, 5, 2.25], "faces": {"north": {"texture": "#iron"}, "east": {"texture": "#iron"}, "south": {"texture": "#iron"}, "west": {"texture": "#iron"}, "up": {"texture": "#iron"}, "down": {"texture": "#iron"}}},
+    {"from": [6.5, 2, 1.5], "to": [7.25, 5, 2.25], "faces": {"north": {"texture": "#iron"}, "east": {"texture": "#iron"}, "south": {"texture": "#iron"}, "west": {"texture": "#iron"}, "up": {"texture": "#iron"}, "down": {"texture": "#iron"}}},
+    {"from": [8.75, 2, 1.5], "to": [9.5, 5, 2.25], "faces": {"north": {"texture": "#iron"}, "east": {"texture": "#iron"}, "south": {"texture": "#iron"}, "west": {"texture": "#iron"}, "up": {"texture": "#iron"}, "down": {"texture": "#iron"}}},
+    {"from": [11, 2, 1.5], "to": [11.75, 5, 2.25], "faces": {"north": {"texture": "#iron"}, "east": {"texture": "#iron"}, "south": {"texture": "#iron"}, "west": {"texture": "#iron"}, "up": {"texture": "#iron"}, "down": {"texture": "#iron"}}},
+    {"from": [3.5, 4, 1.25], "to": [12.5, 4.75, 2.5], "faces": {"north": {"texture": "#iron"}, "east": {"texture": "#iron"}, "south": {"texture": "#iron"}, "west": {"texture": "#iron"}, "up": {"texture": "#iron"}, "down": {"texture": "#iron"}}},
+    {"from": [4, 3, 3], "to": [12, 5, 5], "faces": {"north": {"texture": "#log"}, "east": {"texture": "#log"}, "south": {"texture": "#log"}, "west": {"texture": "#log"}, "up": {"texture": "#log"}, "down": {"texture": "#log"}}},
+    {"from": [4, 3, 7], "to": [12, 5, 9], "faces": {"north": {"texture": "#log"}, "east": {"texture": "#log"}, "south": {"texture": "#log"}, "west": {"texture": "#log"}, "up": {"texture": "#log"}, "down": {"texture": "#log"}}}
+  ]
+}

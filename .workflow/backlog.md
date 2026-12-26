@@ -14,7 +14,8 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0006: House cat
 
 - Status: Ready for Shape
-- Value: Let a tamed cat live safely in the general cabin interior as its home.
+- Playable scope: [Adoption, care, room exploration, visits and treats](../README.md#house-cats).
+- Value: Extend room access to the arboretum and verify longer-term social behaviour and recovery.
 - Direction: [Direction](direction.md).
 - Feature Brief: [House cat brief](features/B-0006/brief.md).
 - Relationships: Uses household roles in B-0002.

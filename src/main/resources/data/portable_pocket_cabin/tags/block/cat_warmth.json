@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:campfire",
+    "minecraft:smoker",
+    "minecraft:furnace",
+    "minecraft:blast_furnace",
+    {"id": "portable_pocket_cabin:grand_fireplace", "required": false},
+    {"id": "portable_pocket_cabin:fireplace", "required": false}
+  ]
+}
