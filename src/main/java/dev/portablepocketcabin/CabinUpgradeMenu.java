@@ -38,7 +38,7 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 	static final int BUTTON_GROUP_BASE = 100;
 	static final int MAX_REQUIREMENTS = 16;
 	static final int REQUIREMENTS_PER_ROW = CabinUpgradeLayout.REQUIREMENT_COLUMNS;
-	static final int MAX_GROUPS = 9; // Cabin, seven installed books and the owner’s Books tab.
+	static final int MAX_GROUPS = 10; // Cabin, eight installed books and the owner’s Books tab.
 	static final int FIRST_REQUIREMENT_SLOT = 0;
 	static final int ATTUNED_SLOT = MAX_REQUIREMENTS;
 	static final int STATUS_SLOT = ATTUNED_SLOT + 1;
@@ -539,7 +539,7 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 			bookStack().shrink(1);
 			registry.updateUpgradeState(cabinId, book.reveal(registry.find(cabinId).orElseThrow().upgrades()));
 			checkpointBookInput();
-			setActionMessage(book == CabinItems.LOADOUT_BOOK ? "Installed. Use Loadout in storage." : "Installed. Purchase upgrades separately.");
+			setActionMessage(book == CabinItems.LIQUID_STORAGE_BOOK ? "Installed. Use Liquids in storage." : book == CabinItems.LOADOUT_BOOK ? "Installed. Use Loadout in storage." : "Installed. Purchase upgrades separately.");
 			broadcastChanges();
 			return true;
 		}

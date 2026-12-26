@@ -198,6 +198,16 @@ final class CabinUpgradeCatalog {
 					current == 4 ? List.of() : greenhouseRequirements(next), current == 4,
 					current == 0 && cabin.progression().generalSize() < 5 ? "Expand the main room to 5x5 first" : ""))));
 		}
+		if (cabin.upgrades().brewing().revealed()) {
+			int current = cabin.upgrades().brewing().level();
+			int next = Math.min(5, current + 1);
+			Identifier icon = Identifier.withDefaultNamespace("brewing_stand");
+			groups.add(new Group(CabinBrewing.TYPE, "Potions", icon, List.of(new Offer(
+				CabinUpgradeState.Target.brewing(next), "Potion room " + next, current == 5 ? "Fully upgraded" :
+					current == 0 ? "Install a 5x5 room, basin and brewing stand" : "Expand to " + CabinBrewing.count(next) + " brewing stands",
+				icon, current, next, current == 5 ? List.of() : brewingRequirements(cabin, next), current == 5,
+				current == 0 && cabin.progression().generalSize() < 5 ? "Expand the main room to 5x5 first" : ""))));
+		}
 		if (cabin.upgrades().smelting().revealed()) {
 			int current = cabin.upgrades().smelting().level();
 			int next = Math.min(3, current + 1);
@@ -223,6 +233,17 @@ final class CabinUpgradeCatalog {
 					: current == 0 && !CabinArboretum.hasRegion(cabin) ? "This world has no arboretum space left" : ""))));
 		}
 		return List.copyOf(groups);
+	}
+
+	static List<CabinUpgradeState.Requirement> brewingRequirements(CabinRecord cabin, int level) {
+		var costs = new ArrayList<CabinUpgradeState.Requirement>();
+		if (level == 1) {
+			costs.add(new CabinUpgradeState.Requirement(BuiltInRegistries.ITEM.getKey(cabin.palette().walls().structuralWoodBlock().asItem()), 16));
+			costs.add(new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("cauldron"), 1));
+		}
+		costs.add(new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("brewing_stand"), level == 5 ? 2 : 1));
+		costs.add(new CabinUpgradeState.Requirement(Identifier.withDefaultNamespace("amethyst_block"), 4 * level));
+		return List.copyOf(costs);
 	}
 
 	/** The smelting room's three levels (B-0040). */

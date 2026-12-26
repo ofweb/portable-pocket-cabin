@@ -8,8 +8,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.*;
 
 /** Settings belong to a cabin. Keep them even when the last stored stack is withdrawn. */
-record ProductionPolicy(Map<Identifier,Rule> recipes, Map<Identifier,Integer> locks, boolean unpack, long checked, GearPlans gear, KitchenPlans kitchen) {
-	static final ProductionPolicy EMPTY = new ProductionPolicy(Map.of(),Map.of(),true,-1,GearPlans.EMPTY,KitchenPlans.EMPTY);
+record ProductionPolicy(Map<Identifier,Rule> recipes, Map<Identifier,Integer> locks, boolean unpack, long checked, GearPlans gear, KitchenPlans kitchen, BrewingPlans brewing) {
+	static final ProductionPolicy EMPTY = new ProductionPolicy(Map.of(),Map.of(),true,-1,GearPlans.EMPTY,KitchenPlans.EMPTY,BrewingPlans.EMPTY);
 	static final int OFF = 0, DEMAND = 1, STOCK = 2;
 	static final int PROTECTED = 1, LOADOUT = 2;
 	static final int PREFER = 1, ONLY = 2;
@@ -19,7 +19,8 @@ record ProductionPolicy(Map<Identifier,Rule> recipes, Map<Identifier,Integer> lo
 		Codec.BOOL.fieldOf("unpack").forGetter(ProductionPolicy::unpack),
 		Codec.LONG.fieldOf("checked").forGetter(ProductionPolicy::checked),
 		GearPlans.CODEC.optionalFieldOf("gear", GearPlans.EMPTY).forGetter(ProductionPolicy::gear),
-		KitchenPlans.CODEC.optionalFieldOf("kitchen",KitchenPlans.EMPTY).forGetter(ProductionPolicy::kitchen)
+		KitchenPlans.CODEC.optionalFieldOf("kitchen",KitchenPlans.EMPTY).forGetter(ProductionPolicy::kitchen),
+		BrewingPlans.CODEC.optionalFieldOf("brewing",BrewingPlans.EMPTY).forGetter(ProductionPolicy::brewing)
 	).apply(i,ProductionPolicy::new));
 
 	record Rule(Identifier product, int mode, int min, int max, int preference, List<Identifier> ingredients) {
@@ -55,17 +56,18 @@ record ProductionPolicy(Map<Identifier,Rule> recipes, Map<Identifier,Integer> lo
 			other.mode()==STOCK && other.product().equals(value.product())
 				? other.targets(DEMAND,other.min(),other.max()) : other);
 		next.put(id,value);
-		return new ProductionPolicy(next,locks,unpack,checked,gear,kitchen);
+		return new ProductionPolicy(next,locks,unpack,checked,gear,kitchen,brewing);
 	}
 	ProductionPolicy lock(Identifier id,int mode) {
 		var next = new HashMap<>(locks);
 		if (mode == 0) next.remove(id); else next.put(id,mode);
-		return new ProductionPolicy(recipes,next,unpack,checked,gear,kitchen);
+		return new ProductionPolicy(recipes,next,unpack,checked,gear,kitchen,brewing);
 	}
-	ProductionPolicy toggleUnpacking() { return new ProductionPolicy(recipes,locks,!unpack,checked,gear,kitchen); }
-	ProductionPolicy checked(long time) { return new ProductionPolicy(recipes,locks,unpack,time,gear,kitchen); }
-	ProductionPolicy gear(GearPlans value) { return new ProductionPolicy(recipes,locks,unpack,checked,value,kitchen); }
-	ProductionPolicy kitchen(KitchenPlans value) { return new ProductionPolicy(recipes,locks,unpack,checked,gear,value); }
+	ProductionPolicy toggleUnpacking() { return new ProductionPolicy(recipes,locks,!unpack,checked,gear,kitchen,brewing); }
+	ProductionPolicy checked(long time) { return new ProductionPolicy(recipes,locks,unpack,time,gear,kitchen,brewing); }
+	ProductionPolicy gear(GearPlans value) { return new ProductionPolicy(recipes,locks,unpack,checked,value,kitchen,brewing); }
+	ProductionPolicy kitchen(KitchenPlans value) { return new ProductionPolicy(recipes,locks,unpack,checked,gear,value,brewing); }
+	ProductionPolicy brewing(BrewingPlans value) { return new ProductionPolicy(recipes,locks,unpack,checked,gear,kitchen,value); }
 	static Identifier id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()); }
 	static boolean special(ItemStack stack) {
 		return !CabinStation.ordinary(stack) || stack.getItem() instanceof CabinBookItem

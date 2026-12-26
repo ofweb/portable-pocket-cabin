@@ -17,6 +17,9 @@ final class ArboretumBlocks {
 	static final Block RETURN_DOOR = register("return_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.HOME, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block PLANTING_BOARD = register("planting_board", PlantingBoardBlock::new, fixed().sound(SoundType.WOOD).noOcclusion());
 
+	static final Block PEDESTAL = register("culture_pedestal", CultureBlock::new,
+		fixed().sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(CultureBlock.STAGE)==0 ? 2 : 5+3*((s.getValue(CultureBlock.STAGE)-1)%4)));
+
 	private ArboretumBlocks() { }
 
 	private static BlockBehaviour.Properties fixed() {

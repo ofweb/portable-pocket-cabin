@@ -1,0 +1,137 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_frame"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_luminous_0"
+      },
+      "when": {
+        "stage": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_luminous_1"
+      },
+      "when": {
+        "stage": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_luminous_2"
+      },
+      "when": {
+        "stage": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_luminous_3"
+      },
+      "when": {
+        "stage": "4"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_blaze_0"
+      },
+      "when": {
+        "stage": "5"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_blaze_1"
+      },
+      "when": {
+        "stage": "6"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_blaze_2"
+      },
+      "when": {
+        "stage": "7"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_blaze_3"
+      },
+      "when": {
+        "stage": "8"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_magma_0"
+      },
+      "when": {
+        "stage": "9"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_magma_1"
+      },
+      "when": {
+        "stage": "10"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_magma_2"
+      },
+      "when": {
+        "stage": "11"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_magma_3"
+      },
+      "when": {
+        "stage": "12"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_quartz_0"
+      },
+      "when": {
+        "stage": "13"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_quartz_1"
+      },
+      "when": {
+        "stage": "14"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_quartz_2"
+      },
+      "when": {
+        "stage": "15"
+      }
+    },
+    {
+      "apply": {
+        "model": "portable_pocket_cabin:block/culture_quartz_3"
+      },
+      "when": {
+        "stage": "16"
+      }
+    }
+  ]
+}

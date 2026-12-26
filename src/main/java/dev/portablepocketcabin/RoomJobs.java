@@ -135,6 +135,11 @@ final class RoomJobs {
 	}
 
 	static Inputs allocate(CabinStorageState storage,List<CookingRecipe.Counted> demands,List<ItemStack> pool) {
+		return allocate(storage, demands, pool, java.util.Set.of());
+	}
+
+	static Inputs allocate(CabinStorageState storage, List<CookingRecipe.Counted> demands, List<ItemStack> pool,
+			java.util.Set<ItemStack> liquids) {
 		var amounts = CookingAllocation.allocate(demands,pool).orElse(null);
 		if (amounts == null) return null;
 		var choices = new ArrayList<ItemStack>();
@@ -144,6 +149,15 @@ final class RoomJobs {
 				var sample = pool.get(i);
 				for (int left=row[i];left>0;) {
 					int n=Math.min(left,sample.getMaxStackSize());
+					if (liquids.contains(sample)) {
+						for (int k=0; k<n; k++) {
+							storage = LiquidStorage.supply(storage, sample);
+							if (storage == null) return null;
+						}
+						choices.add(sample.copyWithCount(n));
+						left -= n;
+						continue;
+					}
 					var transfer=storage.withdraw(sample,n);
 					if (transfer.moved().getCount()!=n) return null;
 					storage=transfer.state();

@@ -154,6 +154,11 @@ public final class CabinKitchenGameTest {
 		var cider = CookingFill.plan(crock, CookingStation.CROCK, recipe(helper, "cooking/crock/cider"), inventory, storage, null, -1).orElseThrow();
 		helper.assertTrue(cider.station().get(0).is(CookingItems.APPLE_JUICE) && cider.station().get(0).getCount() == 4,
 			"The crock fills with apple juice from storage");
+		var liquids = new CabinStorageState(true,1,List.of()).withAutomation(CabinAutomationState.EMPTY.install(LiquidStorage.BOOK))
+			.receive(new ItemStack(CookingItems.APPLE_JUICE, 8),8,new java.util.ArrayList<>()).state();
+		var drawn = CookingFill.plan(crock, CookingStation.CROCK, recipe(helper, "cooking/crock/cider"), inventory, liquids, null, -1).orElseThrow();
+		helper.assertTrue(drawn.storage().orElseThrow().liquids().used()==4 && drawn.storage().orElseThrow().count(new ItemStack(Items.GLASS_BOTTLE))==4
+			&& count(drawn.withdrawn(),CookingItems.APPLE_JUICE)==4, "Reserve real bottles for the crock and receipt");
 		var butter = CookingFill.plan(bowl, CookingStation.MIXING_BOWL, recipe(helper, "cooking/mixing_bowl/salted_butter"), inventory, storage, null, -1)
 			.orElseThrow();
 		helper.assertTrue(count(butter.withdrawn(), CookingItems.RAW_BUTTER) == 1 && count(butter.withdrawn(), CookingItems.SALT) == 1,

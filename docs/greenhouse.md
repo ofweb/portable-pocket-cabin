@@ -74,3 +74,9 @@ across a server restart. Run those checks with `./gradlew runGreenhouseReloadTes
 purchases through the real menu. It captures the book preview, missing materials,
 initial and final purchase readiness, completed state, and garden under
 `build/run/clientGameTest/screenshots/greenhouse-*.png`.
+
+## Alchemical garden checks
+
+The [garden guide](../README.md#alchemical-garden) lists setup and feed costs. Only the greenhouse record owns paid yields and completion times. Wall blocks display the stage and contain no inventory. The structural block list permits moving pedestals with the greenhouse when the main room expands.
+
+Run `./gradlew runGameTest runGreenhouseReloadTest` to check payments, timed harvests, blocked storage, shared targets and recovery after an interrupted expansion. Set `PPC_TEST_ALCHEMY=1` for `./gradlew runClientGameTest` to exercise the Farm panel and capture the controls and mature models. Regenerate the block models with `python3 scripts/build-alchemy-models.py`.

@@ -99,13 +99,29 @@ final class KitchenStation {
 		if (water) {
 			if (oil>0) return ctx.waitFor(job,"Empty oil from pot");
 			var bucket=new ItemStack(Items.WATER_BUCKET);
-			if (CabinAutomation.available(paid,bucket)==0) return ctx.waitFor(job,"Needs water bucket");
-			paid=RoomJobs.put(paid.withdraw(bucket,1).state(),new ItemStack(Items.BUCKET));
-			if (paid==null) return ctx.waitFor(job,"No room for bucket");
+			var drawn = LiquidStorage.change(paid, LiquidStorage.find(bucket), -1, true);
+			if (drawn != null) paid = drawn;
+			else {
+				if (CabinAutomation.available(paid,bucket)==0) return ctx.waitFor(job,"Needs water bucket");
+				paid=RoomJobs.put(paid.withdraw(bucket,1).state(),new ItemStack(Items.BUCKET));
+				if (paid==null) return ctx.waitFor(job,"No room for bucket");
+			}
 		}
 		if (recipe.oil()>0 && pot!=null && pot.water()>0) return ctx.waitFor(job,"Empty water from pot");
 		for (int i=oil;i<recipe.oil();i++) {
 			var bottle=new ItemStack(CookingItems.SUNFLOWER_OIL);
+			CabinStorageState drawn = null;
+			if (paid.hasLiquids()) for (var vessel : LiquidStorage.vessels()) {
+				if (paid.liquids().get(vessel).available() == 0) continue;
+				var oilSample = vessel.filled();
+				if (!oilSample.is(CookingItems.COOKING_OILS) && !oilSample.is(CookingItems.PUMPKIN_SEED_OIL)) continue;
+				drawn = LiquidStorage.change(paid, vessel, -1, true);
+				if (drawn != null) break;
+			}
+			if (drawn != null) {
+				paid = drawn;
+				continue;
+			}
 			if (CabinAutomation.available(paid,bottle)==0) bottle=new ItemStack(CookingItems.PUMPKIN_SEED_OIL);
 			if (CabinAutomation.available(paid,bottle)==0) return ctx.waitFor(job,"Needs bottled cooking oil");
 			paid=RoomJobs.put(paid.withdraw(bottle,1).state(),new ItemStack(Items.GLASS_BOTTLE));

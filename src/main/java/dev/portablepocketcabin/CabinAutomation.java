@@ -23,8 +23,21 @@ final class CabinAutomation {
 			var registry = CabinRegistry.get(server);
 			for (var cabin : registry.cabins()) {
 				var storage = cabin.upgrades().storage();
-				if (!ready(server,cabin) || storage.automation().jobs().isEmpty()
-					&& !GearProduction.stock(storage.automation()) && !KitchenProduction.active(storage.automation())
+				if (!ready(server,cabin)) continue;
+				var greenhouse=cabin.upgrades().greenhouse();
+				if (greenhouse.level()>0 && greenhouse.garden().tier()>0) {
+					var pocket=server.getLevel(PocketDimension.LEVEL_KEY);
+					if (pocket==null || CabinGreenhouseGrowth.hasPending(server,cabin.uuid())) continue;
+					long now=server.overworld().getGameTime();
+					var change=greenhouse.garden().advance(storage,now,pocket.getRandom());
+					if (!change.garden().equals(greenhouse.garden()) || change.storage()!=storage) {
+						cabin=registry.updateUpgradeState(cabin.uuid(),change.apply(cabin.upgrades()));
+						storage=change.storage();
+					}
+					AlchemicalGarden.display(pocket,cabin,now);
+				}
+				if (storage.automation().jobs().isEmpty()
+					&& !BrewingProduction.stock(storage.automation()) && !GearProduction.stock(storage.automation()) && !KitchenProduction.active(storage.automation())
 					&& storage.automation().policy().recipes().values().stream().noneMatch(r -> r.mode()==ProductionPolicy.STOCK)) continue;
 				var level = server.getLevel(PocketDimension.LEVEL_KEY);
 				if (level == null) continue;
@@ -104,6 +117,7 @@ final class CabinAutomation {
 					return reply(player,"Install the matching Automation Book in Cabin Upgrades > Books.",0);
 				}
 				case "cancel" -> {
+					if (key.equals(BrewingPlans.ROOM)) return reply(player,"Use the brewing controls.",0);
 					if (key.equals(KitchenPlans.KITCHEN) || key.equals(KitchenPlans.BUTCHERY)) return reply(player,"Use the kitchen controls.",0);
 					if (key.equals(GearPlans.ROOM)) return reply(player,"Cancel individual equipment orders in Automation > Gear.",0);
 					if (state.jobs().stream().noneMatch(j -> j.room().equals(key))) return reply(player,"No matching job.",0);

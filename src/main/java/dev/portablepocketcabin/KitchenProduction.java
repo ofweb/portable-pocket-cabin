@@ -95,6 +95,14 @@ final class KitchenProduction {
 			stack.shrink(state.reserves().getOrDefault(id(stack),0));
 			if (!stack.isEmpty()) pool.add(stack);
 		}
+		// Containers inserted into physical slots must be real and removable. Keep the
+		// source identity through preference sorting so reservations cannot be bypassed.
+		var liquids = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<ItemStack,Boolean>());
+		for (var sample : LiquidStorage.choices(storage)) {
+			if (demands.stream().noneMatch(d -> d.ingredient().test(sample))) continue;
+			liquids.add(sample);
+			pool.add(sample);
+		}
 		pool.sort(Comparator.comparing(rule::preferred).reversed());
 		for (int n=0;n<demands.size();n++) {
 			var need=demands.get(n);
@@ -129,7 +137,7 @@ final class KitchenProduction {
 			}
 			return blocked!=null ? blocked : new Step("Missing or reserved "+name);
 		}
-		var paid=RoomJobs.allocate(storage,demands,pool);
+		var paid=RoomJobs.allocate(storage,demands,pool,liquids);
 		return paid==null ? new Step("Check ingredients") : new Step(key,recipe,paid,null);
 	}
 }

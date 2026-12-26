@@ -37,12 +37,14 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 	@Override protected void init() {
 		super.init();
 		controls.clear();
-		add(CRAFT,9,19,35,TABS[0],"");
-		add(SMELT,46,19,35,TABS[1],"");
-		add(GARDEN,83,19,42,TABS[2],"");
-		add(STORAGE,127,19,46,TABS[3],"");
-		add(KITCHEN,175,19,44,"Kitchen","Kitchen and butchery automation");
-		add(GEAR,221,19,34,"Gear","Equipment templates and anvil repairs");
+		add(CRAFT,9,19,34,TABS[0],"");
+		add(SMELT,44,19,35,TABS[1],"");
+		add(ALCHEMY,9,123,246,"Alchemical garden","Manage greenhouse cultures and harvests");
+		add(GARDEN,80,19,32,"Farm","Garden and grove");
+		add(STORAGE,113,19,37,"Store","Storage and protection");
+		add(KITCHEN,151,19,34,"Cook","Kitchen and butchery automation");
+		add(GEAR,186,19,33,"Gear","Equipment templates and anvil repairs");
+		add(BREW,220,19,35,"Brew","Potions and brewing automation");
 		add(PREV_PAGE,9,41,20,"<<","Back ten");
 		add(BACK,30,41,18,"<","Previous");
 		add(NEXT,216,41,18,">","Next");
@@ -96,6 +98,7 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 		show(order,edit && (!on(Field.JOB) || on(Field.STOCK_JOB)),ORDER);
 		show(on(Field.JOB),edit,CANCEL);
 		show(on(Field.JOB) && !garden,true,JOB);
+		show(garden,true,ALCHEMY);
 		show(storage && on(Field.PRODUCT),edit,LOCK);
 		show(storage,edit,UNPACK);
 		label(LOCK,LOCKS[get(Field.LOCK)]);

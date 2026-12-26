@@ -83,6 +83,26 @@ final class CabinEvents {
 
 			if (serverLevel.dimension().equals(PocketDimension.LEVEL_KEY)) {
 				for (CabinRecord cabin : CabinRegistry.get(serverLevel.getServer()).cabins()) {
+					if (used.is(ArboretumBlocks.PEDESTAL) && cabin.upgrades().greenhouse().level()>0) {
+						for (int i=0;i<cabin.upgrades().greenhouse().garden().plots().size();i++)
+							if (AlchemicalGarden.position(cabin,i).equals(hit.getBlockPos()))
+								return AlchemyMenu.open(serverPlayer,cabin.uuid(),i) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+					}
+					if (CabinBrewing.fixture(cabin,hit.getBlockPos())) {
+						var where = hit.getBlockPos();
+						if (where.equals(CabinBrewing.basin(cabin))) {
+							var held = player.getItemInHand(hand);
+							if (held.is(net.minecraft.world.item.Items.GLASS_BOTTLE))
+								player.setItemInHand(hand,net.minecraft.world.item.ItemUtils.createFilledResult(held,player,BrewingRecipes.water()));
+							else serverPlayer.sendSystemMessage(Component.literal("Fill glass bottles here. Use the lectern for recipes."),true);
+							return InteractionResult.SUCCESS_SERVER;
+						}
+						if (where.equals(CabinBrewing.desk(cabin)) || serverLevel.getBlockEntity(where) instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity) {
+							int stand = CabinBrewing.stands(cabin,cabin.upgrades().brewing().level()).indexOf(where);
+							if (stand>=0 && player.isShiftKeyDown()) return InteractionResult.PASS;
+							return BrewingMenu.open(serverPlayer,cabin.uuid(),Math.max(0,stand),false) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+						}
+					}
 					if (player.isShiftKeyDown() && cabin.upgrades().storage().level()>0) {
 						var pos=hit.getBlockPos();
 						if (pos.equals(PocketDimension.cellCenter(cabin.cellIndex()).offset(CabinKitchen.space(cabin).entrance()).below())

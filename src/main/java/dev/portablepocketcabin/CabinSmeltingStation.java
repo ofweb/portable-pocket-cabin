@@ -156,6 +156,14 @@ public final class CabinSmeltingStation {
 					got += take;
 				}
 				if (got > 0) slots.set(FUEL, fuel.copyWithCount(got));
+			} else if (stored != null) {
+				var lava = new ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET);
+				var paid = fuels.burnDuration(lava) > 0 ? LiquidStorage.supply(stored, lava) : null;
+				if (paid != null) {
+					stored = paid;
+					withdrawn.add(lava);
+					slots.set(FUEL, lava);
+				}
 			}
 		}
 		return Optional.of(new Plan(List.copyOf(slots), List.copyOf(items), stored, List.copyOf(withdrawn), List.copyOf(deposited)));

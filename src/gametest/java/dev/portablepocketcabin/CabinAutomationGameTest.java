@@ -111,13 +111,17 @@ public final class CabinAutomationGameTest {
 	}
 
 	@GameTest
-	public void furnaceQueueSpendsFuelOnceAndSurvivesReload(GameTestHelper h) {
+	public void furnaceQueueSpendsFuelOnceAndSurvivesReload(GameTestHelper h) { furnaceFuel(h,false); }
+	@GameTest public void lavaFuelReturnsOneBucket(GameTestHelper h) { furnaceFuel(h,true); }
+	private void furnaceFuel(GameTestHelper h, boolean lava) {
 		var server = h.getLevel().getServer();
 		var pocket = h.getLevel();
-		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),678,CabinLifecycle.PACKED);
+		var cabin = new CabinRecord(UUID.randomUUID(),UUID.randomUUID(),lava ? 9678 : 678,CabinLifecycle.PACKED);
 		var order = job("smelt","iron_ingot_from_smelting_raw_iron").progress(2,0);
 		var state = new CabinAutomationState(List.of("smelt"),List.of(),List.of(order),Map.of(),0);
 		var storage = store(new ItemStack(Items.RAW_IRON,2),new ItemStack(Items.COAL)).withAutomation(state);
+		if (lava) storage = store(new ItemStack(Items.RAW_IRON,2)).withAutomation(state.install(LiquidStorage.BOOK))
+			.receive(new ItemStack(Items.LAVA_BUCKET),1,new ArrayList<>()).state();
 		var upgrades = cabin.upgrades().withSmelting(new CabinSmeltingState(true,1)).withStorage(storage);
 		cabin = CabinRegistry.copyUpgrades(cabin,upgrades);
 		h.assertTrue(!CabinAutomation.ready(server,cabin),"Packing pauses the worker");
@@ -127,17 +131,17 @@ public final class CabinAutomationGameTest {
 			pocket.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
 			var first = RoomJobs.tick(pocket,cabin);
 			var furnace = (AbstractFurnaceBlockEntity)pocket.getBlockEntity(pos);
-			h.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(1).is(Items.COAL)
+			h.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(1).is(lava ? Items.LAVA_BUCKET : Items.COAL) && first.liquids().used()==0
 				&& count(first,Items.RAW_IRON)==1 && count(first,Items.COAL)==0,"Move real input and fuel out of storage");
 			for (int i=0;i<20;i++) AbstractFurnaceBlockEntity.serverTick(pocket,pos,furnace.getBlockState(),furnace);
 			first = RoomJobs.tick(pocket,with(cabin,first));
 			h.assertTrue(((FurnaceWork)furnace).cabinProgress()==20 && furnace.getBlockState().getValue(BlockStateProperties.LIT)
-				&& furnace.getItem(1).isEmpty(),"Vanilla burns fuel and scheduler does not duplicate live ticks");
+				&& (lava ? furnace.getItem(1).is(Items.BUCKET) : furnace.getItem(1).isEmpty()),"Vanilla burns fuel and scheduler does not duplicate live ticks");
 			var ops = pocket.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 			var resumed = CabinStorageState.CODEC.parse(ops,CabinStorageState.CODEC.encodeStart(ops,first).getOrThrow()).getOrThrow();
 			for (int step=0; step<19; step++) resumed = RoomJobs.tick(pocket,CabinRegistry.copyUpgrades(cabin,upgrades.withStorage(resumed)));
-			h.assertTrue(resumed.automation().jobs().isEmpty() && resumed.stacks().size()==1
-				&& resumed.stacks().getFirst().is(Items.IRON_INGOT) && resumed.stacks().getFirst().getCount()==2,"Carry paid fuel through reload");
+			h.assertTrue(resumed.automation().jobs().isEmpty() && resumed.stacks().size()==(lava ? 2 : 1)
+				&& count(resumed,Items.IRON_INGOT)==2 && count(resumed,Items.BUCKET)==(lava ? 1 : 0),"Carry paid fuel through reload");
 		} finally { pocket.setBlockAndUpdate(pos,before); }
 		h.succeed();
 	}

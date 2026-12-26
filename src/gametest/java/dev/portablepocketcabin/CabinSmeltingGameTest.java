@@ -105,6 +105,11 @@ public final class CabinSmeltingGameTest {
 			"Fuel comes from storage first too");
 		helper.assertTrue(count(plan.withdrawn(), Items.RAW_IRON) == 40 && count(plan.withdrawn(), Items.COAL) == 3, "The plan records what storage gave");
 
+		var liquids = new CabinStorageState(true,1,List.of(new ItemStack(Items.RAW_IRON))).withAutomation(CabinAutomationState.EMPTY.install(LiquidStorage.BOOK))
+			.receive(new ItemStack(Items.LAVA_BUCKET),1,new ArrayList<>()).state();
+		var lava = CabinSmeltingStation.plan(input,200,furnace,List.of(),liquids,fuels,false).orElseThrow();
+		helper.assertTrue(lava.furnace().get(1).is(Items.LAVA_BUCKET) && lava.storage().liquids().used()==0
+			&& lava.storage().used()==0 && count(lava.withdrawn(),Items.LAVA_BUCKET)==1, "Receipt covers one paid lava bucket");
 		var blast = CabinSmeltingStation.plan(input, 100, furnace, inventory, storage, fuels, true).orElseThrow();
 		helper.assertTrue(blast.furnace().get(1).getCount() == 8, "Blasting a stack takes eight coal despite its shorter recipe time");
 

@@ -73,12 +73,16 @@ final class CabinGreenhouseStartupCheck {
 			if (level==4) break;
 			cabin = registry.completeUpgradeInstallation(cabin.uuid(),install.operationId());
 			if(level==1) {
+				var garden=new AlchemicalGarden(1,List.of(new AlchemicalGarden.Plot(1,0,false,36000,6),AlchemicalGarden.Plot.EMPTY),Map.of());
+				var storage=new CabinStorageState(true,1,List.of()).withAutomation(CabinAutomationState.EMPTY.install(AlchemicalGarden.BOOK));
+				cabin=registry.updateUpgradeState(cabin.uuid(),new AlchemicalGarden.Change(garden,storage).apply(cabin.upgrades()));
 				pocket.setBlock(crop.below(),Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE,7),CabinCorridorSnapshot.FLAGS);
 				pocket.setBlock(crop,Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE,3),CabinCorridorSnapshot.FLAGS);
 				pocket.setBlock(chest,Blocks.CHEST.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
 				((ChestBlockEntity)pocket.getBlockEntity(chest)).setItem(0,new ItemStack(Items.DIAMOND,5));
 				pocket.setBlock(crop.east().south(2).below(),Blocks.WATER.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
 			}
+			verifyGarden(pocket,cabin);
 			require(pocket.getBlockState(crop).getValue(CropBlock.AGE)==3,"Plants keep their growth stages");
 			require(((ChestBlockEntity)pocket.getBlockEntity(chest)).getItem(0).getCount()==5,"Fixtures retain inventory");
 			require(CabinProtection.isProtected(pocket,crop.below(2)) && !CabinProtection.isProtected(pocket,crop.below()),"Foundation protected; gardening layer editable");
@@ -119,6 +123,7 @@ final class CabinGreenhouseStartupCheck {
 		var cabin = registry.findByOwner(OWNER).orElseThrow();
 		require(cabin.upgrades().greenhouse().level()==4 && !cabin.upgrades().operationInProgress() && cabin.upgrades().funds().isEmpty(),"Interrupted installation commits exactly once");
 		BlockPos crop = crop(cabin), chest = crop.east(2).south();
+		verifyGarden(pocket,cabin);
 		require(pocket.getBlockState(crop).getValue(CropBlock.AGE)==3 && pocket.getBlockState(crop.below()).getValue(FarmlandBlock.MOISTURE)==7,"Restart preserves old plants and soil");
 		require(((ChestBlockEntity)pocket.getBlockEntity(chest)).getItem(0).getCount()==5 && pocket.getBlockState(crop.east().south(2).below()).is(Blocks.WATER),"Restart preserves fixtures and altered paths");
 		var volume = CabinGreenhouse.space(cabin,4).volume(cabin.cellIndex());
@@ -133,6 +138,7 @@ final class CabinGreenhouseStartupCheck {
 		cabin = registry.completeUpgradeInstallation(cabin.uuid(),install.operationId());
 		new CabinUpgradeEffect(server,pocket).refresh(cabin);
 		require(pocket.getBlockState(crop.west()).getValue(CropBlock.AGE)==3 && ((ChestBlockEntity)pocket.getBlockEntity(chest.west())).getItem(0).getCount()==5,"Main-room expansion moves the intact greenhouse");
+		verifyGarden(pocket,cabin);
 		var sleeping = registry.findByOwner(SLEEP_OWNER).orElseThrow();
 		require(CabinGreenhouseGrowth.get(server).sleeping(sleeping.uuid()),"Sleep clock survives restart");
 		require(CabinGreenhouse.paused(sleeping,crop(sleeping)),"Loaded packed plants remain paused");
@@ -147,6 +153,15 @@ final class CabinGreenhouseStartupCheck {
 		server.saveEverything(false,true,false);
 		PortablePocketCabin.LOGGER.info("GREENHOUSE_RECOVERY_TEST_PASSED");
 	}
+	private static void verifyGarden(ServerLevel pocket,CabinRecord cabin) {
+		var plot=cabin.upgrades().greenhouse().garden().plots().getFirst();
+		require(plot.amount()==6 && plot.end()==36000,"Paid yield survives relocation and restart");
+		AlchemicalGarden.display(pocket,cabin,36000);
+		var pos=AlchemicalGarden.position(cabin,0);
+		require(pocket.getBlockState(pos).is(ArboretumBlocks.PEDESTAL) && pocket.getBlockState(pos).getValue(CultureBlock.STAGE)==4
+			&& CabinProtection.isProtected(pocket,pos),"Protected mature culture on new greenhouse wall");
+	}
+
 	private static void verifyHydration(ServerLevel pocket, CabinRecord cabin, int level) {
 		CabinCorridors.applyWorldEffect(() -> {
 			for (var entry : CabinGreenhouse.defaults(cabin,level).entrySet()) {

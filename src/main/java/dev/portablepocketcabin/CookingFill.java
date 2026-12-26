@@ -127,6 +127,8 @@ final class CookingFill {
 		List<ItemStack> main = new ArrayList<>();
 		for (ItemStack stack : player.getNonEquipmentItems()) main.add(stack.copy());
 		stacks.addAll(main);
+		int liquidStart = stacks.size();
+		stacks.addAll(LiquidStorage.choices(storage));
 		List<CookingRecipe.Counted> demands = CookbookAvailability.demands(recipe);
 		int[][] amounts = CookingAllocation.allocate(demands, stacks).orElse(null);
 		if (amounts == null) return Optional.empty();
@@ -167,6 +169,11 @@ final class CookingFill {
 		if (recipe.assign(new CookingInput(layout, container, recipe.water(), recipe.oil())).isEmpty()) return Optional.empty();
 
 		List<ItemStack> withdrawn = new ArrayList<>();
+		var filled = new ArrayList<ItemStack>();
+		for (int i = liquidStart; i < stacks.size(); i++) {
+			for (int count = 0; count < taken[i]; count++) filled.add(stacks.get(i).copyWithCount(1));
+		}
+		stacks.subList(liquidStart, stacks.size()).clear();
 		for (int stack = held; stack < stacks.size(); stack++) {
 			if (taken[stack] == 0) continue;
 			if (stack < inventoryStart) withdrawn.add(stacks.get(stack).copyWithCount(taken[stack]));
@@ -204,6 +211,12 @@ final class CookingFill {
 		List<ItemStack> deposited = new ArrayList<>();
 		if (storage != null) {
 			storageAfter = storage.withStacks(stored.stream().filter(stack -> !stack.isEmpty()).toList());
+			// A receipt rollback returns the actual filled vessel, conserving both items and volume.
+			for (var sample : filled) {
+				storageAfter = LiquidStorage.supply(storageAfter, sample);
+				if (storageAfter == null) return Optional.empty();
+				withdrawn.add(sample);
+			}
 			for (ItemStack rest : displaced) {
 				if (rest.isEmpty()) continue;
 				var transfer = storageAfter.deposit(rest, rest.getCount());

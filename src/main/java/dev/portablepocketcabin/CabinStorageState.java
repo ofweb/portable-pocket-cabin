@@ -11,21 +11,23 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions, CabinMail mail, CabinAutomationState automation) {
+record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions, CabinMail mail, CabinAutomationState automation, LiquidStorage liquids) {
 	static final int[] CAPACITIES = {0, 54, 108, 216, 432, 864, 1728};
 	static final CabinStorageState EMPTY = new CabinStorageState(false, 0, List.of());
 	static final Codec<CabinStorageState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.BOOL.optionalFieldOf("revealed", false).forGetter(CabinStorageState::revealed),
 		Codec.INT.optionalFieldOf("level", 0).forGetter(CabinStorageState::level),
-		ItemStack.CODEC.listOf().optionalFieldOf("stacks", List.of()).forGetter(CabinStorageState::stacks),
+		StoredStacks.CODEC.optionalFieldOf("stacks", List.of()).forGetter(CabinStorageState::stacks),
 		Session.CODEC.listOf().optionalFieldOf("sessions", List.of()).forGetter(CabinStorageState::sessions),
 		CabinMail.CODEC.optionalFieldOf("mail", CabinMail.EMPTY).forGetter(CabinStorageState::mail),
-		CabinAutomationState.CODEC.optionalFieldOf("automation", CabinAutomationState.EMPTY).forGetter(CabinStorageState::automation)
+		CabinAutomationState.CODEC.optionalFieldOf("automation", CabinAutomationState.EMPTY).forGetter(CabinStorageState::automation),
+		LiquidStorage.CODEC.optionalFieldOf("liquids", LiquidStorage.EMPTY).forGetter(CabinStorageState::liquids)
 	).apply(instance, CabinStorageState::new));
 
 	CabinStorageState {
 		if (level < 0 || level > 6 || level > 0 && !revealed)
 			throw new IllegalArgumentException("Invalid storage installation");
+		if (liquids.used() > LiquidStorage.capacity(level)) throw new IllegalArgumentException("Liquid capacity exceeded");
 		stacks = copies(stacks);
 		sessions = List.copyOf(sessions);
 		if (sessions.stream().map(Session::player).distinct().count() != sessions.size())
@@ -36,27 +38,31 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	}
 
 	CabinStorageState(boolean revealed, int level, List<ItemStack> stacks) {
-		this(revealed, level, stacks, List.of(), CabinMail.EMPTY, CabinAutomationState.EMPTY);
+		this(revealed, level, stacks, List.of(), CabinMail.EMPTY, CabinAutomationState.EMPTY, LiquidStorage.EMPTY);
 	}
 	CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, List<Session> sessions) {
-		this(revealed, level, stacks, sessions, CabinMail.EMPTY, CabinAutomationState.EMPTY);
+		this(revealed, level, stacks, sessions, CabinMail.EMPTY, CabinAutomationState.EMPTY, LiquidStorage.EMPTY);
+	}
+	boolean hasLiquids() { return level > 0 && automation.unlocked().contains(LiquidStorage.BOOK); }
+	CabinStorageState withLiquids(LiquidStorage next) {
+		return new CabinStorageState(revealed, level, stacks, sessions, mail, automation, next);
 	}
 	CabinStorageState withAutomation(CabinAutomationState next) {
-		return new CabinStorageState(revealed, level, stacks, sessions, mail, next);
+		return new CabinStorageState(revealed, level, stacks, sessions, mail, next, liquids);
 	}
 	CabinStorageState withMail(CabinMail value) {
-		return new CabinStorageState(revealed, level, stacks, sessions, value, automation);
+		return new CabinStorageState(revealed, level, stacks, sessions, value, automation, liquids);
 	}
 	CabinStorageState withStacks(List<ItemStack> values) {
-		return new CabinStorageState(revealed, level, values, sessions, mail, automation);
+		return new CabinStorageState(revealed, level, values, sessions, mail, automation, liquids);
 	}
 	CabinStorageState withSession(Session value) {
 		List<Session> updated = new ArrayList<>(sessions.stream().filter(s -> !s.player().equals(value.player())).toList());
 		updated.add(value);
-		return new CabinStorageState(revealed, level, stacks, updated, mail, automation);
+		return new CabinStorageState(revealed, level, stacks, updated, mail, automation, liquids);
 	}
 	CabinStorageState withoutSession(java.util.UUID player) {
-		return new CabinStorageState(revealed, level, stacks, sessions.stream().filter(s -> !s.player().equals(player)).toList(), mail, automation);
+		return new CabinStorageState(revealed, level, stacks, sessions.stream().filter(s -> !s.player().equals(player)).toList(), mail, automation, liquids);
 	}
 	record Escrow(ItemStack stack, boolean storage) {
 		static final Codec<Escrow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -100,10 +106,10 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 	}
 	int capacity() { return CAPACITIES[level]; }
 	int used() { return stacks.size(); }
-	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions, mail, automation); }
+	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions, mail, automation, liquids); }
 	CabinStorageState upgrade(int target) {
 		if (target != level + 1) throw new IllegalArgumentException("Storage requires the previous level");
-		return new CabinStorageState(revealed, target, stacks, sessions, mail, automation);
+		return new CabinStorageState(revealed, target, stacks, sessions, mail, automation, liquids);
 	}
 
 	record Transfer(CabinStorageState state, ItemStack moved) { }
@@ -124,8 +130,9 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			if (!unpacked.isEmpty()) {
 				unpacked.add(empty);
 				var trial = this;
+				var received = new ArrayList<ItemStack>();
 				for (var part : unpacked) {
-					var transfer = trial.deposit(part,part.getCount());
+					var transfer = trial.receivePart(part,part.getCount(), received);
 					if (transfer.moved().getCount() != part.getCount()) {
 						trial = null;
 						break;
@@ -133,8 +140,26 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 					trial = transfer.state();
 				}
 				if (trial != null) {
-					recent.addAll(unpacked);
+					recent.addAll(received);
 					return new Transfer(trial,offered.copy());
+				}
+			}
+		}
+		return receivePart(offered, limit, recent);
+	}
+
+	private Transfer receivePart(ItemStack offered, int limit, List<ItemStack> recent) {
+		int count = Math.min(limit, offered.getCount());
+		if (hasLiquids() && count > 0) {
+			var vessel = LiquidStorage.find(offered);
+			if (vessel != null && liquids.get(vessel).autoEmpty()) {
+				var filled = LiquidStorage.change(this, vessel, count, false);
+				if (filled != null) {
+					var returned = filled.deposit(vessel.empty().copyWithCount(count), count);
+					if (returned.moved().getCount() == count) {
+						recent.add(returned.moved());
+						return new Transfer(returned.state(), offered.copyWithCount(count));
+					}
 				}
 			}
 		}
@@ -159,7 +184,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			remaining -= count;
 		}
 		result.sort(Comparator.comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
-		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail, automation),
+		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail, automation, liquids),
 			requested == remaining ? ItemStack.EMPTY : offered.copyWithCount(requested - remaining));
 	}
 
@@ -174,7 +199,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			remaining -= count;
 		}
 		result.removeIf(ItemStack::isEmpty);
-		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail, automation),
+		return new Transfer(new CabinStorageState(revealed, level, result, sessions, mail, automation, liquids),
 			requested == remaining ? ItemStack.EMPTY : selected.copyWithCount(requested - remaining));
 	}
 

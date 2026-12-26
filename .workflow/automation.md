@@ -33,7 +33,7 @@ These drafts include potential extensions beyond the current owner-operated pane
 | Enchanting | Produce equipment from owner templates using compatible known enchantments. Check room caps. Charge lapis and amethyst. Entry repairs are separately unlocked. | [B-0028](features/B-0028/brief.md) and B-0008 |
 | Greenhouse | Purchase harvest and replant separately. Pick ripe crops using each plant's normal behavior. Replant using available seeds and the right soil. | [B-0026](features/B-0026/brief.md) and B-0019 |
 | Arboretum | Fell mature trees in the managed grove, leaving builds and wild woodlands untouched. Use existing retained saplings. Consider fruit picking as a separate action. | B-0026 and B-0023 |
-| Potion room | Brew approved potion variants using actual bottles, fuel and ingredients. Preserve potion identity. | Manual B-0043 first, then B-0025 |
+| Potion room | Hold three matching potions for each active vanilla variant. Brew in installed stands with bottles, fuel and ingredients. | [B-0043](features/B-0043/brief.md) and [B-0025](features/B-0025/brief.md) |
 | Livestock | Separate feeding, collecting products and explicitly enabled surplus slaughter. Enforce species limits and minimum breeding stock. | Manual B-0022 first, then B-0026 |
 | Stable and aquatic berth | Propose care only, such as feeding a housed animal when needed. Preserve identity, owner and equipment. Never release, breed or slaughter mounts automatically. | B-0020 and B-0021 need animal profiles and care rules. |
 | Shared lounge and mailbox | Route approved requests and surplus through limited deliveries. Keep storage private and receiving owner-only. Bound deliveries by capacity, permission and per-rule limits. | B-0009, B-0003 and B-0031 before B-0032 |

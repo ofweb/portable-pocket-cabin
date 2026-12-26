@@ -105,14 +105,6 @@ See the [automation and personal loadout review](automation.md) for the proposed
 - Feature Brief: [Crafting jobs brief](features/B-0024/brief.md).
 - Relationships: Uses B-0004, B-0007, and B-0039. Used by B-0008, B-0025, B-0028, B-0036, B-0037, and B-0042.
 
-## B-0025: Cooking and brewing jobs
-
-- Status: Ready for Shape
-- Value: Let local jobs perform commissioned cooking recipes and brewing processes with limits, using the same steps as manual cooking.
-- Direction: [Cooking and food production](direction.md#cooking-and-food-production).
-- Feature Brief: [Cooking and brewing brief](features/B-0025/brief.md).
-- Relationships: Uses B-0024. Cooking uses B-0041 and B-0045. Brewing uses B-0043.
-
 ## B-0026: Room automation
 
 - Status: Ready for Shape
@@ -218,14 +210,6 @@ See the [automation and personal loadout review](automation.md) for the proposed
 - Value: Let the household request automatic material processing through smelting capabilities unlocked separately from the manual room.
 - Direction: [Manual production rooms](direction.md#manual-production-rooms).
 - Relationships: Uses B-0004, B-0007, B-0024, and B-0040.
-
-## B-0043: Manual potion room
-
-- Status: Ready for Shape
-- Value: Give the household a brewing room that works without storage or automation and uses installed storage automatically.
-- Direction: [Manual production rooms](direction.md#manual-production-rooms).
-- Relationships: Uses B-0005 and B-0038. Integrates B-0004. Used by brewing in B-0025.
-- Feature Brief: [Manual potion room brief](features/B-0043/brief.md).
 
 ## B-0051: Food benefits
 

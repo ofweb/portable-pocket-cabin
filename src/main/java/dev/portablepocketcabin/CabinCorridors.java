@@ -113,7 +113,7 @@ public final class CabinCorridors {
 		if (cabin == null) return false;
 		if (cabin.upgrades().greenhouse().level() > 0 && CabinGreenhouseGrowth.hasPending(level.getServer(), cabin.uuid())
 			&& CabinGreenhouse.space(cabin, cabin.upgrades().greenhouse().level()).contains(cabin.cellIndex(), pos)) return true;
-		if (CabinGreenhouse.paused(cabin, pos) || CabinCrafting.paused(cabin, pos) || CabinSmelting.paused(cabin, pos) || CabinEnchanting.paused(cabin, pos)
+		if (CabinBrewing.paused(cabin, pos) || CabinGreenhouse.paused(cabin, pos) || CabinCrafting.paused(cabin, pos) || CabinSmelting.paused(cabin, pos) || CabinEnchanting.paused(cabin, pos)
 			|| CabinKitchen.paused(cabin, pos)) return true;
 		if (!hasPending(level.getServer(), cabin.uuid())) return false;
 		Path path = journal(level.getServer(), cabin.uuid());
@@ -203,7 +203,7 @@ public final class CabinCorridors {
 
 	private static Set<net.minecraft.world.level.block.Block> structuralBlocks(CabinRecord cabin) {
 		return new HashSet<>(List.of(cabin.palette().floor().planksBlock(), cabin.palette().walls().planksBlock(),
-			cabin.palette().walls().structuralWoodBlock(), cabin.palette().roof().planksBlock(), ArboretumBlocks.ARBORETUM_DOOR));
+			cabin.palette().walls().structuralWoodBlock(), cabin.palette().roof().planksBlock(), ArboretumBlocks.ARBORETUM_DOOR, ArboretumBlocks.PEDESTAL));
 	}
 
 	private static void applyMove(ServerLevel pocket, CabinRecord cabin, CompoundTag tag) {

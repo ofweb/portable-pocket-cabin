@@ -25,7 +25,7 @@ final class AutomationMenu extends AbstractContainerMenu {
 	static final int CRAFT=0, SMELT=1, GARDEN=2, STORAGE=3, BACK=4, NEXT=5, LEARN=6, MODE=7,
 		MIN_DOWN=8, MIN_UP=9, MAX_DOWN=10, MAX_UP=11, LESS=12, MORE=13, ORDER=14, CANCEL=15,
 		PREFERENCE=16, PREV_INPUT=17, NEXT_INPUT=18, SELECT=19, LOCK=20, UNPACK=21, JOB=22,
-		PREV_PAGE=23,NEXT_PAGE=24, GEAR=25, KITCHEN=26, LARGE=100;
+		PREV_PAGE=23,NEXT_PAGE=24, GEAR=25, KITCHEN=26, BREW=27, ALCHEMY=28, LARGE=100;
 	static final List<String> GARDENS = List.of("harvest","replant","grove");
 	static final List<Item> CROPS = List.of(Items.WHEAT,Items.WHEAT_SEEDS,Items.OAK_LOG);
 	enum Field { TAB, INDEX, TOTAL, PRODUCT, AMOUNT, COUNT, AVAILABLE, INSTALLED, UNLOCKED, OWNER, COST, CONFIRM,
@@ -214,6 +214,8 @@ final class AutomationMenu extends AbstractContainerMenu {
 		var storage = c.upgrades().storage();
 		var state = storage.automation();
 		var policy = state.policy();
+		if (button==ALCHEMY) return AlchemyMenu.open(player,cabinId,0);
+		if (button==BREW) return BrewingMenu.open(player,cabinId,0,true);
 		if (button==KITCHEN) return KitchenMenu.open(player,cabinId,false);
 		if (button==GEAR) return GearMenu.open(player,cabinId,false);
 		int delta = button>=LARGE ? 16 : 1;

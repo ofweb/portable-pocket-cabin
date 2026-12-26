@@ -88,7 +88,7 @@ final class CookbookAvailability {
 	static Set<Identifier> fillable(ServerPlayer player, Container station, CookingStation kind) {
 		List<ItemStack> sources = new ArrayList<>();
 		if (station instanceof CookingStationBlockEntity entity) {
-			CabinKitchenStorage.cabinFor(player, entity.getBlockPos()).ifPresent(cabin -> sources.addAll(cabin.upgrades().storage().stacks()));
+			CabinKitchenStorage.cabinFor(player, entity.getBlockPos()).ifPresent(cabin -> addStorage(sources, cabin.upgrades().storage()));
 		}
 		sources.addAll(player.getInventory().getNonEquipmentItems());
 		for (int slot = 0; slot < kind.ingredientSlots(); slot++) sources.add(station.getItem(slot));
@@ -99,11 +99,16 @@ final class CookbookAvailability {
 		return available(recipes, sources);
 	}
 
+	private static void addStorage(List<ItemStack> sources, CabinStorageState storage) {
+		sources.addAll(storage.stacks());
+		sources.addAll(LiquidStorage.choices(storage));
+	}
+
 	/** The stacks a player may cook from: storage first when they are household in a cabin with storage, then their inventory. */
 	static List<ItemStack> sources(CabinRecord cabin, UUID player, List<ItemStack> inventory) {
 		List<ItemStack> sources = new ArrayList<>();
 		if (cabin != null && CabinStorage.mayUse(cabin, player) && cabin.upgrades().storage().level() > 0) {
-			sources.addAll(cabin.upgrades().storage().stacks());
+			addStorage(sources, cabin.upgrades().storage());
 		}
 		sources.addAll(inventory);
 		return sources;
