@@ -55,6 +55,29 @@ final class CabinStorageStartupCheck {
 		check(registry.find(cabin.uuid()).orElseThrow().upgrades().storage().entries().getFirst().getCount() == 1,
 			"An empty offhand is not an automatic insertion destination");
 		menu.removed(player);
+
+		player.getInventory().clearContent();
+		player.getInventory().setItem(0, new ItemStack(Items.WATER_BUCKET));
+		var current = registry.find(cabin.uuid()).orElseThrow().upgrades();
+		registry.updateUpgradeState(cabin.uuid(), current.withStorage(current.storage().withAutomation(
+			current.storage().automation().install(LiquidStorage.BOOK))));
+		menu = new CabinStorageMenu(52, player.getInventory(), cabin.uuid());
+		menu.quickMoveStack(player, CabinStorageMenu.ENTRY_SLOTS + 27);
+		var saved = registry.find(cabin.uuid()).orElseThrow().upgrades();
+		var ops = pocket.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		var restored = CabinStorageState.CODEC.parse(ops,
+			CabinStorageState.CODEC.encodeStart(ops, saved.storage()).getOrThrow()).getOrThrow();
+		check(restored.liquids().used()==3 && restored.count(new ItemStack(Items.BUCKET))==1, "Save liquid and empty together");
+		registry.updateUpgradeState(cabin.uuid(), saved.withStorage(restored));
+		player.getInventory().setItem(0, new ItemStack(Items.WATER_BUCKET));
+		CabinStorage.recover(player);
+		CabinStorage.recover(player);
+		check(player.getInventory().countItem(Items.WATER_BUCKET)==0, "Recovery cannot duplicate deposited water");
+		menu = new CabinStorageMenu(53, player.getInventory(), cabin.uuid());
+		check(menu.clickMenuButton(player,CabinStorageMenu.LIQUID_BASE), "Withdraw water after recovery");
+		menu.removed(player);
+		check(player.getInventory().countItem(Items.WATER_BUCKET)==1
+			&& registry.find(cabin.uuid()).orElseThrow().upgrades().storage().liquids().used()==0, "Return one bucket once");
 	}
 
 	private static void bookCustody(net.minecraft.server.MinecraftServer server, ServerPlayer player, CabinRegistry registry, CabinRecord cabin) throws Exception {

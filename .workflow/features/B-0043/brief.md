@@ -1,6 +1,6 @@
 # The cabin has a manual potion room
 
-Status: Draft
+Status: Implemented
 Feature ID: B-0043
 
 ## Goal
@@ -33,7 +33,7 @@ Acceptance:
 
 ## Scope
 
-This draft records potion-room placement, size, manual availability, and storage integration. Brewing behavior still needs shaping.
+The [potion room](../../../README.md#potion-room-and-brewing-automation) has one, two, three, four or six stands, a basin, a display shelf and a recipe lectern. Vanilla routes are visible immediately. Household members load one step at a time and collect from the stand.
 
 ## Non-goals
 

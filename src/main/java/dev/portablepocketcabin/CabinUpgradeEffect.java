@@ -23,6 +23,7 @@ final class CabinUpgradeEffect implements CabinUpgradeService.UpgradeEffect {
 		if (offer.target().isLounge()) return CabinCorridors.validateInstall(pocket, cabin, CabinCorridor.EAST);
 		if (offer.target().isKitchen()) return CabinKitchen.validate(pocket, cabin);
 		if (offer.target().isSmelting()) return CabinSmelting.validate(pocket, cabin, offer.targetSize());
+		if (offer.target().isBrewing()) return CabinBrewing.validate(pocket, cabin, offer.targetSize());
 		if (offer.target().isArboretum()) return CabinArboretum.validate(pocket, cabin, offer.targetSize());
 		if (offer.target().isStorage()) return CabinUpgradeService.Outcome.success("");
 		if (offer.target().isGeneralSpace()) {
@@ -65,6 +66,10 @@ final class CabinUpgradeEffect implements CabinUpgradeService.UpgradeEffect {
 		}
 		if (installation.target().isSmelting()) {
 			CabinSmelting.install(pocket, cabin, installation);
+			return;
+		}
+		if (installation.target().isBrewing()) {
+			CabinBrewing.install(pocket, cabin, installation);
 			return;
 		}
 		if (installation.target().isArboretum()) {

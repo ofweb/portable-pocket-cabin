@@ -59,6 +59,18 @@ final class CabinLoadouts {
 					break;
 				}
 			}
+			// Refill plain containers from the household supply only after trying existing items.
+			if (need > 0 && next.hasLiquids() && LiquidStorage.find(wanted) != null
+				&& next.automation().policy().held(next.automation(),wanted,true) != Integer.MAX_VALUE) {
+				while (need > 0) {
+					var filled = LiquidStorage.supply(next, wanted, true);
+					if (filled == null) break;
+					next = filled;
+					output.set(i,wanted.copyWithCount(output.get(i).getCount()+1));
+					supplied++;
+					need--;
+				}
+			}
 			missing += need;
 		}
 		var removed = new ArrayList<ItemStack>();
@@ -80,6 +92,7 @@ final class CabinLoadouts {
 			}
 			if (missing>0) {
 				int before=next.automation().jobs().size();
+				next=BrewingProduction.demand(level,next,targets,output,locked);
 				next=GearProduction.demand(level,cabin,next,targets,output,locked);
 				ordered=next.automation().jobs().size()-before;
 			}

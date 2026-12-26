@@ -36,7 +36,14 @@ final class FurnaceProduction {
 				storage = transfer.state();
 				break;
 			}
-			if (fuel.isEmpty()) return new Plan(Status.FUEL);
+			if (fuel.isEmpty()) {
+				var lava = new ItemStack(Items.LAVA_BUCKET);
+				int burn = level.fuelValues().burnDuration(lava) / (recipe instanceof BlastingRecipe ? 2 : 1);
+				var paidLava = burn >= needed ? LiquidStorage.supply(storage, lava) : null;
+				if (paidLava == null) return new Plan(Status.FUEL);
+				storage = paidLava;
+				fuel = lava;
+			}
 		}
 		if (RoomJobs.put(storage,product.result()) == null) return new Plan(Status.FULL);
 		return new Plan(Status.READY,product,pos,storage,ItemStack.EMPTY,new Load(paid.choices().getFirst(),fuel));
@@ -90,6 +97,14 @@ final class FurnaceProduction {
 			if (deposited == null) return new Update(storage,job,false);
 			furnace.removeItem(2,output.getCount());
 			storage = deposited;
+		}
+		// Vanilla leaves the real bucket in the fuel slot. A player may already have taken it.
+		if (ItemStack.matches(furnace.getItem(1), new ItemStack(Items.BUCKET))) {
+			var returned = RoomJobs.put(storage, furnace.getItem(1).copy());
+			if (returned != null) {
+				furnace.removeItem(1,1);
+				storage = returned;
+			}
 		}
 		furnace.setChanged();
 		int left = job.remaining() - (job.recipe().equals(job.step()) ? 1 : 0);

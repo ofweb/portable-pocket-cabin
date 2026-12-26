@@ -19,6 +19,8 @@ public final class PortablePocketCabinClient implements ClientModInitializer {
 		MenuScreens.register(AutomationMenu.TYPE, AutomationScreen::new);
 		MenuScreens.register(GearMenu.TYPE, GearScreen::new);
 		MenuScreens.register(KitchenMenu.TYPE, KitchenScreen::new);
+		MenuScreens.register(AlchemyMenu.TYPE, AlchemyScreen::new);
+		MenuScreens.register(BrewingMenu.TYPE, BrewingScreen::new);
 		for (CookingMenu.Kind kind : CookingMenu.Kind.values()) MenuScreens.register(CookingMenu.type(kind), CookingScreen::new);
 		BlockEntityRenderers.register(CookingBlocks.SKILLET_ENTITY, CookingItemsRenderer.skillet());
 		BlockEntityRenderers.register(CookingBlocks.GRILL_ENTITY, CookingItemsRenderer.grill());

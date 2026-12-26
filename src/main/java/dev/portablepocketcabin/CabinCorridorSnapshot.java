@@ -29,7 +29,7 @@ final class CabinCorridorSnapshot {
 	private static final Set<String> LOCAL_BLOCK_ENTITIES = Set.of("furnace", "chest", "trapped_chest", "ender_chest",
 		"jukebox", "dispenser", "dropper", "sign", "hanging_sign", "brewing_stand", "enchanting_table", "hopper",
 		"comparator", "banner", "skull", "bed", "shulker_box", "smoker", "blast_furnace", "lectern", "bell",
-		"campfire", "chiseled_bookshelf", "decorated_pot", "crafter", "beacon");
+		"campfire", "shelf", "chiseled_bookshelf", "decorated_pot", "crafter", "beacon");
 	private static final Set<String> LOCAL_ENTITIES = Set.of("cow", "mooshroom", "sheep", "pig", "chicken", "goat",
 		"horse", "donkey", "mule", "llama", "trader_llama", "rabbit", "cat", "wolf", "parrot", "ocelot",
 		"item", "experience_orb", "item_frame", "glow_item_frame", "painting", "armor_stand",

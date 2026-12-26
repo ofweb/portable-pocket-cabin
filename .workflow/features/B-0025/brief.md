@@ -1,6 +1,6 @@
 # A cabin makes meals and potions with jobs
 
-Status: Cooking implemented in the owner panel. Brewing remains a draft.
+Status: Implemented for cooking and vanilla brewing.
 Feature ID: B-0025
 
 ## Goal
@@ -28,7 +28,7 @@ Story: An owner or resident requests a known potion and receives the potion afte
 
 Acceptance:
 
-- The cabin gets a potion product template only after the potion enters central storage. The product template keeps only approved potion identity and effects.
+- All vanilla brewing routes are known immediately. The owner holds three identical finished potions from storage to activate a variant. Returning them frees the slot.
 - A job must have a process profile for brewing, bottles, ingredients, its installed capability, output space, and work time.
 - Brewing jobs require the potion room in B-0043. Manual brewing does not require brewing automation.
 - A potion with data that is not standard or with mod data must have a safe profile that lists its parts.
@@ -57,11 +57,11 @@ This feature includes cooking and brewing process profiles that the cabin can us
 - [Known items brief](../B-0007/brief.md).
 - [Production profiles](../B-0027/brief.md).
 - [Manual kitchen room](../B-0041/brief.md).
-- [Manual potion room](../../backlog.md#b-0043-manual-potion-room).
+- [Manual potion room](../B-0043/brief.md).
 - [Cooking concept](../../cooking/concept.md#kitchen-automation).
 - [Cooking stations and cookbook](../B-0045/brief.md).
 
 ## Open questions and assumptions
 
 - See [kitchen and butchery automation](../../../README.md#kitchen-and-butchery-automation) for tier costs, deposits, working stations and cancellation.
-- Brewing profiles, potion data and timings remain open. Optional seasoning is saved per kitchen slot. The kitchen uses the manual taste score, fits returned containers and respects protected stock.
+- See [brewing](../../../README.md#potion-room-and-brewing-automation) for tier costs, exact variants, physical stands and server time. Optional seasoning is saved per kitchen slot. The kitchen uses the manual taste score, fits returned containers and respects protected stock.

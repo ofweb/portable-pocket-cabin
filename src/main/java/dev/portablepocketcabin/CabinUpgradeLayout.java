@@ -38,7 +38,7 @@ final class CabinUpgradeLayout {
 	static final int REQUIREMENT_X_STEP = 28;
 	static final int REQUIREMENT_Y_STEP = 30;
 	static final int TAB_X = -23;
-	static final int TAB_Y = 20;
+	static final int TAB_Y = 2;
 	static final int TAB_SIZE = 22;
 	static final int TAB_STEP = 23;
 	static final int PANEL_NAV_X = 154;

@@ -27,6 +27,10 @@ final class CabinItems {
 	static final Item GREENHOUSE_BOOK = registerBook("greenhouse_book", CabinBookItem.Type.GREENHOUSE);
 	static final Item ARBORETUM_BOOK = registerBook("arboretum_book", CabinBookItem.Type.ARBORETUM);
 	static final Item SMELTING_BOOK = registerBook("smelting_book", CabinBookItem.Type.SMELTING);
+	static final Item ALCHEMY_BOOK = registerBook("alchemy_book", CabinBookItem.Type.ALCHEMY);
+	static final Item ALCHEMY_AUTOMATION_BOOK = registerBook("alchemy_automation_book", CabinBookItem.Type.ALCHEMY_AUTOMATION);
+	static final Item BREW_AUTOMATION_BOOK = registerBook("brew_automation_book", CabinBookItem.Type.BREW_AUTOMATION);
+	static final Item BREWING_BOOK = registerBook("brewing_book", CabinBookItem.Type.BREWING);
 	static final Item ENCHANTING_BOOK = registerBook("enchanting_book", CabinBookItem.Type.ENCHANTING);
 	static final Item CRAFTING_BOOK = registerBook("crafting_book", CabinBookItem.Type.CRAFTING);
 	static final Item KITCHEN_BOOK = registerBook("kitchen_book", CabinBookItem.Type.KITCHEN);
@@ -41,6 +45,7 @@ final class CabinItems {
 	static final Item REPAIR_AUTOMATION_BOOK = registerBook("repair_automation_book", CabinBookItem.Type.REPAIR_AUTOMATION);
 	static final Item GROVE_AUTOMATION_BOOK = registerBook("grove_automation_book", CabinBookItem.Type.GROVE_AUTOMATION);
 	static final Item LOADOUT_BOOK = registerBook("loadout_book", CabinBookItem.Type.LOADOUT);
+	static final Item LIQUID_STORAGE_BOOK = registerBook("liquid_storage_book", CabinBookItem.Type.LIQUID_STORAGE);
 	static final Item STORAGE_BOOK = registerBook("storage_book", CabinBookItem.Type.STORAGE);
 
 	static final Item DIMENSIONAL_LOGIC_CORE = registerSimple("dimensional_logic_core");

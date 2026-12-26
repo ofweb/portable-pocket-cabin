@@ -61,6 +61,20 @@ loom {
 			vmArg "-Dportable-pocket-cabin.kitchen-test=verify"
 			programArg "nogui"
 		}
+		brewingTest {
+			server()
+			name "Brewing Installation Seed Test"
+			runDir "build/brewing-test"
+			vmArg "-Dportable-pocket-cabin.brewing-test=seed"
+			programArg "nogui"
+		}
+		brewingReloadTest {
+			server()
+			name "Brewing Restart Recovery Test"
+			runDir "build/brewing-test"
+			vmArg "-Dportable-pocket-cabin.brewing-test=verify"
+			programArg "nogui"
+		}
 		loungeTest {
 			server()
 			name "Lounge Installation Seed Test"
@@ -217,6 +231,7 @@ tasks.named("check").configure {
 	dependsOn tasks.named("runGreenhouseReloadTest")
 	dependsOn tasks.named("runEnchantingReloadTest")
 	dependsOn tasks.named("runKitchenReloadTest")
+	dependsOn tasks.named("runBrewingReloadTest")
 	dependsOn tasks.named("runSmeltingReloadTest")
 	dependsOn tasks.named("runLoungeReloadTest")
 	dependsOn tasks.named("runArboretumReloadTest")
@@ -310,6 +325,24 @@ publishing {
 		doLast {
 			def logFile = layout.projectDirectory.file("build/kitchen-test/logs/latest.log").asFile
 			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("Kitchen check did not finish: " + marker)
+		}
+	}
+}
+
+["runBrewingTest": "BREWING_INSTALLATION_TEST_PASSED", "runBrewingReloadTest": "BREWING_RECOVERY_TEST_PASSED"].each { taskName, marker ->
+	tasks.named(taskName).configure {
+		if (taskName == "runBrewingReloadTest") dependsOn tasks.named("runBrewingTest")
+		doFirst {
+			def runDirectory = layout.projectDirectory.dir("build/brewing-test").asFile
+			if (taskName == "runBrewingTest") project.delete(new File(runDirectory, "world"))
+			runDirectory.mkdirs()
+			new File(runDirectory, "logs/latest.log").delete()
+			new File(runDirectory, "eula.txt").text = "eula=true\n"
+			new File(runDirectory, "server.properties").text = "server-port=0\nonline-mode=false\n"
+		}
+		doLast {
+			def logFile = layout.projectDirectory.file("build/brewing-test/logs/latest.log").asFile
+			if (!logFile.exists() || !logFile.text.contains(marker)) throw new GradleException("Brewing check did not finish: " + marker)
 		}
 	}
 }

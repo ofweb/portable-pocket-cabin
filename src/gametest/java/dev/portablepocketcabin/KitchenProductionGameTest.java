@@ -66,7 +66,9 @@ public final class KitchenProductionGameTest {
 		h.succeed();
 	}
 
-	@GameTest public void handSuppliedStockAndPhysicalPot(GameTestHelper h) {
+	@GameTest public void handSuppliedStockAndPhysicalPot(GameTestHelper h) { handSuppliedStockAndPhysicalPot(h,false); }
+	@GameTest public void handSuppliedStockAndPhysicalPotWithLiquids(GameTestHelper h) { handSuppliedStockAndPhysicalPot(h,true); }
+	private void handSuppliedStockAndPhysicalPot(GameTestHelper h, boolean liquids) {
 		var level=h.getLevel();
 		var recipes=KitchenRecipes.of(level.getServer());
 		var c=kitchen();
@@ -80,9 +82,10 @@ public final class KitchenProductionGameTest {
 		try {
 			level.setBlockAndUpdate(pos,CookingBlocks.STOVE.defaultBlockState());
 			level.setBlockAndUpdate(pos.above(),CookingBlocks.COOKING_POT.defaultBlockState());
-			s=RoomJobs.tick(level,with(c,s.deposit(stack("beef_stock",1),1).state()));
+			if (liquids) s=s.withAutomation(s.automation().install(LiquidStorage.BOOK));
+			s=RoomJobs.tick(level,with(c,s.receive(stack("beef_stock",1),1,new ArrayList<>()).state()));
 			var pot=(CookingPotBlockEntity)level.getBlockEntity(pos.above());
-			h.assertTrue(!pot.isEmpty() && pot.getItem(6).is(Items.BOWL) && s.stacks().isEmpty(),"Real pot and stove hold inputs");
+			h.assertTrue(!pot.isEmpty() && pot.getItem(6).is(Items.BOWL) && s.stacks().isEmpty() && s.liquids().used()==0,"Real pot and stove hold inputs");
 			for (int i=0;i<20;i++) RoomJobsForTest.tick(level,pos,pot);
 			s=RoomJobs.tick(level,with(c,s));
 			h.assertTrue(pot.progress()==20,"Live ticks counted once");
@@ -130,7 +133,9 @@ public final class KitchenProductionGameTest {
 		h.succeed();
 	}
 
-	@GameTest public void freshBirdsScaldAndStayWhole(GameTestHelper h) {
+	@GameTest public void freshBirdsScaldAndStayWhole(GameTestHelper h) { freshBirdsScaldAndStayWhole(h,false); }
+	@GameTest public void freshBirdsScaldAndStayWholeWithLiquids(GameTestHelper h) { freshBirdsScaldAndStayWhole(h,true); }
+	private void freshBirdsScaldAndStayWhole(GameTestHelper h, boolean liquids) {
 		var level=h.getLevel();
 		var c=kitchen();
 		var chicken=PortablePocketCabin.id("chicken");
@@ -138,6 +143,11 @@ public final class KitchenProductionGameTest {
 		var s=store(0,stack("chicken_carcass",1),new ItemStack(Items.WATER_BUCKET),new ItemStack(Items.STICK),
 			new ItemStack(Items.GLASS_BOTTLE),new ItemStack(Butchery.CLEAVER));
 		h.assertTrue(ButcherProduction.choose(s,CarcassData.all().get(chicken),rule,2)==null,"Tier two needs pre-scalded birds");
+		if (liquids) {
+			s=s.withAutomation(s.automation().install(LiquidStorage.BOOK)).withdraw(new ItemStack(Items.GLASS_BOTTLE),1).state()
+				.withdraw(new ItemStack(Items.WATER_BUCKET),1).state();
+			s=LiquidStorage.change(s,LiquidStorage.find(new ItemStack(Items.WATER_BUCKET)),1,false);
+		}
 		s=KitchenPlans.save(s,plans(s).animal(chicken,rule));
 		var pos=base(c);
 		var blocks=List.of(CookingBlocks.STOVE,Butchery.HANGING_HOOK,Butchery.BUTCHER_BLOCK);
@@ -154,7 +164,9 @@ public final class KitchenProductionGameTest {
 			level.setBlockAndUpdate(pos.above(),CookingBlocks.COOKING_POT.defaultBlockState());
 			for (int i=0;i<30;i++) s=RoomJobs.tick(level,with(c,s));
 			h.assertTrue(s.count(stack("dressed_chicken",1))==1 && s.count(new ItemStack(Items.FEATHER))==2
-				&& s.count(new ItemStack(Butchery.BLOOD))==1 && s.count(new ItemStack(Items.BUCKET))==1
+				&& s.count(new ItemStack(Butchery.BLOOD))==(liquids ? 0 : 1) && s.count(new ItemStack(Items.BUCKET))==(liquids ? 0 : 1)
+				&& s.liquids().get(LiquidStorage.find(new ItemStack(Butchery.BLOOD))).amount()==(liquids ? 1 : 0)
+				&& s.liquids().used()==(liquids ? 1 : 0)
 				&& s.count(new ItemStack(Butchery.CLEAVER))==1 && s.automation().jobs().isEmpty(),
 				"Keep one whole bird after bleeding, scalding and plucking "+s.stacks()+" "+s.automation().jobs());
 		} finally { originals.forEach(level::setBlockAndUpdate); }

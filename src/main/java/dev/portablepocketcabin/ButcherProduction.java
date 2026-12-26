@@ -19,6 +19,9 @@ final class ButcherProduction {
 		sample.remove(Butchery.BUTCHERED);
 		return CabinStation.ordinary(sample);
 	}
+	private static CabinStorageState collectBlood(CabinStorageState storage) {
+		return LiquidStorage.change(storage, LiquidStorage.find(new ItemStack(Butchery.BLOOD)), 1, true);
+	}
 	static Action choose(CabinStorageState storage,CarcassData data,KitchenPlans.Animal rule,int tier) {
 		var state=storage.automation();
 		var dressed=data.dressed().orElse(data.carcass());
@@ -37,7 +40,8 @@ final class ButcherProduction {
 			if (!stack.is(data.carcass()) || !plain(stack) || keep-- > 0) continue;
 			var fresh=Butchery.state(stack);
 			if (data.scald() && !fresh.scalded() && tier<3) continue;
-			if (tier==4 && fresh.fresh() && rule.blood() && CabinAutomation.available(storage,new ItemStack(Items.GLASS_BOTTLE))>0)
+			if (tier==4 && fresh.fresh() && rule.blood() && (collectBlood(storage) != null
+				|| CabinAutomation.available(storage,new ItemStack(Items.GLASS_BOTTLE))>0))
 				return new Action(BLEED,stack);
 			if (data.scald() && !fresh.scalded()) {
 				fallback=new Action(PortablePocketCabin.id("cooking/pot/scalded_"+key.getPath()),stack);
@@ -83,13 +87,17 @@ final class ButcherProduction {
 			tool=data.dressing()==CarcassData.Dressing.NONE ? CookingItems.KITCHEN_KNIFE : Butchery.CLEAVER;
 		} else if (blood) {
 			if (ctx.plans.butcher()<4 || !Butchery.state(input).fresh()) return ctx.waitFor(null,"Already bled");
-			var bottle=new ItemStack(Items.GLASS_BOTTLE);
-			if (CabinAutomation.available(paid,bottle)<1) return ctx.waitFor(job,"Needs a bottle");
-			paid=paid.withdraw(bottle,1).state();
+			var collected = collectBlood(paid);
+			if (collected != null) paid = collected;
+			else {
+				var bottle=new ItemStack(Items.GLASS_BOTTLE);
+				if (CabinAutomation.available(paid,bottle)<1) return ctx.waitFor(job,"Needs a bottle");
+				paid=paid.withdraw(bottle,1).state();
+			}
 			var bled=input.copy();
 			bled.set(Butchery.CARCASS,Butchery.state(input).withBled());
 			outputs.add(bled);
-			outputs.add(new ItemStack(Butchery.BLOOD));
+			if (collected == null) outputs.add(new ItemStack(Butchery.BLOOD));
 		} else {
 			if (ctx.plans.butcher()<2 || data.scald() && !Butchery.state(input).scalded()) return ctx.waitFor(null,"Needs scalding");
 			if (data.dressing()!=CarcassData.Dressing.PLUCK) tool=CookingItems.KITCHEN_KNIFE;

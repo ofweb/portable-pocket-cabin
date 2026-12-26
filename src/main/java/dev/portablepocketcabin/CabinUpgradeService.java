@@ -225,6 +225,8 @@ final class CabinUpgradeService {
 					UUID.randomUUID(), target, cabin.upgrades().kitchen().level(), 1)
 				: target.isSmelting() ? new CabinUpgradeState.Installation(
 					UUID.randomUUID(), target, cabin.upgrades().smelting().level(), offer.targetSize())
+				: target.isBrewing() ? new CabinUpgradeState.Installation(
+					UUID.randomUUID(), target, cabin.upgrades().brewing().level(), offer.targetSize())
 				: target.isArboretum() ? new CabinUpgradeState.Installation(
 					UUID.randomUUID(), target, cabin.upgrades().arboretum().level(), offer.targetSize())
 				: target.isStorage() ? new CabinUpgradeState.Installation(
@@ -252,6 +254,7 @@ final class CabinUpgradeService {
 				: target.isLounge() ? Outcome.success("Lounge installed. Use /cabin lounge invite <owner>.")
 				: target.isKitchen() ? Outcome.success("Kitchen installed.")
 				: target.isSmelting() ? Outcome.success("Smelting room upgraded.")
+				: target.isBrewing() ? Outcome.success("Brewing room upgraded.")
 				: target.isArboretum() ? Outcome.success("Arboretum grove grown.")
 				: target.isStorage() ? Outcome.success("Central storage capacity increased.")
 				: Outcome.success("Cabin window installed at tier " + installation.targetState() + ".");

@@ -28,6 +28,8 @@ Acceptance:
 - Category browsing follows Minecraft's Creative item order. Custom alphabetical and quantity sort controls are outside this feature.
 - The hotbar stays visible while browsing. An Inventory tab gives access to the full player inventory.
 - Items without a Creative category appear in Miscellaneous and search. Variants of the same item appear together, with tooltips distinguishing their data.
+- A separate Liquid Storage Book unlocks one shared liquid capacity tied to the six storage levels. Three bottles equal one bucket. The owner controls automatic draining, protection, reserves and automatic collection caps per liquid.
+- Residents and owners can deposit or withdraw supported, component-exact containers. A transfer conserves both volume and vessels, including through interrupted session recovery. See the [player guide](../../../README.md#persistence-and-safety).
 - Identical stacks share one entry showing total quantity. Different data, including names and enchantments, stays separate. Grouping does not increase capacity.
 - Left-click on a stored entry takes up to one normal stack onto the cursor. Right-click takes one item.
 - Shift-click on a stored entry moves at most one normal stack into player inventory.

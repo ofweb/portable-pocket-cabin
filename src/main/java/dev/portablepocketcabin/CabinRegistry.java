@@ -504,6 +504,13 @@ public final class CabinRegistry extends SavedData {
 				progression = progression.withCorridor(CabinCorridor.NORTH).withRoom(new CabinRoom(
 					installation.operationId(), CabinSmelting.TYPE, cabin.cellIndex(), Optional.of(CabinSmelting.space(cabin))));
 			}
+		} else if (installation.target().isBrewing()) {
+			if (cabin.upgrades().brewing().level() != installation.expectedState())
+				throw new IllegalStateException("Brewing level changed");
+			if (installation.expectedState() == 0) {
+				progression = progression.withCorridor(CabinCorridor.EAST).withRoom(new CabinRoom(
+					installation.operationId(), CabinBrewing.TYPE, cabin.cellIndex(), Optional.of(CabinBrewing.space(cabin))));
+			}
 		} else if (installation.target().isArboretum()) {
 			if (cabin.upgrades().arboretum().level() != installation.expectedState())
 				throw new IllegalStateException("Arboretum size changed");
@@ -534,6 +541,8 @@ public final class CabinRegistry extends SavedData {
 			completed = completed.withKitchen(cabin.upgrades().kitchen().install());
 		if (installation.target().isSmelting())
 			completed = completed.withSmelting(cabin.upgrades().smelting().upgrade(installation.targetState()));
+		if (installation.target().isBrewing())
+			completed = completed.withBrewing(cabin.upgrades().brewing().upgrade(installation.targetState()));
 		if (installation.target().isArboretum())
 			completed = completed.withArboretum(cabin.upgrades().arboretum().upgrade(installation.targetState()));
 		if (installation.target().isStorage())

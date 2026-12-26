@@ -51,7 +51,8 @@ final class CabinKitchenStorage {
 		var receipt = new CabinKitchenTransfer(operation, player.getUUID(), changes, inventoryBefore, inventoryAfter, withdrawn, deposited);
 		synchronized (registry) {
 			var current = registry.find(cabin.uuid()).orElseThrow();
-			registry.updateUpgradeState(cabin.uuid(), current.upgrades().withStorage(current.upgrades().storage().withStacks(storageAfter.stacks()))
+			var updated = current.upgrades().storage().withStacks(storageAfter.stacks()).withLiquids(storageAfter.liquids());
+			registry.updateUpgradeState(cabin.uuid(), current.upgrades().withStorage(updated)
 				.withKitchen(current.upgrades().kitchen().withPending(receipt)));
 			CabinRegistry.flush(server);
 		}

@@ -12,7 +12,7 @@ import java.util.List;
 /** A cabin book describes the upgrades it reveals through the shared installer. */
 final class CabinBookItem extends Item {
 
-	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING, CRAFT_AUTOMATION, SMELT_AUTOMATION, HARVEST_AUTOMATION, REPLANT_AUTOMATION, GROVE_AUTOMATION, LOADOUT, ENCHANT_AUTOMATION, REPAIR_AUTOMATION, KITCHEN_AUTOMATION, BUTCHERY_AUTOMATION }
+	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING, CRAFT_AUTOMATION, SMELT_AUTOMATION, HARVEST_AUTOMATION, REPLANT_AUTOMATION, GROVE_AUTOMATION, LOADOUT, ENCHANT_AUTOMATION, REPAIR_AUTOMATION, KITCHEN_AUTOMATION, BUTCHERY_AUTOMATION, LIQUID_STORAGE, BREWING, BREW_AUTOMATION, ALCHEMY, ALCHEMY_AUTOMATION }
 
 	private final Type type;
 	CabinBookItem(Properties properties, Type type) {
@@ -39,14 +39,19 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> state.storage().automation().unlocked().contains("replant");
 			case ENCHANT_AUTOMATION -> state.storage().automation().unlocked().contains("equipment");
 			case KITCHEN_AUTOMATION -> state.storage().automation().unlocked().contains("kitchen_book");
+			case ALCHEMY -> state.storage().automation().unlocked().contains(AlchemicalGarden.BOOK);
+			case ALCHEMY_AUTOMATION -> state.storage().automation().unlocked().contains(AlchemicalGarden.AUTO);
+			case BREW_AUTOMATION -> state.storage().automation().unlocked().contains("brew_book");
 			case BUTCHERY_AUTOMATION -> state.storage().automation().unlocked().contains("butchery_book");
 			case REPAIR_AUTOMATION -> state.storage().automation().unlocked().contains("repair_book");
 			case GROVE_AUTOMATION -> state.storage().automation().unlocked().contains("grove");
+			case LIQUID_STORAGE -> state.storage().automation().unlocked().contains(LiquidStorage.BOOK);
 			case LOADOUT -> state.storage().automation().loadoutBookInstalled();
 			case STORAGE -> state.storage().revealed();
 			case CRAFTING -> state.crafting().revealed();
 			case GREENHOUSE -> state.greenhouse().revealed();
 			case KITCHEN -> state.kitchen().revealed();
+			case BREWING -> state.brewing().revealed();
 			case ARBORETUM -> state.arboretum().revealed();
 			case SMELTING -> state.smelting().revealed();
 		};
@@ -61,14 +66,19 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("replant")));
 			case ENCHANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("equipment")));
 			case KITCHEN_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("kitchen_book")));
+			case ALCHEMY -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(AlchemicalGarden.BOOK)));
+			case ALCHEMY_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(AlchemicalGarden.AUTO)));
+			case BREW_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("brew_book")));
 			case BUTCHERY_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("butchery_book")));
 			case REPAIR_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("repair_book")));
 			case GROVE_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("grove")));
+			case LIQUID_STORAGE -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(LiquidStorage.BOOK)));
 			case LOADOUT -> state.withStorage(state.storage().withAutomation(state.storage().automation().installLoadoutBook()));
 			case STORAGE -> state.withStorage(state.storage().reveal());
 			case CRAFTING -> state.withCrafting(state.crafting().reveal());
 			case GREENHOUSE -> state.withGreenhouse(state.greenhouse().reveal());
 			case KITCHEN -> state.withKitchen(state.kitchen().reveal());
+			case BREWING -> state.withBrewing(state.brewing().reveal());
 			case ARBORETUM -> state.withArboretum(state.arboretum().reveal());
 			case SMELTING -> state.withSmelting(state.smelting().reveal());
 		};
@@ -92,9 +102,13 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.replant_automation"));
 			case ENCHANT_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.enchant_automation"));
 			case KITCHEN_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.kitchen_automation"));
+			case ALCHEMY -> List.of(Component.translatable("book.portable_pocket_cabin.alchemy"));
+			case ALCHEMY_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.alchemy_automation"));
+			case BREW_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.brew_automation"));
 			case BUTCHERY_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.butchery_automation"));
 			case REPAIR_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.repair_automation"));
 			case GROVE_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.grove_automation"));
+			case LIQUID_STORAGE -> List.of(Component.translatable("book.portable_pocket_cabin.liquid_storage"));
 			case LOADOUT -> List.of(Component.translatable("book.portable_pocket_cabin.loadout"));
 			case STORAGE -> List.of(Component.translatable("book.portable_pocket_cabin.storage"));
 			case CRAFTING -> List.of(
@@ -103,6 +117,7 @@ final class CabinBookItem extends Item {
 				Component.translatable("book.portable_pocket_cabin.smithing"));
 			case GREENHOUSE -> List.of(Component.translatable("book.portable_pocket_cabin.greenhouse"));
 			case KITCHEN -> List.of(Component.translatable("book.portable_pocket_cabin.kitchen"));
+			case BREWING -> List.of(Component.translatable("book.portable_pocket_cabin.brewing"));
 			case SMELTING -> java.util.stream.IntStream.rangeClosed(1, 3)
 				.<Component>mapToObj(level -> Component.translatable("book.portable_pocket_cabin.smelting_" + level)).toList();
 			case ARBORETUM -> java.util.stream.IntStream.rangeClosed(1, CabinArboretumState.MAX_LEVEL)

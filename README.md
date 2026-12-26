@@ -31,10 +31,12 @@ Trade with the **Book Vendor** for an immediate purchase. Each vendor stocks one
 | Cabin book | Favored by | Base emeralds | Expert order | Master order |
 |---|---|---:|---:|---:|
 | Storage | Plains, snowy | 12 | 36 | 28 |
+| Liquid Storage | Any biome | 16 | 48 | 40 |
 | Crafting | Plains, snowy | 12 | 36 | 28 |
 | Kitchen | Savanna | 16 | 48 | 40 |
 | Loadout | Savanna | 16 | 48 | 40 |
-| Automation (nine titles) | Any biome | 20 | 60 | 52 |
+| Automation (ten titles) | Any biome | 20 | 60 | 52 |
+| Potion Room | Any biome | 20 | 60 | 52 |
 | Smelting | Desert, taiga | 16 | 48 | 40 |
 | Greenhouse | Jungle, swamp | 20 | 60 | 52 |
 | Enchanting | Desert | 24 | 64 | 56 |
@@ -67,6 +69,43 @@ Install a Greenhouse Cabin Book through the **Books** tab, then fund the next pu
 For development, obtain the book with `/give @s portable_pocket_cabin:greenhouse_book`. [Greenhouse implementation notes](docs/greenhouse.md) describe packed growth, supported plants, optional ingredients, and verification.
 
 Install an Arboretum Book, then fund the next purchase in the Arboretum category. The first purchase needs 5×5 main space and puts a door in the west corridor's south wall, past the greenhouse. The door leads into the cabin's own grove: 7×7 with nine blocks of clear height, then 19×19 with twelve, then 29×29 with fifteen, behind glass walls and under a glass roof, with a wooden wall around the door. Each size costs wall logs, glass, and four kinds of sapling, and keeps everything already growing. The planting board has two pages. On **Teach**, place 15 saplings of a tree in the slot and press Teach; any vanilla tree or the mod's fruit and spice trees can be taught, and leftover saplings come back when the board closes. On **Plant**, the taught trees show as a grid of saplings: click one to plant it or stop, one, two, or three at a time by size. The grove plants a fixed grid of 4, 20, or 42 spots, mixing the chosen types, and replants a felled spot 30 seconds later. Its leaves and planted saplings give no saplings back, but logs, sticks, apples, and fruit drop as usual. While the cabin is deployed the grove keeps growing whether anyone is there or not; while it is packed the grove waits, then catches up when the cabin is set down again. Packing moves anyone in the grove outside, as it does for the cabin. The grove stands in the cabin's own woodland, which you can see through the glass from the first size. The last purchase, Woodlands, takes the roof and glass walls away: the wooden wall with the door stays standing on its own, the grove plants four tree types, and its rows loosen into a 51×51 transition where your trees mix with the woodland's own. Beyond lie gentle hills and ponds: oak forest to the south, birch to the west, flower forest to the east, taiga to the northwest and snowy taiga to the northeast, with dark forest, old birch, cherry and pine further out, and wider forests of every kind beyond. An apple and plum orchard lies about 260 blocks west and an orange and apricot orchard as far east. The woodland grows wild fruit, berries and herbs, and only gentle animals live there: cows, pigs, sheep, chickens, rabbits, foxes, and bees around their nests. It runs about 16,000 blocks out before it thins and turns you back. Deep in the woodland, from about 700 blocks out and a few hundred blocks apart, small lamp-lit clearings hold a door home: a short dirt path leads in, and using the door from either side brings anyone back beside the grove's door. The woodland looks after itself. A tree you fell replants from its own sapling 30 seconds later, and orchard rows replant their own fruit trees. Each time everyone has left, a third of what was built in the woodland vanishes without drops (chests and other containers, with their contents, only after four such visits), a third of the dug ground fills back in, and logs left floating from felled trees go. Builds in the grove itself are never touched. For development, use `/give @s portable_pocket_cabin:arboretum_book`.
+
+### Alchemical garden
+
+Build a greenhouse and central storage, then install the **Alchemical Garden Book** from a book vendor. Open [Farm → Alchemical garden](screenshots/cabin/automation/cabin-automation-alchemy-farm.png) in the automation panel. The owner buys the first two [wall pedestals](screenshots/cabin/automation/cabin-automation-alchemy-room.png) for 8 blackstone and 4 amethyst shards. Each tier costs that amount multiplied by the tier number. The five tiers provide 2, 4, 6, 9 and 12 pedestals without using any planting space.
+
+Use a pedestal to [choose a culture](screenshots/cabin/automation/cabin-automation-alchemy-setup.png). Hover over the output for its story. The owner pays setup materials once per culture on each pedestal. Switch between learned cultures for free after harvesting and turning off automation. Anyone with household storage access can start a manual cycle and collect the harvest into storage. Mature cultures wait until collected.
+
+| Tier | Culture | Setup materials | Per cycle | Harvest |
+| --- | --- | --- | --- | --- |
+| 1 | Luminous fungi | 16 glowstone dust, 4 shroomlights, 4 warped fungi, 8 bone meal | 2 Nether wart, 2 bone meal | 4–8 glowstone dust in 30 min |
+| 2 | Blaze crystal | 8 blaze rods, 4 magma blocks, 16 amethyst shards, 16 blackstone | 1 lava bucket, 2 Nether wart | 2 blaze powder in 20 min |
+| 3 | Magma culture | 8 magma cream, 4 slimeballs, 4 magma blocks, 1 cauldron | 1 lava bucket, 4 rotten flesh, 2 Nether wart | 3–5 magma cream in 30 min |
+| 4 | Quartz bed | 32 Nether quartz, 8 amethyst shards, 8 smooth basalt, 4 magma blocks | 1 lava bucket, 8 netherrack | 8–12 Nether quartz in 40 min |
+
+All costs come from central storage and respect protections and reserves. Supply lava in shared liquid storage or leave filled buckets in item storage. The garden returns empty buckets when it uses physical ones. Harvests give ordinary vanilla items. Fortune and bone meal cannot speed up the timer or boost yields.
+
+Install the separate **Alchemical Automation Book** to [automate individual pedestals](screenshots/cabin/automation/cabin-automation-alchemy-growing.png). Pedestals growing the same product share a minimum and maximum. Production starts below the minimum and counts growing automatic batches toward the maximum. The last whole batch may exceed the target. Full storage holds the paid harvest safely. Growth uses server ticks and catches up on deployment, including time spent packed while the server ran.
+
+### Potion room and brewing automation
+
+Install the **Potion Room Book**, expand the main room to at least 5×5 and fund **Potions** in Cabin Upgrades. The [5×5 potion room](screenshots/cabin/automation/cabin-brewing-room.png) opens north of the east corridor, opposite the kitchen. The first tier provides a protected stand, a lectern, a water basin for glass bottles and a vanilla display shelf. Upgrades replace upper shelves with more brewing stands. All household members can brew immediately.
+
+Open the lectern or a stand to browse [vanilla routes](screenshots/cabin/automation/cabin-brewing-manual.png). Hover over the finished potion for effects and duration. The arrows cycle through 134 reachable variants, including extended, strong, splash and lingering forms. Numbers under reagents show available quantities. Use **Stand** to select a stand, **Step** to choose an intermediate, and **Start step** to prepare one to three bottles. Supply the next step yourself when the stand finishes. The panel uses plain matching items from your inventory first, then available central storage. **Open stand** or sneak-use the block to work directly in the [vanilla stand](screenshots/cabin/automation/cabin-brewing-stand.png). You can do all of this without storage or automation.
+
+For automatic brewing, install central storage and a separate **Brewing Automation Book**. Open **Automate** in the room or **Brew** on the central panel. The owner buys automation tiers in order with amethyst shards from storage. Each requires at least the corresponding room tier.
+
+| Tier | Brewing stands | Active variants | Shards for this tier |
+|---|---:|---:|---:|
+| 1 | 1 | 2 | 8 |
+| 2 | 2 | 4 | 16 |
+| 3 | 3 | 6 | 24 |
+| 4 | 4 | 8 | 32 |
+| 5 | 6 | 12 | 40 |
+
+The owner [deposits three matching potions](screenshots/cabin/automation/cabin-brewing-pledge.png) from central storage to enable one exact variant. **Reclaim** returns all three after any order finishes or is cancelled. Named and modified potions stay untouched. Each active recipe automatically handles its intermediate steps. Household members may order bottles, and missing loadout potions can trigger orders for the next visit. **Keep stock** starts below the minimum and refills to the maximum. Efficient batches round up to multiples of three. **Exact** uses the requested count even when the last batch is smaller.
+
+Each [running job](screenshots/cabin/automation/cabin-brewing-stock.png) occupies a physical stand and uses water bottles or glass bottles filled from liquid storage or the basin. One ordinary blaze powder fuels 20 steps. Each step takes 20 seconds at normal server speed and consumes one reagent. Explicit locks and reserves apply. A full store leaves finished bottles in the stand until space opens. Cancelling leaves loaded items in place. If someone changes a batch, the cabin stops collecting it. The queue catches up on elapsed server ticks after unpacking or reloading, with no credit for time the server was stopped.
 
 ### Cooking
 
@@ -208,7 +247,16 @@ The lifecycle commands `/cabin preview`, `/cabin deploy`, and `/cabin pack` rema
 
 Central storage requires a Storage Cabin Book. The owner opens the interior Lodestone, selects Books, places the book in the input slot, and clicks Install Book to reveal all six capacity levels. Fund and install the first level in the Storage tab. The protected bookshelf on the opposite wall opens storage for owners and residents. The browser provides Search, Creative categories, Miscellaneous, and Inventory tabs. Fill moves eligible missing materials from storage into the selected upgrade fund.
 
-Operators can give the storage book with `/give @s portable_pocket_cabin:storage_book`.
+[Identical items](screenshots/cabin/storage/cabin-storage-identical.png) share a total even for tools, buckets and potions. Names, damage, enchantments and all other item data must match. Capacity and withdrawals use ordinary Minecraft stack sizes. Existing worlds convert to the grouped save format on their next save. Back up your world before upgrading if you may want to return to an earlier version.
+
+**Liquid storage.** Install a separate [Liquid Storage Book](screenshots/cabin/books/cabin-books-liquid-storage.png) to add a [bucket tab](screenshots/cabin/storage/cabin-storage-liquids.png) to central storage. All liquids share one meter. Storage levels 1–6 hold 64, 256, 1,024, 4,096, 16,384 and 715,827,882 buckets respectively. One bucket equals three bottles. Hover over the meter for the exact total.
+
+- Deposit ordinary filled containers to store their contents and return the empties to item storage. This includes water buckets and water bottles, milk, lava, honey, blood, juices, oils, vinegar, dairy and bottled cooking ingredients. Finished potions and customised items stay intact. If either the contents or empties cannot fit, storage tries to keep the original items.
+- Owners and residents can search the tab or use the arrows and mouse wheel. **Fill** spends one matching empty from your inventory or storage and puts the filled item in your inventory. **Drain** empties one matching container from either location. Water has two views, one for each container size.
+- Owners can switch **Auto** off for individual liquids, **Lock** a supply against automatic use, or set a **Reserve** and a **Collect to** limit. Zero removes the collection limit. The limit applies to automatic collection such as bleeding carcasses. Players can still deposit more. Shift-click the adjustment buttons to change 64 containers at once.
+- Kitchen automation can pipe water and oil directly into cooking stations. Butchery can collect blood directly and falls back to bottles. Recipe fills, loadouts and furnace fuel use real empty containers from storage to draw bottled ingredients or lava. Furnaces use stored lava as fallback fuel and automated jobs return the actual bucket when there is room.
+
+Operators can give the books with `/give @s portable_pocket_cabin:storage_book` and `/give @s portable_pocket_cabin:liquid_storage_book`.
 
 ### Personal entry loadouts
 
@@ -229,9 +277,9 @@ The cabin respects locked armor and automatic withdrawal reserves. Gear can have
 
 ### Room automation
 
-Open **Central storage → Inventory → Automation**. You can also sneak-use a crafting station, a smelter, the block under the greenhouse entrance or the grove planting board. These shortcuts open the same [Automation Control Panel](screenshots/cabin/automation/cabin-automation-stock.png). The owner changes settings and places orders. Residents can inspect progress. Guests cannot access storage or automation.
+Open **Central storage → Inventory → Automation**. You can also sneak-use a crafting station, a smelter, the block under the greenhouse entrance or the grove planting board. These shortcuts open the same [Automation Control Panel](screenshots/cabin/automation/cabin-automation-stock.png). The owner changes settings and places orders. Residents can inspect progress and request one-off orders for active potions. Guests cannot access storage or automation.
 
-1. Install central storage and the corresponding room. Buy a **Crafting, Smelting, Harvest, Replanting, Grove, Enchanting, Repair, Kitchen or Butchery Automation Book** from a book vendor, then install it in **Cabin Upgrades → Books**. Existing room unlocks are retained.
+1. Install central storage and the corresponding room. Buy a **Crafting, Smelting, Harvest, Replanting, Grove, Enchanting, Repair, Kitchen, Butchery or Brewing Automation Book** from a book vendor, then install it in **Cabin Upgrades → Books**. Existing room unlocks are retained.
 2. For crafting and smelting, make the product yourself first. The list uses your Minecraft crafted-item statistics, including manually collected furnace output. Choose a fixed-output recipe, put plain finished samples in central storage and confirm **Learn**. This consumes the displayed payment once for that recipe in this cabin. Unstackable equipment, diamonds and netherite ingots cost one. A batch yielding four or more costs 20 samples. Other recipes cost four. Servers can override individual prices in `config/portable-pocket-cabin-automation.properties` with entries such as `minecraft\:torch=20` and `minecraft\:diamond_pickaxe=1` (1–64, restart to apply).
 3. **On demand** allows one-time orders of 1–64 batches and lets other jobs request this recipe as an intermediate. **Keep stock** also starts an order when storage drops below Min, then runs to Max. **Disabled** blocks production. Hold Shift with a plus or minus button to change by 16. One recipe per product can own a stock target.
 4. Cycle through ingredients and mark the alternatives you want. **Preferred** tries marked items in storage first. **Restricted** accepts only the marked alternatives for each group you marked. Choosing oak for sticks leaves other required ingredients unaffected. **Automatic** permits all unprotected alternatives.
@@ -349,6 +397,9 @@ PPC_TEST_BOOKSTALL=1 ./gradlew runClientGameTest
 PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
 # Smelting room and furnace panel only:
 PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
+# Potion room, stand and brewing controls
+PPC_TEST_BREW=1 ./gradlew runClientGameTest
+./gradlew runBrewingReloadTest
 # Mail delivery, storage access, and owner collection only:
 PPC_TEST_MAILBOX=1 ./gradlew runClientGameTest
 PPC_TEST_LOADOUT=1 ./gradlew runClientGameTest

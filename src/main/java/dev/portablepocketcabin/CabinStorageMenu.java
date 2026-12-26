@@ -26,7 +26,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	private final ServerPlayer serverPlayer;
 	private final Inventory inventory;
 	private final SimpleContainer display = new SimpleContainer(ENTRY_SLOTS);
-	private final SimpleContainerData data = new SimpleContainerData(4 + ENTRY_SLOTS * 3);
+	private final SimpleContainerData data = new SimpleContainerData(OFFSET + 3 + LiquidStorage.vessels().size() * 7);
 	private final java.util.ArrayList<ItemStack> identities = new java.util.ArrayList<>();
 	private final java.util.Map<CabinStorageState.Identity, Integer> identitySlots = new java.util.HashMap<>();
 	private boolean exhausted;
@@ -70,8 +70,101 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 	int protection(int slot) { return data.get(4 + ENTRY_SLOTS * 2 + slot) / 2; }
 	boolean inbox() { return data.get(3 + ENTRY_SLOTS * 2) != 0; }
 
+	static final int LIQUID_BASE = 16 + ENTRY_SLOTS;
+	private static final int OFFSET = 4 + ENTRY_SLOTS * 3;
+	private LiquidStorage displayedLiquids;
+	int liquidLevel() { return Math.abs(data.get(OFFSET)); }
+	boolean liquidOwner() { return data.get(OFFSET) > 0; }
+	int liquidUsed() { return number(OFFSET + 1); }
+	private int number(int offset) { return (data.get(offset) & 0xffff) | data.get(offset + 1) << 16; }
+	private void number(int offset, int value) {
+		data.set(offset, value & 0xffff);
+		data.set(offset + 1, value >>> 16);
+	}
+	LiquidStorage.Tank tank(int index) {
+		int base = OFFSET + 3 + index * 7;
+		int flags = data.get(base);
+		return new LiquidStorage.Tank(number(base+1), (flags & 1) == 0, (flags & 2) != 0, number(base+3), number(base+5));
+	}
+	private void refreshLiquids(CabinStorageState storage, boolean owner) {
+		data.set(OFFSET, storage != null && storage.hasLiquids() ? owner ? storage.level() : -storage.level() : 0);
+		var liquids = liquidLevel() == 0 ? LiquidStorage.EMPTY : storage.liquids();
+		if (liquids.equals(displayedLiquids)) return;
+		displayedLiquids = liquids;
+		number(OFFSET + 1, liquids.used());
+		int offset = OFFSET + 3;
+		for (var vessel : LiquidStorage.vessels()) {
+			var tank = liquids.get(vessel);
+			data.set(offset, (tank.autoEmpty() ? 0 : 1) | (tank.locked() ? 2 : 0));
+			number(offset+1, tank.amount());
+			number(offset+3, tank.reserve());
+			number(offset+5, tank.cap());
+			offset += 7;
+		}
+	}
+
+	private boolean liquidButton(int button) {
+		int index = button / 16, action = button % 16;
+		if (index >= LiquidStorage.vessels().size() || action > 11 || !getCarried().isEmpty()) return false;
+		var registry = CabinRegistry.get(serverPlayer.level().getServer());
+		synchronized (registry) {
+			var cabin = registry.find(cabinId).orElseThrow();
+			var storage = cabin.upgrades().storage();
+			if (!storage.hasLiquids() || cabin.upgrades().operationInProgress()) return false;
+			var vessel = LiquidStorage.vessels().get(index);
+			if (action < 2) {
+				var main = new java.util.ArrayList<ItemStack>();
+				for (int i=0; i<36; i++) main.add(inventory.getItem(i).copy());
+				var next = exchange(storage, vessel, main, action == 0);
+				if (next == null) {
+					serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(action == 0
+						? "Check liquid level, empty container and inventory space."
+						: "Check filled container and free storage space."), true);
+					return false;
+				}
+				storage = next;
+				for (int i=0; i<36; i++)
+					if (!ItemStack.matches(main.get(i), inventory.getItem(i))) inventory.setItem(i, main.get(i));
+				inventory.setChanged();
+			} else {
+				if (!cabin.owner().equals(serverPlayer.getUUID())) return false;
+				var tank = storage.liquids().get(vessel);
+				int delta = (action % 2 == 0 ? -1 : 1) * (action >= 8 ? 64 : 1) * vessel.units();
+				int target = action >= 8 ? action - 4 : action;
+				int max = LiquidStorage.capacity(storage.level());
+				int reserve = target == 4 || target == 5 ? Math.clamp((long)tank.reserve() + delta, 0, max) : tank.reserve();
+				int cap = target == 6 || target == 7 ? Math.clamp((long)tank.cap() + delta, 0, max) : tank.cap();
+				var next = new LiquidStorage.Tank(tank.amount(), tank.autoEmpty() ^ action == 2, tank.locked() ^ action == 3, reserve, cap);
+				storage = storage.withLiquids(storage.liquids().with(vessel, next));
+			}
+			registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(storage));
+			if (action < 2) checkpoint();
+			else CabinRegistry.flush(serverPlayer.level().getServer());
+			refresh();
+			return true;
+		}
+	}
+
+	/** Work on a private inventory copy. The caller applies both snapshots only on success. */
+	static CabinStorageState exchange(CabinStorageState storage, LiquidStorage.Vessel vessel, List<ItemStack> main, boolean fill) {
+		var next = LiquidStorage.change(storage, vessel, fill ? -1 : 1, false);
+		if (next == null) return null;
+		var input = fill ? vessel.empty() : vessel.filled();
+		var slot = main.stream().filter(stack -> ItemStack.isSameItemSameComponents(stack, input))
+			.min(java.util.Comparator.comparingInt(ItemStack::getCount)).orElse(null);
+		if (slot != null) slot.shrink(1);
+		else {
+			var transfer = next.withdraw(input, 1);
+			if (transfer.moved().isEmpty()) return null;
+			next = transfer.state();
+		}
+		if (fill) return CabinKitchenStorage.insert(main, vessel.filled()).isEmpty() ? next : null;
+		return RoomJobs.put(next, vessel.empty());
+	}
+
 	@Override public boolean clickMenuButton(Player player, int button) {
-		if (serverPlayer == null || !stillValid(player) || button < 0 || button >= 16+ENTRY_SLOTS) return false;
+		if (serverPlayer == null || !stillValid(player) || button < 0) return false;
+		if (button >= LIQUID_BASE) return liquidButton(button - LIQUID_BASE);
 		if (button==4) return getCarried().isEmpty() && AutomationMenu.open(serverPlayer,cabinId,AutomationMenu.CRAFT,null);
 		if (button>=16) {
 			int slot=button-16;
@@ -207,6 +300,7 @@ final class CabinStorageMenu extends AbstractContainerMenu {
 		boolean allowed = CabinStorage.mayUse(cabin, serverPlayer.getUUID());
 		data.set(3 + ENTRY_SLOTS * 2, allowed && cabin.owner().equals(serverPlayer.getUUID())
 			&& CabinMailbox.installed(serverPlayer.level().getServer(), cabin) ? 1 : 0);
+		refreshLiquids(allowed ? cabin.upgrades().storage() : null, allowed && cabin.owner().equals(serverPlayer.getUUID()));
 		List<ItemStack> stacks = allowed ? cabin.upgrades().storage().stacks() : List.of();
 		int capacity = allowed ? cabin.upgrades().storage().capacity() : 0;
 		var policy = allowed ? cabin.upgrades().storage().automation().policy() : ProductionPolicy.EMPTY;

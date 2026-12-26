@@ -26,6 +26,7 @@
     "ArboretumTreeMixin",
     "WoodlandPlacementMixin",
     "FurnaceReceiptMixin",
+    "BrewingReceiptMixin",
     "CabinSmeltingRecipeMixin"
   ],
   "injectors": {

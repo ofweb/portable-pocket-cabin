@@ -156,7 +156,7 @@ final class ProductionQueue {
 		for (int i=0; i<32 && now-last>=20; i++) {
 			var next = advance(level,CabinRegistry.copyUpgrades(cabin,cabin.upgrades().withStorage(storage)),20,plans);
 			last += 20;
-			if (next == storage || next.automation().jobs().isEmpty() && !KitchenProduction.active(next.automation())) {
+			if (next == storage || next.automation().jobs().isEmpty() && !KitchenProduction.active(next.automation()) && !BrewingProduction.stock(next.automation())) {
 				last = now;
 				storage = next;
 				break;
@@ -182,6 +182,7 @@ final class ProductionQueue {
 			int batches = Math.ceilDiv(rule.max()-stock,product.result().getCount());
 			jobs.add(new Job(product.room(),product.key(),Identifier.withDefaultNamespace("air"),1,batches,0,true,product.key()));
 		}
+		BrewingProduction.restock(level,storage,jobs);
 		KitchenProduction.restock(level,storage,jobs);
 		GearProduction.restock(level,cabin,storage,jobs);
 		jobs.sort(Comparator.comparing((Job job) -> job.batch().isEmpty()).thenComparing(Job::stock));
@@ -199,6 +200,13 @@ final class ProductionQueue {
 		var used = new HashSet<String>();
 		for (var job : queue(level,cabin,storage)) {
 			var state = storage.automation();
+			if (job.room().equals(BrewingPlans.ROOM)) {
+				var update = BrewingProduction.advance(level,cabin,storage,job,ticks);
+				if (update.storage()!=storage) plans.clear();
+				storage = update.storage();
+				if (update.job()!=null) next.add(update.job());
+				continue;
+			}
 			if (job.room().equals(KitchenPlans.KITCHEN) || job.room().equals(KitchenPlans.BUTCHERY)) {
 				var update=new KitchenProduction(level,cabin,storage).advance(job,true);
 				if (update.storage()!=storage) plans.clear();

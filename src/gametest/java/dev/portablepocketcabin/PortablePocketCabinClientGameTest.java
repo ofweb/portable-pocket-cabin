@@ -51,6 +51,15 @@ public final class PortablePocketCabinClientGameTest
         context.getInput().resizeWindow(1280, 800);
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
+        if ("1".equals(System.getenv("PPC_TEST_LIQUIDS"))) {
+            captureLiquids(context);
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_ALCHEMY"))) { captureAlchemy(context); return; }
+        if ("1".equals(System.getenv("PPC_TEST_BREW"))) {
+            captureBrewing(context);
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_KITCHEN_AUTOMATION"))) {
             captureKitchenControls(context);
             return;
@@ -78,6 +87,7 @@ public final class PortablePocketCabinClientGameTest
             return;
         }
         if (captureAll) {
+            captureLiquids(context);
             captureGear(context);
             captureAutomation(context);
             captureLoadout(context);
@@ -1955,6 +1965,154 @@ public final class PortablePocketCabinClientGameTest
         }
     }
 
+    private static void captureAlchemy(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world,false);
+            world.getServer().runOnServer(server -> {
+                var registry=CabinRegistry.get(server);
+                var player=world.getConnection().getServerPlayer();
+                var cabin=registry.find(id).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(),cabin,5);
+                cabin=registry.expandGeneralSpace(id,cabin.owner(),3,5,21);
+                registry.updateUpgradeState(id,cabin.upgrades().withGreenhouse(CabinGreenhouseState.EMPTY.reveal()));
+                install(server,player,id,CabinUpgradeState.Target.greenhouse(1),CabinUpgradeCatalog.greenhouseRequirements(1));
+                var storage=new CabinStorageState(true,1,List.of(new ItemStack(Items.BLACKSTONE,64),
+                    new ItemStack(Items.AMETHYST_SHARD,64),new ItemStack(Items.GLOWSTONE_DUST,16),
+                    new ItemStack(Items.SHROOMLIGHT,4),new ItemStack(Items.WARPED_FUNGUS,4),
+                    new ItemStack(Items.BONE_MEAL,32),new ItemStack(Items.NETHER_WART,32)))
+                    .withAutomation(CabinAutomationState.EMPTY.install(AlchemicalGarden.BOOK).install(AlchemicalGarden.AUTO));
+                registry.updateUpgradeState(id,registry.find(id).orElseThrow().upgrades().withStorage(storage));
+                player.closeContainer();
+                check(AutomationMenu.open(player,id,AutomationMenu.GARDEN,null),"Open Farm");
+            });
+            java.util.function.IntConsumer click = button -> {
+                context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,button));
+                context.waitTicks(6);
+            };
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            capture(context,"cabin-automation-alchemy-farm");
+            click.accept(AutomationMenu.ALCHEMY);
+            context.waitFor(c -> c.gui.screen() instanceof AlchemyScreen);
+            click.accept(AlchemyMenu.BUY);
+            click.accept(AlchemyMenu.BUY);
+            capture(context,"cabin-automation-alchemy-setup");
+            click.accept(AlchemyMenu.PLANT);
+            click.accept(AlchemyMenu.PLANT);
+            click.accept(AlchemyMenu.RUN);
+            click.accept(AlchemyMenu.TOGGLE);
+            capture(context,"cabin-automation-alchemy-growing");
+            world.getServer().runOnServer(server -> {
+                var registry=CabinRegistry.get(server);
+                var player=world.getConnection().getServerPlayer();
+                player.closeContainer();
+                var cabin=registry.find(id).orElseThrow();
+                check(cabin.upgrades().greenhouse().garden().plots().getFirst().auto(),"Started automatic growth");
+                var plots=new java.util.ArrayList<AlchemicalGarden.Plot>();
+                for(int i=0;i<12;i++){
+                    int k=i/2%4;
+                    plots.add(new AlchemicalGarden.Plot(1<<k,k,false,0,AlchemicalGarden.Culture.values()[k].min));
+                }
+                var change=new AlchemicalGarden.Change(new AlchemicalGarden(5,plots,java.util.Map.of()),cabin.upgrades().storage());
+                cabin=registry.updateUpgradeState(id,change.apply(cabin.upgrades()));
+                AlchemicalGarden.display(player.level(),cabin,server.overworld().getGameTime());
+                var pos=AlchemicalGarden.position(cabin,4);
+                player.teleportTo(player.level(),pos.getX()+3.6,pos.getY()-1,pos.getZ(),Set.of(),90,2,false);
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(24);
+            capture(context,"cabin-automation-alchemy-room");
+        }
+    }
+
+    private static void captureBrewing(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID cabinId = createCabin(world, false);
+            world.getServer().runOnServer(server -> {
+                var registry = CabinRegistry.get(server);
+                var player = world.getConnection().getServerPlayer();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var cabin = registry.find(cabinId).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(), cabin, 5);
+                cabin = registry.expandGeneralSpace(cabinId, cabin.owner(), 3, 5, 21);
+                registry.updateUpgradeState(cabinId, cabin.upgrades().withStorage(cabin.upgrades().storage().reveal())
+                    .withBrewing(CabinBrewingState.EMPTY.reveal()));
+                install(server, player, cabinId, CabinUpgradeState.Target.brewing(1),
+                    CabinUpgradeCatalog.brewingRequirements(registry.find(cabinId).orElseThrow(),1));
+                cabin = registry.find(cabinId).orElseThrow();
+                var stand = CabinBrewing.stands(cabin,1).getFirst();
+                player.teleportTo(player.level(), stand.getX()+2.5,stand.getY()-1,stand.getZ()+.5,Set.of(),90,8,false);
+                player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE,3));
+                player.getInventory().add(new ItemStack(Items.BLAZE_POWDER));
+                player.getInventory().add(new ItemStack(Items.NETHER_WART));
+                player.getInventory().add(new ItemStack(Items.GLISTERING_MELON_SLICE));
+                player.closeContainer();
+                check(BrewingMenu.open(player,cabinId,0,false),"Manual brewing opens before storage");
+            });
+            java.util.function.IntConsumer click = button -> {
+                context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,button));
+                context.waitTicks(6);
+            };
+            context.waitFor(c -> c.gui.screen() instanceof BrewingScreen);
+            context.waitFor(c -> ((BrewingMenu)c.player.containerMenu).on(BrewingMenu.Field.VALID));
+            capture(context,"cabin-brewing-manual");
+            click.accept(BrewingMenu.FILL);
+            click.accept(BrewingMenu.VANILLA);
+            context.waitFor(c -> c.player.containerMenu instanceof net.minecraft.world.inventory.BrewingStandMenu);
+            capture(context,"cabin-brewing-stand");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.closeContainer();
+                var registry = CabinRegistry.get(server);
+                install(server, player, cabinId, CabinUpgradeState.Target.storage(1), CabinUpgradeCatalog.storageRequirements(1));
+                var cabin = registry.find(cabinId).orElseThrow();
+                install(server, player, cabinId, CabinUpgradeState.Target.brewing(2), CabinUpgradeCatalog.brewingRequirements(cabin,2));
+                cabin = registry.find(cabinId).orElseThrow();
+                var potion=BrewingRecipes.of(player.level()).routes.get(PortablePocketCabin.id("brew/potion/healing")).output();
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.AMETHYST_SHARD,32),
+                    new ItemStack(Items.GLASS_BOTTLE,6),new ItemStack(Items.BLAZE_POWDER),new ItemStack(Items.NETHER_WART,2),
+                    new ItemStack(Items.GLISTERING_MELON_SLICE,2),potion,potion,potion))
+                    .withAutomation(CabinAutomationState.EMPTY.install(BrewingPlans.BOOK));
+                registry.updateUpgradeState(cabinId,cabin.upgrades().withStorage(storage));
+                check(AutomationMenu.open(player,cabinId,AutomationMenu.CRAFT,null),"Central panel opens");
+            });
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            capture(context,"cabin-brewing-access");
+            click.accept(AutomationMenu.BREW);
+            context.waitFor(c -> c.gui.screen() instanceof BrewingScreen);
+            click.accept(BrewingMenu.BUY);
+            click.accept(BrewingMenu.BUY);
+            click.accept(BrewingMenu.DEPOSIT);
+            capture(context,"cabin-brewing-pledge");
+            click.accept(BrewingMenu.DEPOSIT);
+            click.accept(BrewingMenu.MODE);
+            context.waitFor(c -> ((BrewingMenu)c.player.containerMenu).on(BrewingMenu.Field.JOB));
+            context.waitTicks(45);
+            capture(context,"cabin-brewing-stock");
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                player.closeContainer();
+                var registry = CabinRegistry.get(server);
+                for (int tier=3;tier<=5;tier++) install(server,player,cabinId,CabinUpgradeState.Target.brewing(tier),
+                    CabinUpgradeCatalog.brewingRequirements(registry.find(cabinId).orElseThrow(),tier));
+                var cabin = registry.find(cabinId).orElseThrow();
+                var level = player.level();
+                var shelf = (net.minecraft.world.level.block.entity.ShelfBlockEntity)level.getBlockEntity(CabinBrewing.display(cabin));
+                var recipes = BrewingRecipes.of(level);
+                int i=0;
+                for (var name : List.of("healing","swiftness","poison"))
+                    shelf.setItem(i++,recipes.routes.get(PortablePocketCabin.id("brew/potion/"+name)).output().copy());
+                shelf.setChanged();
+                var entrance = PocketDimension.cellCenter(cabin.cellIndex()).offset(CabinBrewing.space(cabin).entrance());
+                player.teleportTo(level,entrance.getX()+.5,entrance.getY(),entrance.getZ()+.3,Set.of(),180,5,false);
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(24);
+            capture(context,"cabin-brewing-room");
+        }
+    }
+
     private static void captureKitchenControls(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             UUID cabinId = createCabin(world, false);
@@ -2214,6 +2372,54 @@ public final class PortablePocketCabinClientGameTest
                 var player = world.getConnection().getServerPlayer();
                 player.closeContainer();
             });
+        }
+    }
+
+    private static void captureLiquids(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world, false);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var storage = new CabinStorageState(true,1,List.of(new ItemStack(Items.BUCKET,4),
+                    new ItemStack(Items.IRON_PICKAXE),new ItemStack(Items.IRON_PICKAXE)));
+                registry.updateUpgradeState(id,cabin.upgrades().withStorage(storage));
+                CabinStorage.placeControl(player.level(),cabin,3);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(7,new ItemStack(CabinItems.LIQUID_STORAGE_BOOK,2));
+            });
+            open(context,world,id);
+            selectBooks(context,world);
+            inputBook(context,world,7);
+            capture(context,"cabin-books-liquid-storage");
+            installBook(context,world);
+            world.getServer().runOnServer(server -> {
+                var player = world.getConnection().getServerPlayer();
+                var menu = (CabinUpgradeMenu)player.containerMenu;
+                check(!menu.clickMenuButton(player,CabinUpgradeMenu.BUTTON_INSTALL_BOOK) && menu.bookStack().getCount()==1,
+                    "Duplicate installation does not spend the spare book");
+                player.closeContainer();
+                var registry = CabinRegistry.get(server);
+                var cabin = registry.find(id).orElseThrow();
+                var storage = cabin.upgrades().storage();
+                check(storage.hasLiquids(),"Installed liquid storage");
+                storage = LiquidStorage.change(storage,LiquidStorage.find(new ItemStack(Items.WATER_BUCKET)),24,false);
+                storage = LiquidStorage.change(storage,LiquidStorage.find(new ItemStack(Items.LAVA_BUCKET)),7,false);
+                registry.updateUpgradeState(id,cabin.upgrades().withStorage(storage));
+                CabinStorage.open(player,registry.find(id).orElseThrow());
+            });
+            context.waitFor(c -> c.gui.screen() instanceof CabinStorageScreen && ((CabinStorageMenu)c.player.containerMenu).liquidUsed()==93);
+            capture(context,"cabin-storage-identical");
+            context.runOnClient(c -> ((CabinStorageScreen)c.gui.screen()).showLiquids());
+            context.waitTicks(5);
+            context.runOnClient(c -> {
+                c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,CabinStorageMenu.LIQUID_BASE);
+                c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,CabinStorageMenu.LIQUID_BASE+5);
+            });
+            context.waitFor(c -> ((CabinStorageMenu)c.player.containerMenu).tank(0).reserve()==3
+                && ((CabinStorageMenu)c.player.containerMenu).liquidUsed()==90 && c.player.getInventory().countItem(Items.WATER_BUCKET)==1);
+            capture(context,"cabin-storage-liquids");
         }
     }
 
