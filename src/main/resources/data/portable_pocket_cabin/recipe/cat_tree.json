@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:string",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "WWW",
+    " T ",
+    "PPP"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:cat_tree"
+  }
+}

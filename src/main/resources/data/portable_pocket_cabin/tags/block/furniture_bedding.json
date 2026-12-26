@@ -1,0 +1,17 @@
+{
+  "values": [
+    "portable_pocket_cabin:armchair",
+    "portable_pocket_cabin:sofa",
+    "portable_pocket_cabin:woven_rug",
+    "portable_pocket_cabin:rocking_chair",
+    "portable_pocket_cabin:dining_chair",
+    {
+      "id": "#mcwfurnitures:couch",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:chaise",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "portable_pocket_cabin:block/grand_fireplace_beam",
+  "textures": {
+    "stone": "minecraft:block/deepslate_bricks",
+    "rim": "minecraft:block/polished_deepslate",
+    "plaque": "minecraft:block/chiseled_deepslate",
+    "beam": "minecraft:block/stripped_oak_log"
+  }
+}

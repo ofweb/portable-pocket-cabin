@@ -36,6 +36,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +50,104 @@ public final class PortablePocketCabinClientGameTest
     @Override
     public void runTest(ClientGameTestContext context) {
         context.getInput().resizeWindow(1280, 800);
+        if ("1".equals(System.getenv("PPC_TEST_HOUSE_CAT"))) {
+            try (var world = context.worldBuilder().create()) {
+                var id = createCabin(world, false);
+                HouseCatClientTest.run(context, world, id);
+            }
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_CAT_BLINK"))) {
+            try (var world = context.worldBuilder().create()) {
+                createCabin(world, false);
+                CatBlinkTest.run(context, world);
+            }
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_CAT_GROOMING"))) {
+            try (var world = context.worldBuilder().create()) {
+                createCabin(world, false);
+                CatGroomingTest.run(context, world);
+            }
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_CAT_STRETCH"))) {
+            try (var world = context.worldBuilder().create()) {
+                createCabin(world, false);
+                CatStretchTest.run(context, world);
+            }
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_CAT_KNEADING"))) {
+            try (var world = context.worldBuilder().create()) {
+                createCabin(world, false);
+                CatKneadingTest.run(context, world);
+            }
+            return;
+        }
+        if ("1".equals(System.getenv("PPC_TEST_FURNITURE"))) { FurnitureClientTest.run(context); return; }
+        if ("1".equals(System.getenv("PPC_TEST_FIREPLACE"))) {
+            try (var world = context.worldBuilder().create()) {
+                context.runOnClient(mc -> { if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
+                world.getServer().runOnServer(server -> {
+                    var p = world.getConnection().getServerPlayer();
+                    var level = server.overworld();
+                    for (int x = -6; x <= 6; x++) {
+                        for (int z = -2; z <= 6; z++)
+                            level.setBlockAndUpdate(new BlockPos(x, 179, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                        for (int y = 180; y <= 184; y++)
+                            level.setBlockAndUpdate(new BlockPos(x, y, -1), Blocks.OAK_PLANKS.defaultBlockState());
+                    }
+                    level.setBlockAndUpdate(new BlockPos(0, 180, 0), FireplaceBlock.FIREPLACE.defaultBlockState()
+                        .setValue(FireplaceBlock.FACING, net.minecraft.core.Direction.SOUTH));
+                    level.setBlockAndUpdate(new BlockPos(0, 181, 0), Blocks.POTTED_POPPY.defaultBlockState());
+                    p.teleportTo(level, .5, 180, 3, java.util.Set.of(), 180, 20, false);
+                });
+                context.waitFor(mc -> mc.level.getBlockState(new BlockPos(0, 180, 0)).is(FireplaceBlock.FIREPLACE));
+                context.waitTicks(35);
+                context.takeScreenshot(TestScreenshotOptions.of("fireplace").disableCounterPrefix());
+                var base = new BlockPos(0, 180, 0);
+                world.getServer().runOnServer(server -> {
+                    var p = world.getConnection().getServerPlayer();
+                    var level = server.overworld();
+                    p.teleportTo(level, .5, 180, 4, java.util.Set.of(), 180, 3, false);
+                    for (int x = -6; x <= 6; x++) {
+                        for (int z = -1; z <= 6; z++)
+                            level.setBlockAndUpdate(new BlockPos(x, 184, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                        if (Math.abs(x) == 2) {
+                            for (int y = 180; y <= 183; y++)
+                                level.setBlockAndUpdate(new BlockPos(x, y, -1), Blocks.SPRUCE_LOG.defaultBlockState());
+                        }
+                        if (Math.abs(x) <= 1) {
+                            for (int z = 1; z <= 2; z++)
+                                level.setBlockAndUpdate(new BlockPos(x, 180, z), Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.RED).defaultBlockState());
+                        }
+                    }
+                    level.removeBlock(base.above(), false);
+                    level.removeBlock(base, false);
+                    var item = new ItemStack(GrandFireplace.HEARTH);
+                    var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(base.below()),
+                        Direction.UP, base.below(), false);
+                    var placement = new net.minecraft.world.item.context.BlockPlaceContext(p,
+                        net.minecraft.world.InteractionHand.MAIN_HAND, item, hit);
+                    if (!((net.minecraft.world.item.BlockItem)item.getItem()).place(placement).consumesAction())
+                        throw new AssertionError("Could not place grand fireplace");
+                    var rack = (Firewood) level.getBlockEntity(base);
+                    for (int i = 0; i < 7; i++) rack.store(new ItemStack(Blocks.OAK_LOG), p);
+                    rack.toggleStoking(p);
+                    level.setBlockAndUpdate(base.above(2).east(), Blocks.POTTED_POPPY.defaultBlockState());
+                    level.setBlockAndUpdate(base.above(2).west(), Blocks.LANTERN.defaultBlockState());
+                });
+                context.waitFor(mc -> mc.level.getBlockState(base).is(GrandFireplace.HEARTH));
+                for (var finish : GrandFireplace.Finish.values()) {
+                    context.waitFor(mc -> mc.level.getBlockState(base).getValue(GrandFireplace.FINISH) == finish);
+                    context.waitTicks(16);
+                    context.takeScreenshot(TestScreenshotOptions.of("grand-fireplace-" + finish.getSerializedName()).disableCounterPrefix());
+                    world.getServer().runOnServer(server -> ((Firewood)server.overworld().getBlockEntity(base)).changeFinish());
+                }
+            }
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_WINDOW"))) {
             if ("1".equals(System.getenv("PPC_WINDOW_DEDICATED"))) {
                 try (var server = context.worldBuilder().createServer(); var connection = server.connect()) {

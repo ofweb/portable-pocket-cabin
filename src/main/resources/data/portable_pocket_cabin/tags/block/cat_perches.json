@@ -1,0 +1,9 @@
+{
+  "values": [
+    "portable_pocket_cabin:cat_shelf",
+    "portable_pocket_cabin:cat_tree",
+    "portable_pocket_cabin:window_hammock",
+    "minecraft:bookshelf",
+    {"id": "#portable_pocket_cabin:furniture_perches", "required": false}
+  ]
+}

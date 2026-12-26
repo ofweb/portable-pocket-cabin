@@ -46,6 +46,7 @@ final class CookingPlants {
 	static final Item SPRING_ONION = ingredient("spring_onion", null);
 	static final Item CILANTRO = ingredient("cilantro", null);
 	static final Item DILL = ingredient("dill", null);
+	static final Item CATNIP = ingredient("catnip", null);
 	static final Item PARSLEY = ingredient("parsley", null);
 
 	// Grains plant from the grain itself, as wheat does.
@@ -64,6 +65,7 @@ final class CookingPlants {
 	/** Cilantro gives its leaves when ripe; left to flower, it gives coriander seed, which is also what it grows from. */
 	static final Block CILANTRO_CROP = fieldCrop("cilantro", "coriander_seed");
 	static final Block DILL_CROP = fieldCrop("dill", "dill_seeds");
+	static final Block CATNIP_CROP = fieldCrop("catnip", "catnip_seeds");
 	static final Block PARSLEY_CROP = fieldCrop("parsley", "parsley_seeds");
 	// Crops that replant from what they give: bulbs, beans, and seeds that are themselves the ingredient.
 	static final Block GARLIC_CROP = fieldCrop("garlic", "garlic");
@@ -539,7 +541,7 @@ final class CookingPlants {
 		"turmeric", "lemongrass", "water_chestnut", "wasabi");
 	/** Crops that give their leaves or root one stage before ripe, and seeds when ripe (B-0054). */
 	static final java.util.Set<String> LEAF_THEN_SEED = java.util.Set.of("lettuce", "radish", "basil", "holy_basil", "thai_basil",
-		"dill", "parsley", "celery", "spring_onion", "cilantro");
+		"catnip", "dill", "parsley", "celery", "spring_onion", "cilantro");
 
 	/** Plants with Garden pages that B-0050 doesn't place wild: the cardoon of B-0046, which has its own placement. */
 	static final Map<String, Block> GARDEN_ONLY = new LinkedHashMap<>();

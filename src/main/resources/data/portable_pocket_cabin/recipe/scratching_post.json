@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:string"
+  },
+  "pattern": [
+    " T ",
+    " T ",
+    " P "
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:scratching_post"
+  }
+}

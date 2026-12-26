@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " R ",
+    "PRP",
+    "T T"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:stick",
+    "R": "minecraft:red_wool"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:armchair",
+    "count": 1
+  }
+}

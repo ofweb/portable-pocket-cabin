@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "contents=0": {
+      "model": "portable_pocket_cabin:block/cat_bowl"
+    },
+    "contents=1": {
+      "model": "portable_pocket_cabin:block/cat_bowl1"
+    },
+    "contents=2": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    }
+  }
+}

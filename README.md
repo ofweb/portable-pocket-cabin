@@ -24,6 +24,44 @@ Installed main-room windows show the nearby exterior automatically. Walk sideway
 
 Only the owner can downgrade or remove a window, with two-click confirmation. The change returns exact paid materials beside the interior controller and restores the wall. Grandfathered tier-one windows return no materials. Any newly invalid fund is named during confirmation and returned separately. Dropped items then follow ordinary Minecraft behavior.
 
+### House cats
+
+Stand outside your deployed cabin beside your tamed cat and use `/cabin cat adopt`. Each home has room for one cat. The same cat lives there through packing and redeployment. Use `/cabin cat` to check where it is. Inside the cabin, use `/cabin cat recall`, `/cabin cat sit` or `/cabin cat roam`. Use `/cabin cat release` to send it safely outside.
+
+Pet your cat with an empty hand. The owner can sneak and interact to pick it up briefly, then use an empty hand on a clear surface at home to put it down. Your cat takes care of itself. It may ask for attention, watch you work, visit a kitchen counter, explore the greenhouse, sprint about, groom itself or nap by a lit heater. There are no daily obligations. Household members can offer fish, catnip or treats, or play with a feather wand. The original adult cat model adds a wake-up stretch, [grooming](docs/cat-grooming.md), [kneading](docs/cat-kneading.md) and [slow blinking](docs/cat-blink.md).
+
+Look for wild catnip in plains and sunflower plains. Harvest a flowering plant for seeds, plant them on watered farmland in the greenhouse and harvest the leaves at stage six. Save some plants for seeds at stage seven. Mash one cooked salmon and one catnip leaf in a kitchen mixing bowl with a spoon for four treats. Put fish, a treat or a bucket of water into a cat bowl. A cat bed, tree, box or window hammock makes a soft sleeping spot. Add shelves, a scratching post and a yarn ball. Only the ball can be batted off a table.
+
+For play dates, connect two homes with a shared lounge. Both owners must enable `/cabin cat visits`. Cats can then visit on their own or you can try `/cabin cat visit` from home. A visit ends when the connection closes, either cabin packs or an owner uses `/cabin cat private`. Visitors keep their original homes. A visit never shares inventories.
+
+### Stone fireplace
+
+The stone fireplace fits in one block. It faces you when placed and starts lit. Use it with an empty main hand to put out the flames or relight them. In a cabin, the owner and residents can do this. The mantel supports decorations such as a flower pot.
+
+Craft it with three planks across the top, stone bricks on both sides of a campfire in the middle, and stone bricks on both sides of iron bars at the bottom. Find it under Functional Blocks in Creative.
+
+The enclosed fire gives off light level 14, occasional sparks and a soft crackle. It burns without fuel, cannot spread fire or hurt nearby creatures, and has no cooking slots. It works without any furniture mods.
+
+### Grand fireplace
+
+Upgrade a stone fireplace at a crafting table. Use any burnable log in each corner, a copper ingot in the centre and the stone fireplace below it. Fill the three remaining slots with stone bricks.
+
+Place the grand fireplace on the middle of three solid floor blocks. Leave a space three blocks wide, two high and one deep, with one extra block of headroom over the centre for the chimney. The two outer mantel spots can hold flower pots, lanterns and other decorations. Break any part to collect the fireplace and unused logs. A partially burned log is spent.
+
+| Use | Result |
+| --- | --- |
+| Empty hand on the grate | Extinguish or relight. The default gentle fire gives light level 13 without consuming wood. |
+| Burnable log on either side rack | Add one log. The racks hold eight ordinary logs of one kind in total. |
+| Empty hand on either rack | Take back one stored log. |
+| Empty hand on the copper damper above the grate | Switch between gentle fire and high fire. High fire gives light level 15 and automatically feeds from the rack. |
+| Empty hand on the chimney | Cycle through stone, brick and slate finishes. |
+
+High fire spends one log per 20 minutes of active play at 20 ticks per second. It goes out when the last log finishes. Putting out the fire or switching to gentle fire pauses the current log. Packing the cabin pauses fuel use. Neither fireplace draws from central storage.
+
+### Cabin furniture
+
+Build a [furnished cabin](docs/cabin-furniture.md) with armchairs, sofa sections, rocking chairs, dining chairs, benches, dining tables, bookshelves, bedside tables, wall shelves and woven rugs. Right-click a seat with an empty hand to sit and press Sneak to stand. Sofa sections join when placed side by side facing the same way. You can place decorations on tables and shelves.
+
 ### Finding cabin books in Survival
 
 Look for purple and gold canopies when exploring new villages. Each village has a 30% chance to try an outdoor stand with one vendor and a 10% chance to try a bookshop with two. Buildings need a clear site beside a street or the village square. Existing villages stay as they are. To start your own stall, craft a **Bookstall** with three books across the top, three wooden slabs in the middle, and a bookshelf between two planks on the bottom. An unemployed adult villager can claim the stall as a job site.
@@ -436,11 +474,17 @@ PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
 # Smelting room and furnace panel only:
 PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
 # Livestock, greenhouse bees and the management board
+PPC_TEST_FIREPLACE=1 ./gradlew runClientGameTest
+PPC_TEST_FURNITURE=1 ./gradlew runClientGameTest
 PPC_TEST_HERD=1 ./gradlew runClientGameTest
 # Alchemical garden and cultivation
 PPC_TEST_ALCHEMY=1 ./gradlew runClientGameTest
 # Potion room, stand and brewing controls
 PPC_TEST_BREW=1 ./gradlew runClientGameTest
+# Adopt, protect, visit, disconnect and release
+PPC_TEST_HOUSE_CAT=1 ./gradlew runClientGameTest
+# Cat wake-up stretch with pose captures
+PPC_TEST_CAT_STRETCH=1 ./gradlew runClientGameTest
 # Live windows with an integrated server, then a dedicated server
 PPC_TEST_WINDOW=1 ./gradlew runClientGameTest
 PPC_TEST_WINDOW=1 PPC_WINDOW_DEDICATED=1 ./gradlew runClientGameTest

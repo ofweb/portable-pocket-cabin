@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "TBT",
+    "SSS"
+  ],
+  "key": {
+    "T": "minecraft:stick",
+    "B": "minecraft:bookshelf",
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:cabin_bookshelf",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "TST",
+    "T T"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:stick",
+    "S": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:dining_table",
+    "count": 1
+  }
+}

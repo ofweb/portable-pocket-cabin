@@ -1,9 +1,24 @@
 # A house cat can live in a cabin
 
-Status: Draft
+Status: Playable with follow-ups
 Feature ID: B-0006
 
-## Goal
+## Current scope
+
+[House cats](../../../README.md#house-cats) supersedes the earlier draft below. A cabin owner assigns one of their tamed cats within four blocks and near the deployed cabin. Use the same cat entity through vanilla dimension changes. A persistent entity marker and a world record keyed by both cabin and cat identify the home. A marked cat loading before its world record can restore the association. An exterior cat loading after release clears any stale record. Missing or unloaded entities are never cloned.
+
+House cats are self-sufficient. Energy, recent activity and nearby people influence decisions. Favourite nap positions, home, owner absence and visit permissions survive saves. Local server goals choose activities and clients animate the standing, sitting and sleeping transitions. Actor state for the current activity is temporary. There are no generated personalities or network model calls. The cat can explore ordinary rooms, visit animal pens, sleep near lit heaters and use cat furniture. Cats can meet across consenting homes with a shared lounge. The household owns the cat's home, and only the owner may move or release it. A visitor returns home when the lounge disconnects, a cabin packs or either owner withdraws permission.
+
+The animal can bat a dedicated yarn ball around. Harvest leaves from catnip before seed stage. Both fish and homemade treats are optional. Cats never spend resources from cabin inventories.
+
+## Follow-ups
+
+- The isolated arboretum dimension needs a return protocol before cats can roam there. Indoor paths use vanilla navigation and may be blocked by furniture or closed doors.
+- A cat in a room with an obstructed route can be recalled to a clear main-room landing. Placement currently requires a solid top surface. Carrying positions the cat near the owner without a bespoke arm animation.
+- Recheck abrupt world-save interruption and multiplayer visual timing with independent clients. The integrated fixture checks two homes with two cats and one connected player. The server suite checks the home codec and duplicate assignment rejection.
+- The animal remembers a favourite spot and owner absence. Individual household trust histories and sleep gifts are future work.
+
+## Original draft goal
 
 A cabin owner can give one tamed cat a safe home in the general space. The cat keeps its identity and Minecraft cat behavior.
 

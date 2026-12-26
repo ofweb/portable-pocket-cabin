@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P  ",
+    "PCP",
+    "T T"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "minecraft:stick",
+    "C": "minecraft:cyan_wool"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:dining_chair",
+    "count": 1
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#w",
+    "c": "minecraft:block/white_wool",
+    "w": "minecraft:block/red_wool"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        6,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#w"
+        },
+        "down": {
+          "texture": "#w"
+        },
+        "east": {
+          "texture": "#w"
+        },
+        "west": {
+          "texture": "#w"
+        },
+        "south": {
+          "texture": "#w"
+        },
+        "north": {
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        -0.01,
+        4.9
+      ],
+      "to": [
+        7,
+        6.1,
+        11.1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "north": {
+          "texture": "#c"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        -0.01,
+        4.9
+      ],
+      "to": [
+        10,
+        6.1,
+        11.1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "north": {
+          "texture": "#c"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        11
+      ],
+      "to": [
+        9,
+        0.5,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#w"
+        },
+        "down": {
+          "texture": "#w"
+        },
+        "east": {
+          "texture": "#w"
+        },
+        "west": {
+          "texture": "#w"
+        },
+        "south": {
+          "texture": "#w"
+        },
+        "north": {
+          "texture": "#w"
+        }
+      }
+    }
+  ]
+}

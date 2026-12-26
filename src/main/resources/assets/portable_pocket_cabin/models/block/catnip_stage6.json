@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "portable_pocket_cabin:block/catnip_stage6"
+  }
+}

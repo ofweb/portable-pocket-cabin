@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/stone_bricks",
+    "stone": "minecraft:block/stone_bricks",
+    "rim": "minecraft:block/polished_andesite"
+  },
+  "elements": [
+    {"from": [0.5, 0, 1], "to": [15.5, 2, 16], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}},
+    {"from": [1.5, 2, 2], "to": [14.5, 4, 16], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [2.5, 4, 3], "to": [13.5, 14, 16], "faces": {"north": {"texture": "#stone"}, "east": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "up": {"texture": "#stone"}, "down": {"texture": "#stone"}}},
+    {"from": [2, 14, 2], "to": [14, 16, 16], "faces": {"north": {"texture": "#rim"}, "east": {"texture": "#rim"}, "south": {"texture": "#rim"}, "west": {"texture": "#rim"}, "up": {"texture": "#rim"}, "down": {"texture": "#rim"}}}
+  ]
+}

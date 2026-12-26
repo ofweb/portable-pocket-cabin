@@ -1,0 +1,33 @@
+{
+  "values": [
+    "portable_pocket_cabin:dining_table",
+    "portable_pocket_cabin:cabin_bookshelf",
+    "portable_pocket_cabin:bedside_table",
+    "portable_pocket_cabin:wall_shelf",
+    "portable_pocket_cabin:bench",
+    {
+      "id": "#mcwfurnitures:bookshelf",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:counter",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:desk",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:table",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:end_table",
+      "required": false
+    },
+    {
+      "id": "#mcwfurnitures:coffee_table",
+      "required": false
+    }
+  ]
+}
