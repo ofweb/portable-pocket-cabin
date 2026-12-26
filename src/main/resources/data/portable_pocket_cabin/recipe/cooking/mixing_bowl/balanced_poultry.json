@@ -1,0 +1,20 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:poultry_mix"
+    },
+    {
+      "item": "minecraft:sweet_berries"
+    },
+    {
+      "item": "portable_pocket_cabin:wheat_flour"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:balanced_poultry",
+    "count": 2
+  }
+}

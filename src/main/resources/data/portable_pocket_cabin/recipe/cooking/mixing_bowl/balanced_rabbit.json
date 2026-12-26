@@ -1,0 +1,20 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:rabbit_mix"
+    },
+    {
+      "item": "minecraft:apple"
+    },
+    {
+      "item": "minecraft:sweet_berries"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:balanced_rabbit",
+    "count": 2
+  }
+}

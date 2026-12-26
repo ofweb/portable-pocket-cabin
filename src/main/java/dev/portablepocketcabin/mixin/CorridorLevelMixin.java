@@ -17,7 +17,7 @@ abstract class CorridorLevelMixin {
 	@Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("HEAD"), cancellable = true)
 	private void portablePocketCabin$keepMovingContents(BlockPos pos, BlockState state, int flags, int recursion, CallbackInfoReturnable<Boolean> callback) {
 		if ((Object) this instanceof ServerLevel level && !CabinCorridors.applyingWorldEffect()
-			&& (flags & Block.UPDATE_SKIP_ALL_SIDEEFFECTS) == 0 && CabinCorridors.isPaused(level, pos)) callback.setReturnValue(false);
+			&& (flags & Block.UPDATE_SKIP_ALL_SIDEEFFECTS) == 0 && (CabinCorridors.isPaused(level, pos) || CabinCorridors.managedPen(level,pos))) callback.setReturnValue(false);
 	}
 
 	@Inject(method = "getBlockEntity", at = @At("HEAD"), cancellable = true)

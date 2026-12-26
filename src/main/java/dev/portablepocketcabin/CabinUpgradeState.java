@@ -31,7 +31,8 @@ record CabinUpgradeState(
 	CabinKitchenState kitchen,
 	CabinArboretumState arboretum,
 	CabinSmeltingState smelting,
-	CabinBrewingState brewing
+	CabinBrewingState brewing,
+	LivestockState livestock
 ) {
 	static final CabinUpgradeState EMPTY = new CabinUpgradeState(
 		List.of(), Optional.empty(), 0L, CabinWindowState.EMPTY, Optional.empty()
@@ -51,7 +52,8 @@ record CabinUpgradeState(
 		CabinKitchenState.CODEC.optionalFieldOf("kitchen", CabinKitchenState.EMPTY).forGetter(CabinUpgradeState::kitchen),
 		CabinArboretumState.CODEC.optionalFieldOf("arboretum", CabinArboretumState.EMPTY).forGetter(CabinUpgradeState::arboretum),
 		CabinSmeltingState.CODEC.optionalFieldOf("smelting", CabinSmeltingState.EMPTY).forGetter(CabinUpgradeState::smelting),
-		CabinBrewingState.CODEC.optionalFieldOf("brewing", CabinBrewingState.EMPTY).forGetter(CabinUpgradeState::brewing)
+		CabinBrewingState.CODEC.optionalFieldOf("brewing", CabinBrewingState.EMPTY).forGetter(CabinUpgradeState::brewing),
+		LivestockState.CODEC.optionalFieldOf("livestock",LivestockState.EMPTY).forGetter(CabinUpgradeState::livestock)
 	).apply(instance, CabinUpgradeState::new));
 
 	private static final Codec<CabinUpgradeState> LEGACY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -77,6 +79,7 @@ record CabinUpgradeState(
 		Objects.requireNonNull(arboretum, "arboretum");
 		Objects.requireNonNull(smelting, "smelting");
 		Objects.requireNonNull(brewing, "brewing");
+		Objects.requireNonNull(livestock,"livestock");
 		funds = List.copyOf(funds);
 		if (fundRevision < 0) {
 			throw new IllegalArgumentException("Upgrade fund revision must not be negative");
@@ -159,7 +162,7 @@ record CabinUpgradeState(
 		if (!replaced) {
 			updated.add(value);
 		}
-		return new CabinUpgradeState(updated, installation, Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(updated, installation, Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withoutFund(Target target) {
@@ -169,25 +172,25 @@ record CabinUpgradeState(
 		List<Fund> updated = funds.stream().filter(value -> !value.target().equals(target)).toList();
 		return updated.size() == funds.size()
 			? this
-			: new CabinUpgradeState(updated, installation, Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+			: new CabinUpgradeState(updated, installation, Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withInstallation(Installation value) {
 		if (operationInProgress()) {
 			throw new IllegalStateException("A cabin upgrade operation is already in progress");
 		}
-		return new CabinUpgradeState(funds, Optional.of(value), fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, Optional.of(value), fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState completeInstallation(Target target) {
 		List<Fund> remaining = funds.stream().filter(value -> !value.target().equals(target)).toList();
 		return new CabinUpgradeState(
-			remaining, Optional.empty(), Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing
+			remaining, Optional.empty(), Math.addExact(fundRevision, 1L), windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock
 		);
 	}
 
 	CabinUpgradeState withWindows(CabinWindowState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, value, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, value, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	boolean operationInProgress() {
@@ -198,7 +201,7 @@ record CabinUpgradeState(
 		if (operationInProgress()) {
 			throw new IllegalStateException("A cabin upgrade operation is already in progress");
 		}
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, Optional.of(value), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, Optional.of(value), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState commitReversal(CabinWindowState resultingWindows) {
@@ -211,7 +214,7 @@ record CabinUpgradeState(
 		List<Fund> remaining = funds.stream().filter(fund -> !invalidated.contains(fund.target())).toList();
 		return new CabinUpgradeState(
 			remaining, installation, Math.addExact(fundRevision, 1L), resultingWindows,
-			Optional.of(value.withPhase(ReversalPhase.EJECTION_PENDING)), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing
+			Optional.of(value.withPhase(ReversalPhase.EJECTION_PENDING)), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock
 		);
 	}
 
@@ -220,7 +223,7 @@ record CabinUpgradeState(
 		if (value.phase() != ReversalPhase.EJECTION_PENDING) {
 			throw new IllegalStateException("Window reversal has not reached refund ejection");
 		}
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, Optional.empty(), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, Optional.empty(), storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState(List<Fund> funds, Optional<Installation> installation, long fundRevision,
@@ -260,39 +263,43 @@ record CabinUpgradeState(
 		CabinWindowState windows, Optional<WindowReversal> reversal, CabinStorageState storage,
 		CabinCraftingState crafting, CabinGreenhouseState greenhouse, CabinEnchantingState enchanting, CabinKitchenState kitchen,
 		CabinArboretumState arboretum) {
-		this(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, CabinSmeltingState.EMPTY, CabinBrewingState.EMPTY);
+		this(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, CabinSmeltingState.EMPTY, CabinBrewingState.EMPTY, LivestockState.EMPTY);
+	}
+
+	CabinUpgradeState withLivestock(LivestockState value) {
+		return new CabinUpgradeState(funds,installation,fundRevision,windows,reversal,storage,crafting,greenhouse,enchanting,kitchen,arboretum,smelting,brewing,value);
 	}
 
 	CabinUpgradeState withBrewing(CabinBrewingState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, value);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, value, livestock);
 	}
 
 	CabinUpgradeState withSmelting(CabinSmeltingState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, value, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, arboretum, value, brewing, livestock);
 	}
 
 	CabinUpgradeState withArboretum(CabinArboretumState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, value, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, kitchen, value, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withKitchen(CabinKitchenState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, value, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, enchanting, value, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withEnchanting(CabinEnchantingState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, value, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, greenhouse, value, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withGreenhouse(CabinGreenhouseState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, value, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, crafting, value, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withCrafting(CabinCraftingState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, value, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, storage, value, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState withStorage(CabinStorageState value) {
-		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, value, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing);
+		return new CabinUpgradeState(funds, installation, fundRevision, windows, reversal, value, crafting, greenhouse, enchanting, kitchen, arboretum, smelting, brewing, livestock);
 	}
 
 	CabinUpgradeState(List<Fund> funds, Optional<Installation> installation, long fundRevision) {

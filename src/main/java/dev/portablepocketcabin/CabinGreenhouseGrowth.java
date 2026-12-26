@@ -191,7 +191,7 @@ final class CabinGreenhouseGrowth extends SavedData {
 				if (!level.getBlockState(pos).equals(state)) level.setBlock(pos, state, CabinCorridorSnapshot.FLAGS);
 			});
 			waitForLight(level, original.keySet());
-			catchUp(level, original.keySet(), receipt.getLongOr("elapsed", 0), receipt.getLongOr("seed", 0));
+			catchUp(level, original.keySet(), receipt.getLongOr("elapsed", 0), receipt.getLongOr("seed", 0),cabin.upgrades().livestock().apiary().bonus());
 		});
 		// Persist the plants before consuming elapsed time, then persist consumption before deleting the receipt.
 		level.getServer().saveEverything(false, true, false);
@@ -238,6 +238,10 @@ final class CabinGreenhouseGrowth extends SavedData {
 	static final int TREE_ATTEMPTS = 8;
 
 	static void catchUp(ServerLevel level, Set<BlockPos> volume, long elapsed, long seed) {
+		catchUp(level,volume,elapsed,seed,0);
+	}
+
+	private static void catchUp(ServerLevel level, Set<BlockPos> volume, long elapsed, long seed,int bonus) {
 		var random = RandomSource.create(seed);
 		// A block receives randomTickSpeed / 4096 random ticks per server tick on average.
 		int rounds = (int) Math.min(8192, elapsed / 4096 + (random.nextDouble() < (elapsed % 4096) / 4096.0 ? 1 : 0));
@@ -250,6 +254,7 @@ final class CabinGreenhouseGrowth extends SavedData {
 				growing = true;
 				// Rich ground gives the plant on it an extra tick, as it does while the cabin is deployed (B-0054).
 				if (RichSoil.isRich(level.getBlockState(pos.below()))) tick(level, pos, random, failedTrees);
+				if (bonus>0 && Apiary.pollinates(level.getBlockState(pos)) && random.nextInt(100)<bonus) tick(level,pos,random,failedTrees);
 			}
 			if (!growing) break;
 		}

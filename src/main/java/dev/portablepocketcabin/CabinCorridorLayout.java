@@ -111,6 +111,7 @@ final class CabinCorridorLayout {
 				for (BlockPos pos : space.volume(cabin.cellIndex())) result.add(new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4));
 			});
 		}
+		LivestockRoom.chunks(cabin,result);
 		return Set.copyOf(result);
 	}
 

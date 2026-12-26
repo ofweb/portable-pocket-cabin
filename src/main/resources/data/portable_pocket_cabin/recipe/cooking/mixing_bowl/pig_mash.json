@@ -1,0 +1,20 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:potato"
+    },
+    {
+      "item": "minecraft:carrot"
+    },
+    {
+      "item": "portable_pocket_cabin:vegetable_scraps"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:pig_mash",
+    "count": 2
+  }
+}

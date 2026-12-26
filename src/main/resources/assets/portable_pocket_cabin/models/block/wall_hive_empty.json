@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "particle": "minecraft:block/beehive_side",
+    "side": "minecraft:block/beehive_side",
+    "end": "minecraft:block/beehive_end",
+    "front": "minecraft:block/beehive_front"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#end"
+        },
+        "down": {
+          "texture": "#end"
+        },
+        "west": {
+          "texture": "#front"
+        },
+        "east": {
+          "texture": "#front"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

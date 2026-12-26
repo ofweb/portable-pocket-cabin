@@ -8,5 +8,10 @@
   ],
   "result": {
     "id": "portable_pocket_cabin:chopped_apple"
-  }
+  },
+  "remainders": [
+    {
+      "id": "portable_pocket_cabin:vegetable_scraps"
+    }
+  ]
 }

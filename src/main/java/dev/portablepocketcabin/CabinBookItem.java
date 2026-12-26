@@ -12,7 +12,7 @@ import java.util.List;
 /** A cabin book describes the upgrades it reveals through the shared installer. */
 final class CabinBookItem extends Item {
 
-	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING, CRAFT_AUTOMATION, SMELT_AUTOMATION, HARVEST_AUTOMATION, REPLANT_AUTOMATION, GROVE_AUTOMATION, LOADOUT, ENCHANT_AUTOMATION, REPAIR_AUTOMATION, KITCHEN_AUTOMATION, BUTCHERY_AUTOMATION, LIQUID_STORAGE, BREWING, BREW_AUTOMATION, ALCHEMY, ALCHEMY_AUTOMATION }
+	enum Type { STORAGE, CRAFTING, GREENHOUSE, ENCHANTING, KITCHEN, ARBORETUM, SMELTING, CRAFT_AUTOMATION, SMELT_AUTOMATION, HARVEST_AUTOMATION, REPLANT_AUTOMATION, GROVE_AUTOMATION, LOADOUT, ENCHANT_AUTOMATION, REPAIR_AUTOMATION, KITCHEN_AUTOMATION, BUTCHERY_AUTOMATION, LIQUID_STORAGE, BREWING, BREW_AUTOMATION, ALCHEMY, ALCHEMY_AUTOMATION, FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING }
 
 	private final Type type;
 	CabinBookItem(Properties properties, Type type) {
@@ -39,6 +39,7 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> state.storage().automation().unlocked().contains("replant");
 			case ENCHANT_AUTOMATION -> state.storage().automation().unlocked().contains("equipment");
 			case KITCHEN_AUTOMATION -> state.storage().automation().unlocked().contains("kitchen_book");
+			case FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING -> state.storage().automation().unlocked().contains(type.name());
 			case ALCHEMY -> state.storage().automation().unlocked().contains(AlchemicalGarden.BOOK);
 			case ALCHEMY_AUTOMATION -> state.storage().automation().unlocked().contains(AlchemicalGarden.AUTO);
 			case BREW_AUTOMATION -> state.storage().automation().unlocked().contains("brew_book");
@@ -66,6 +67,7 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("replant")));
 			case ENCHANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("equipment")));
 			case KITCHEN_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("kitchen_book")));
+			case FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(type.name())));
 			case ALCHEMY -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(AlchemicalGarden.BOOK)));
 			case ALCHEMY_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(AlchemicalGarden.AUTO)));
 			case BREW_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("brew_book")));
@@ -102,6 +104,7 @@ final class CabinBookItem extends Item {
 			case REPLANT_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.replant_automation"));
 			case ENCHANT_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.enchant_automation"));
 			case KITCHEN_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.kitchen_automation"));
+			case FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING -> List.of(Component.translatable("book.portable_pocket_cabin.livestock"));
 			case ALCHEMY -> List.of(Component.translatable("book.portable_pocket_cabin.alchemy"));
 			case ALCHEMY_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.alchemy_automation"));
 			case BREW_AUTOMATION -> List.of(Component.translatable("book.portable_pocket_cabin.brew_automation"));

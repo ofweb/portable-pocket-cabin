@@ -9,5 +9,10 @@
   "result": {
     "id": "portable_pocket_cabin:chopped_onion",
     "count": 2
-  }
+  },
+  "remainders": [
+    {
+      "id": "portable_pocket_cabin:vegetable_scraps"
+    }
+  ]
 }
