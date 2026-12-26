@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "HouseCatSafetyMixin",
+    "CatPlacementMixin",
+    "CatSleepMixin",
     "BookVillageMixin",
     "BookVendorMixin",
     "CorridorBlockEntityMixin",
@@ -34,6 +36,10 @@
     "defaultRequire": 1
   },
   "client": [
+    "CatFaceMixin",
+    "CatStrokeRendererMixin",
+    "CatStrokeArmMixin",
+    "CatStrokeHandMixin",
     "CatBlinkClockMixin",
     "CatBlinkRendererMixin",
     "CatGroomingMixin",

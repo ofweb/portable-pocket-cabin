@@ -30,9 +30,21 @@ Stand outside your deployed cabin beside your tamed cat and use `/cabin cat adop
 
 Pet your cat with an empty hand. The owner can sneak and interact to pick it up briefly, then use an empty hand on a clear surface at home to put it down. Your cat takes care of itself. It may ask for attention, watch you work, visit a kitchen counter, explore the greenhouse, sprint about, groom itself or nap by a lit heater. There are no daily obligations. Household members can offer fish, catnip or treats, or play with a feather wand. The original adult cat model adds a wake-up stretch, [grooming](docs/cat-grooming.md), [kneading](docs/cat-kneading.md) and [slow blinking](docs/cat-blink.md).
 
+Watch an adult cat raise its tail and rub against you when you return, lean into your hand, or wriggle near the end of a cuddle. Its ears turn towards nearby sounds. Use the feather wand to see it crouch, wiggle, pounce and swat. Before a nap it may circle and yawn, then curl up or stretch out on its side. Watch the paws and tail for little twitches as it sleeps.
+
 Look for wild catnip in plains and sunflower plains. Harvest a flowering plant for seeds, plant them on watered farmland in the greenhouse and harvest the leaves at stage six. Save some plants for seeds at stage seven. Mash one cooked salmon and one catnip leaf in a kitchen mixing bowl with a spoon for four treats. Put fish, a treat or a bucket of water into a cat bowl. A cat bed, tree, box or window hammock makes a soft sleeping spot. Add shelves, a scratching post and a yarn ball. Only the ball can be batted off a table.
 
-For play dates, connect two homes with a shared lounge. Both owners must enable `/cabin cat visits`. Cats can then visit on their own or you can try `/cabin cat visit` from home. A visit ends when the connection closes, either cabin packs or an owner uses `/cabin cat private`. Visitors keep their original homes. A visit never shares inventories.
+A purr and a belly roll ask for petting. A high chirp and a raised paw ask for a homemade treat by hand. A hungry cat calls and sits beside a bowl for fish. A softer meow and a standing glance into the bowl ask for water. Watch for your cat to lead you over and glance back. A bowl holds either water or a meal, so offer treats directly when the cat asks for one. Requests pass on their own after about twelve seconds with no penalty.
+
+For play dates, connect two homes with a shared lounge. Both owners must enable `/cabin cat visits`. Cats can then visit on their own or you can try `/cabin cat visit` from home. A visit ends when the connection closes, either cabin packs or an owner uses `/cabin cat private`. If a visit is interrupted by a restart, the cabin briefly loads the last known chunk to look for the original cat. Clear a landing in the main room and use `/cabin cat recall` to retry if necessary. Visitors keep their original homes. A visit never shares inventories.
+
+**Getting comfortable.** Hold Use with an empty hand while looking at the cat for continued strokes and purring. One continuous stroke counts once towards familiarity. Take a seat and leave space in front of you. A roaming cat may climb onto your lap and step down when you stand. Cats remember who pets or feeds them and revisit favourite warm or soft places. Removing a cushion or putting out the fire changes where they settle.
+
+**Watching the household.** After you place furniture, an interested cat may approach and sniff it. In the kitchen, it looks for a clear table or unused prep counter beside someone cooking. In the greenhouse it watches plants, flowering baskets and visible bees from an aisle. It can sit at a window, including on a hammock. The cat tracks moving creatures when a player already has that view open. The cat never loads the exterior itself.
+
+**Habits and sleep.** Repeated hand feeding or cooking at a similar place and time over several Minecraft days can teach your cat to wait nearby. A missed meal causes no harm. A cat resting beside its sleeping owner has a chance to leave a vanilla morning gift after completed nighttime sleep. Interrupted sleep and daytime naps earn no gift.
+
+**Exploring together.** Visiting cats can take turns chasing each other. An awake cat free to roam can accompany its owner into the managed arboretum for up to a minute. It returns when you leave. You can also use `/cabin cat recall` from the grove. Keep a safe spot clear at home for the return.
 
 ### Stone fireplace
 
@@ -483,6 +495,12 @@ PPC_TEST_ALCHEMY=1 ./gradlew runClientGameTest
 PPC_TEST_BREW=1 ./gradlew runClientGameTest
 # Adopt, protect, visit, disconnect and release
 PPC_TEST_HOUSE_CAT=1 ./gradlew runClientGameTest
+# Follow the owner into the grove, test blocked recall and return
+PPC_TEST_CAT_GROVE=1 ./gradlew runClientGameTest
+# Restart with one cat at a packed host and one in the arboretum
+./gradlew runCatVisitReloadTest
+# Cat poses, gesture synchronization and render captures
+PPC_TEST_CAT_MOTION=1 ./gradlew runClientGameTest
 # Cat wake-up stretch with pose captures
 PPC_TEST_CAT_STRETCH=1 ./gradlew runClientGameTest
 # Live windows with an integrated server, then a dedicated server

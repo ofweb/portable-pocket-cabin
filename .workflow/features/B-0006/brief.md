@@ -9,14 +9,16 @@ Feature ID: B-0006
 
 House cats are self-sufficient. Energy, recent activity and nearby people influence decisions. Favourite nap positions, home, owner absence and visit permissions survive saves. Local server goals choose activities and clients animate the standing, sitting and sleeping transitions. Actor state for the current activity is temporary. There are no generated personalities or network model calls. The cat can explore ordinary rooms, visit animal pens, sleep near lit heaters and use cat furniture. Cats can meet across consenting homes with a shared lounge. The household owns the cat's home, and only the owner may move or release it. A visitor returns home when the lounge disconnects, a cabin packs or either owner withdraws permission.
 
+The cat remembers the household member behind each of its last twelve strokes or direct feedings. The history is saved with the cat. At home the cat favours familiar carers when choosing whom to approach, and everyone in the household still has a chance. Guests and former residents cannot be chosen. Time away never reduces familiarity.
+
 The animal can bat a dedicated yarn ball around. Harvest leaves from catnip before seed stage. Both fish and homemade treats are optional. Cats never spend resources from cabin inventories.
 
 ## Follow-ups
 
-- The isolated arboretum dimension needs a return protocol before cats can roam there. Indoor paths use vanilla navigation and may be blocked by furniture or closed doors.
+- The managed arboretum supports supervised trips. Indoor paths use vanilla navigation and may be blocked by furniture or closed doors.
 - A cat in a room with an obstructed route can be recalled to a clear main-room landing. Placement currently requires a solid top surface. Carrying positions the cat near the owner without a bespoke arm animation.
 - Recheck abrupt world-save interruption and multiplayer visual timing with independent clients. The integrated fixture checks two homes with two cats and one connected player. The server suite checks the home codec and duplicate assignment rejection.
-- The animal remembers a favourite spot and owner absence. Individual household trust histories and sleep gifts are future work.
+- The cat remembers recent care. Joining a sleeping owner and offering a sleep gift remain future work.
 
 ## Original draft goal
 

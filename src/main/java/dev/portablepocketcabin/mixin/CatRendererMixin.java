@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class CatRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/animal/feline/Cat;Lnet/minecraft/client/renderer/entity/state/CatRenderState;F)V", at = @At("TAIL"))
 	private void ppc$extractStretch(Cat cat, CatRenderState state, float partialTick, CallbackInfo ci) {
+		dev.portablepocketcabin.CatMotion.extract(cat,state,partialTick);
 		float time = ((CatStretch)cat).ppc$stretchTime(partialTick);
 		if (time < CatStretch.DURATION) state.setData(CatStretch.TIME, time);
 	}

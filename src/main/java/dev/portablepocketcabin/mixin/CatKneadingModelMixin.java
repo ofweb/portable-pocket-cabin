@@ -21,6 +21,7 @@ abstract class CatKneadingModelMixin extends AbstractFelineModel<FelineRenderSta
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/FelineRenderState;)V", at = @At("TAIL"))
 	private void ppc$knead(FelineRenderState state, CallbackInfo ci) {
 		if (!(state instanceof CatRenderState)) return;
+		if (dev.portablepocketcabin.CatMotion.busy((CatRenderState)state)) return;
 		Float time = state.getData(CatKneading.TIME);
 		if (time == null) return;
 

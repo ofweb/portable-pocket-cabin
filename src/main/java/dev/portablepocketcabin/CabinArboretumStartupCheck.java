@@ -36,7 +36,7 @@ final class CabinArboretumStartupCheck {
 		}));
 	}
 
-	private static CabinRecord deployed(MinecraftServer server, UUID owner) {
+	static CabinRecord deployed(MinecraftServer server, UUID owner) {
 		var registry = CabinRegistry.get(server);
 		var cabin = registry.create(owner);
 		var exterior = new CabinExterior(Level.OVERWORLD, new BlockPos((int) cabin.cellIndex() * 64, 200, 0), Direction.NORTH);
@@ -53,7 +53,7 @@ final class CabinArboretumStartupCheck {
 	}
 
 	/** Funds and records the next size, then runs its world effect twice, as recovery would. */
-	private static CabinRecord grow(MinecraftServer server, CabinRecord cabin, int level) {
+	static CabinRecord grow(MinecraftServer server, CabinRecord cabin, int level) {
 		var registry = CabinRegistry.get(server);
 		var pocket = server.getLevel(PocketDimension.LEVEL_KEY);
 		require(CabinArboretum.validate(pocket, cabin, level).success(), "Arboretum size " + level + " fits");

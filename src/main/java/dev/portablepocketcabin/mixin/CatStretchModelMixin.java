@@ -21,6 +21,10 @@ abstract class CatStretchModelMixin extends AbstractFelineModel<FelineRenderStat
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/FelineRenderState;)V", at = @At("TAIL"))
 	private void ppc$stretch(FelineRenderState state, CallbackInfo ci) {
 		if (!(state instanceof CatRenderState)) return;
+		var frame = state.getData(dev.portablepocketcabin.CatMotion.FRAME);
+		if (frame != null) new dev.portablepocketcabin.CatRig(head,body,tail1,tail2,leftFrontLeg,rightFrontLeg,
+			leftHindLeg,rightHindLeg,(CatRenderState)state).animate(frame);
+		if (dev.portablepocketcabin.CatMotion.busy((CatRenderState)state)) return;
 		Float time = state.getData(CatStretch.TIME);
 		if (time == null) return;
 

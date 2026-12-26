@@ -166,6 +166,22 @@ final class WindowNetwork {
 			s.cabinId().equals(c.uuid()) && s.packedItemGeneration()==c.packedItemGeneration()).isEmpty()) return null;
 		return PocketDimension.isWithinUsable(c.cellIndex(),c.progression().generalSize(),p.blockPosition()) ? c : null;
 	}
+	/** Read a moving mob from a wall already displayed to a viewer. No subscription or scene extraction. */
+	static Vec3 movingOutside(CabinRecord cabin, int wall) {
+		for (var v : viewers.values()) {
+			if (!v.key.cabin.equals(cabin.uuid()) || v.key.generation != cabin.packedItemGeneration()
+				|| (v.requested & (1 << wall)) == 0 || v.previous[wall] == null) continue;
+			return movingAnimal(v.previous[wall]);
+		}
+		return null;
+	}
+
+	static Vec3 movingAnimal(Scene scene) {
+		for (var animal : scene.animals())
+			if (animal.speed() > .05f) return animal.position();
+		return null;
+	}
+
 	private static void tick(MinecraftServer server) {
 		var players=server.getPlayerList().getPlayers();
 		viewers.keySet().removeIf(p->!players.contains(p));

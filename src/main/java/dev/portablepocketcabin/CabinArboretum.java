@@ -392,6 +392,7 @@ public final class CabinArboretum {
 		BlockPos arrival = world(cabin, ARRIVAL);
 		boolean moved = player.teleportTo(grove, arrival.getX() + .5, arrival.getY(), arrival.getZ() + .5, Set.of(),
 			Direction.SOUTH.toYRot(), 0, false);
+		if (moved) CatGroveVisit.follow(player,cabin);
 		return moved ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
 	}
 
