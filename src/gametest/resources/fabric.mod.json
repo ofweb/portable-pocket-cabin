@@ -23,6 +23,7 @@
       "dev.portablepocketcabin.BrewingGameTest",
       "dev.portablepocketcabin.LiquidStorageGameTest",
       "dev.portablepocketcabin.LivestockGameTest",
+      "dev.portablepocketcabin.WindowNetworkGameTest",
       "dev.portablepocketcabin.AlchemyGameTest",
       "dev.portablepocketcabin.RecipeCatalogGameTest",
       "dev.portablepocketcabin.CabinMailboxGameTest",

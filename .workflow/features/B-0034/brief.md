@@ -28,9 +28,9 @@ Story: A player sees exterior conditions or state without an active exterior thr
 
 Acceptance:
 
-- Each Cabin window keeps its exterior-condition display and saved behavior.
+- Each purchased main-room window keeps its saved identity and uses the exterior-condition display as a fallback.
 - Possible changes include textures, display changes with time, biome information, and weather animation.
-- A Cabin window does not show a view of exterior terrain or into a different dimension.
+- Main-room windows show nearby terrain at the deployed exterior, with individual curtains and a shared view per wall.
 
 ## Scope
 
@@ -38,7 +38,7 @@ This feature includes controls, status, failure information, Cabin window displa
 
 ## Non-goals
 
-Views of exterior terrain or into different dimensions, and changes to permissions or cabin behavior, are not part of this feature.
+Window traversal, interactions through glass, and changes to household permissions are outside this feature.
 
 ## Related records
 

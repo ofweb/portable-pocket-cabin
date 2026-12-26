@@ -49,6 +49,20 @@ public final class PortablePocketCabinClientGameTest
     @Override
     public void runTest(ClientGameTestContext context) {
         context.getInput().resizeWindow(1280, 800);
+        if ("1".equals(System.getenv("PPC_TEST_WINDOW"))) {
+            if ("1".equals(System.getenv("PPC_WINDOW_DEDICATED"))) {
+                try (var server = context.worldBuilder().createServer(); var connection = server.connect()) {
+                    var remote = new WindowPrototypeTest.World(server, connection);
+                    WindowPrototypeTest.run(context, remote, createCabin(remote, false));
+                }
+            } else {
+                try (var world = context.worldBuilder().create()) {
+                    var local = new WindowPrototypeTest.World(world.getServer(), world.getConnection());
+                    WindowPrototypeTest.run(context, local, createCabin(local, false));
+                }
+            }
+            return;
+        }
         context.runOnClient(client -> client.options.guiScale().set(3));
         context.getInput().setCursorPos(0, 0);
         if ("1".equals(System.getenv("PPC_TEST_LIQUIDS"))) {
@@ -3552,6 +3566,10 @@ public final class PortablePocketCabinClientGameTest
         TestSingleplayerContext world,
         boolean resident
     ) {
+        return createCabin(new WindowPrototypeTest.World(world.getServer(), world.getConnection()), resident);
+    }
+
+    private static UUID createCabin(WindowPrototypeTest.World world, boolean resident) {
         return world.getServer().computeOnServer(server -> {
             var player = world.getConnection().getServerPlayer();
             var registry = CabinRegistry.get(server);
