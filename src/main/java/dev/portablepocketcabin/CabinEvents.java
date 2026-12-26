@@ -67,6 +67,9 @@ final class CabinEvents {
 				}
 			}
 
+			var pen = LivestockRoom.use(serverPlayer,hit.getBlockPos());
+			if (pen!=InteractionResult.PASS) return pen;
+
 			var lounge = CabinLounge.use(serverPlayer, hit.getBlockPos());
 			if (lounge != InteractionResult.PASS) return lounge;
 
@@ -205,6 +208,7 @@ final class CabinEvents {
 			player.sendSystemMessage(Component.literal("That cabin entrance changed before entry completed."));
 			return InteractionResult.FAIL;
 		}
+		var animals=Livestock.arrivals(player,current);
 		var destination = PocketDimension.interiorEntrance(current.cellIndex(), current.progression().generalSize());
 		boolean teleported = player.teleportTo(
 			pocket,
@@ -218,8 +222,9 @@ final class CabinEvents {
 		);
 		if (teleported) {
 			CabinOccupancyData.get(exteriorLevel.getServer()).enter(player.getUUID(), current);
+			Livestock.receive(player,current,animals);
 			CabinLoadouts.enter(player, current);
-		}
+		} else for(var animal:animals) animal.setLeashedTo(player,true);
 		return teleported ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
 	}
 

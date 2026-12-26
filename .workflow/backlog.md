@@ -88,14 +88,6 @@ See the [automation and personal loadout review](automation.md) for the proposed
 - Relationships: Extends the stable in B-0020.
 - Feature Brief: [Aquatic berth brief](features/B-0021/brief.md).
 
-## B-0022: Livestock room
-
-- Status: Ready for Shape
-- Value: Let residents keep livestock with profiles and population limits, and collect products manually.
-- Direction: [Direction](direction.md).
-- Relationships: Uses B-0005. B-0026 defines automatic actions. Supplies animals, milk, and eggs for cooking in B-0046 and B-0049.
-- Feature Brief: [Livestock rooms brief](features/B-0022/brief.md).
-
 ## B-0024: Bounded crafting jobs
 
 - Status: Ready for Shape
@@ -108,7 +100,7 @@ See the [automation and personal loadout review](automation.md) for the proposed
 ## B-0026: Room automation
 
 - Status: Ready for Shape
-- Playable scope: [Greenhouse actions and managed grove](automation.md#room-jobs-today).
+- Playable scope: [Greenhouse actions, livestock and managed grove](automation.md#room-jobs-today).
 - Value: Add automatic actions that owners can enable independently in greenhouse, livestock, and forestry rooms. Manual use stays the same.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Room automation brief](features/B-0026/brief.md).

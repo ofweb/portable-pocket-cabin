@@ -55,6 +55,7 @@ public final class PortablePocketCabinClientGameTest
             captureLiquids(context);
             return;
         }
+        if ("1".equals(System.getenv("PPC_TEST_HERD"))) { captureHerd(context); return; }
         if ("1".equals(System.getenv("PPC_TEST_ALCHEMY"))) { captureAlchemy(context); return; }
         if ("1".equals(System.getenv("PPC_TEST_BREW"))) {
             captureBrewing(context);
@@ -1962,6 +1963,84 @@ public final class PortablePocketCabinClientGameTest
             world.getConnection().waitForChunksRender();
             context.waitTicks(25);
             capture(context, "cabin-mailbox-lounge");
+        }
+    }
+
+    private static void captureHerd(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            UUID id = createCabin(world,false);
+            world.getServer().runOnServer(server -> {
+                var registry=CabinRegistry.get(server);
+                var player=world.getConnection().getServerPlayer();
+                var cabin=registry.find(id).orElseThrow();
+                PocketDimension.applyGeneralSpaceExpansion(player.level(),cabin,5);
+                cabin=registry.expandGeneralSpace(id,cabin.owner(),3,5,21);
+                registry.updateUpgradeState(id,cabin.upgrades().withGreenhouse(CabinGreenhouseState.EMPTY.reveal()));
+                for(int tier=1;tier<=2;tier++)
+                    install(server,player,id,CabinUpgradeState.Target.greenhouse(tier),CabinUpgradeCatalog.greenhouseRequirements(tier));
+                cabin=registry.find(id).orElseThrow();
+                var apiary=Apiary.EMPTY.plant(0,1,1).plant(1,2,1).plant(2,3,1).plant(3,4,1)
+                    .add(java.util.Collections.nCopies(3,net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant.create(30)),2,1);
+                var storage=new CabinStorageState(true,1,List.of(new ItemStack(Items.OAK_PLANKS,64),
+                    new ItemStack(Items.IRON_INGOT,64),new ItemStack(Items.SPRUCE_PLANKS,32),
+                    new ItemStack(Items.HAY_BLOCK,16),new ItemStack(Items.WHEAT,10)))
+                    .withAutomation(CabinAutomationState.EMPTY.install("FARM_COW").install("FARM_FEEDING"));
+                registry.updateUpgradeState(id,cabin.upgrades().withStorage(storage).withLivestock(LivestockState.EMPTY.apiary(apiary)));
+                player.closeContainer();
+                check(AutomationMenu.open(player,id,AutomationMenu.GARDEN,null),"Open Farm");
+            });
+            context.waitFor(c -> c.gui.screen() instanceof AutomationScreen);
+            context.runOnClient(c -> c.gameMode.handleInventoryButtonClick(c.player.containerMenu.containerId,AutomationMenu.FARM));
+            context.waitFor(c -> c.player.containerMenu instanceof LivestockMenu);
+            java.util.function.IntConsumer click = slot -> {
+                context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.containerMenu.containerId,slot,0,
+                    net.minecraft.world.inventory.ContainerInput.PICKUP,c.player));
+                world.getConnection().waitForServerboundPackets();
+                world.getConnection().waitForClientboundPackets();
+                context.waitTicks(4);
+            };
+            for(int i=0;i<4;i++) click.accept(10);
+            for(int i=0;i<4;i++) click.accept(13);
+            click.accept(18);
+            world.getServer().runOnServer(server -> {
+                var player=world.getConnection().getServerPlayer();
+                var cabin=CabinRegistry.get(server).find(id).orElseThrow();
+                var p=cabin.upgrades().livestock().pen(LivestockState.Kind.COW);
+                check(p.tier()==2 && p.improvements()==2 && p.enabled(LivestockState.Action.FEEDING),"Room controls");
+                var cow=net.minecraft.world.entity.EntityTypes.COW.create(server.overworld(),net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                cow.snapTo(0,100,0,45,0);
+                server.overworld().addFreshEntity(cow);
+                Livestock.receive(player,cabin,List.of(cow));
+                check(player.level().getEntity(cow.getUUID())!=null,"Cow transfer");
+            });
+            click.accept(15);
+            capture(context,"cabin-automation-herd-board");
+            click.accept(7);
+            capture(context,"cabin-automation-herd-apiary");
+            world.getServer().runOnServer(server -> {
+                var player=world.getConnection().getServerPlayer();
+                var cabin=CabinRegistry.get(server).find(id).orElseThrow();
+                player.closeContainer();
+                var pos=LivestockRoom.door(cabin,LivestockState.Kind.COW);
+                check(LivestockRoom.use(player,pos)==net.minecraft.world.InteractionResult.SUCCESS_SERVER,"Enter livestock room");
+                player.setXRot(10);
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(24);
+            capture(context,"cabin-automation-herd-pasture");
+            world.getServer().runOnServer(server -> {
+                var player=world.getConnection().getServerPlayer();
+                var cabin=CabinRegistry.get(server).find(id).orElseThrow();
+                var pos=Apiary.pos(cabin,0,false);
+                player.teleportTo(player.level(),pos.getX()+4.4,pos.getY()-2,pos.getZ()+.5,Set.of(),90,-12,false);
+            });
+            world.getConnection().waitForClientboundPackets();
+            world.getConnection().waitForChunksRender();
+            context.waitTicks(24);
+            capture(context,"cabin-automation-herd-baskets");
+            world.getConnection().waitForClientboundPackets();
+            context.waitTicks(8);
         }
     }
 

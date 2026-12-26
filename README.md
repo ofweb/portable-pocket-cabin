@@ -70,6 +70,42 @@ For development, obtain the book with `/give @s portable_pocket_cabin:greenhouse
 
 Install an Arboretum Book, then fund the next purchase in the Arboretum category. The first purchase needs 5×5 main space and puts a door in the west corridor's south wall, past the greenhouse. The door leads into the cabin's own grove: 7×7 with nine blocks of clear height, then 19×19 with twelve, then 29×29 with fifteen, behind glass walls and under a glass roof, with a wooden wall around the door. Each size costs wall logs, glass, and four kinds of sapling, and keeps everything already growing. The planting board has two pages. On **Teach**, place 15 saplings of a tree in the slot and press Teach; any vanilla tree or the mod's fruit and spice trees can be taught, and leftover saplings come back when the board closes. On **Plant**, the taught trees show as a grid of saplings: click one to plant it or stop, one, two, or three at a time by size. The grove plants a fixed grid of 4, 20, or 42 spots, mixing the chosen types, and replants a felled spot 30 seconds later. Its leaves and planted saplings give no saplings back, but logs, sticks, apples, and fruit drop as usual. While the cabin is deployed the grove keeps growing whether anyone is there or not; while it is packed the grove waits, then catches up when the cabin is set down again. Packing moves anyone in the grove outside, as it does for the cabin. The grove stands in the cabin's own woodland, which you can see through the glass from the first size. The last purchase, Woodlands, takes the roof and glass walls away: the wooden wall with the door stays standing on its own, the grove plants four tree types, and its rows loosen into a 51×51 transition where your trees mix with the woodland's own. Beyond lie gentle hills and ponds: oak forest to the south, birch to the west, flower forest to the east, taiga to the northwest and snowy taiga to the northeast, with dark forest, old birch, cherry and pine further out, and wider forests of every kind beyond. An apple and plum orchard lies about 260 blocks west and an orange and apricot orchard as far east. The woodland grows wild fruit, berries and herbs, and only gentle animals live there: cows, pigs, sheep, chickens, rabbits, foxes, and bees around their nests. It runs about 16,000 blocks out before it thins and turns you back. Deep in the woodland, from about 700 blocks out and a few hundred blocks apart, small lamp-lit clearings hold a door home: a short dirt path leads in, and using the door from either side brings anyone back beside the grove's door. The woodland looks after itself. A tree you fell replants from its own sapling 30 seconds later, and orchard rows replant their own fruit trees. Each time everyone has left, a third of what was built in the woodland vanishes without drops (chests and other containers, with their contents, only after four such visits), a third of the dug ground fills back in, and logs left floating from felled trees go. Builds in the grove itself are never touched. For development, use `/give @s portable_pocket_cabin:arboretum_book`.
 
+### Livestock and greenhouse bees
+
+Start with a 5×5 cabin and central storage. Install a book for the species you want to keep. In **Automation → Farm → Livestock**, select its icon, then click the bricks twice to buy a room. Each tier costs 8 oak planks and 2 iron ingots times the tier number, paid from available central storage. The first room opens the west corridor. Each door around the bend leads to a separate enclosed [habitat](screenshots/cabin/automation/cabin-automation-herd-pasture.png). Upgrades keep the animals and their individual records.
+
+| Tier | Floor | Clear height | Comfortable | Limit |
+| --- | --- | --- | --- | --- |
+| 1 | 5×5 | 4 | 2 | 4 |
+| 2 | 7×7 | 5 | 4 | 6 |
+| 3 | 9×9 | 6 | 6 | 10 |
+| 4 | 11×11 | 7 | 10 | 16 |
+| 5 | 13×13 | 8 | 16 | 24 |
+
+Lead animals to the exterior and enter normally. Household members can bring several animals at once. The cabin returns leads and sends animals to the right rooms. Animals without a safe place stay outside. To release one, leash it and use its room's exit. Sneak-use a door or click the hay panel beside the exit for the [management board](screenshots/cabin/automation/cabin-automation-herd-board.png).
+
+| Room | Improvements | Ordinary feed | Prepared feed |
+| --- | --- | --- | --- |
+| Cow pasture | Scratching post and hay rack | Wheat | Hay mix or silage |
+| Sheep meadow | Grazing patch and wool bedding | Wheat | Hay mix or silage |
+| Pig pen | Mud bath and rooting patch | Potato, carrot, beetroot or vegetable scraps | Pig mash |
+| Chicken coop | Nesting boxes and perches | Seeds | Poultry mix |
+| Duck pond | Swimming pool and nesting island | Seeds | Poultry mix |
+| Rabbit warren | Burrows and hiding place | Carrot or dandelion | Rabbit mix |
+| Goat enclosure | Climbing ledges and rock garden | Wheat | Hay mix or silage |
+
+Each improvement costs 8 spruce planks and 2 hay bales. Happiness changes by up to 5 points per minute. Space contributes 30 points at comfortable occupancy and drops to zero at the limit. Improvements add 25 points together. Ordinary food adds 15, scraps 12, prepared mixes 23, silage 26 and balanced feed 30. Pet an animal empty-handed or feed it to earn up to 15 affection points. A familiar player may see happy animals approach with hearts. A serving lasts 20 minutes. Hungry animals pause growth and production without starving to death.
+
+**Manual actions** on the board feed the herd, breed one pair or collect ready products. Both parents must be fed, adult, rested and at least 70% happy. Milk goes into liquid storage or uses empty buckets. Wool uses shears. Chickens and ducks lay eggs. A batch normally takes five minutes. Productivity rises from 25% to 50%, 100%, 125% and 150% at happiness thresholds of 25, 50, 70 and 90. Full storage holds a ready batch. Time is measured in running server ticks, and husbandry catches up after redeployment.
+
+**Automation** has separate feeding, breeding, collection and surplus slaughter books. The owner toggles each action per room. Change the breeding target and adult retention limit separately with left and right clicks. Slaughter requires a kitchen, a cleaver and free storage for the carcass. At least two adults stay. Named, individually protected, leashed, mounted, saddled and young animals are excluded. Click an animal record or sneak-pet an animal to toggle protection. Butchery processes carcasses under its own settings.
+
+**Feed preparation** uses the kitchen mixing bowl. Cutting carrots, apples, onions and beetroot also produces compostable vegetable scraps. The last tab on the livestock board builds a shared silo for 32 bricks and 4 iron ingots. Seal 64 points of material for 40 minutes to make 32 silage. The silo uses hay bales first (18 each), then wheat, beetroot and carrots (2 each), then scraps and short grass (1 each). Protected and reserved supplies stay in storage.
+
+**Greenhouse bees** use [hanging flower baskets](screenshots/cabin/automation/cabin-automation-herd-baskets.png) in the walls above the beds. Use a small flower to plant or replace it and an empty hand to retrieve it. Greenhouse tiers provide 2, 4, 8 and 16 baskets. Hives start at tier 2 with space for 3, 6 and 12 bees. Bring bees on leads or use an occupied hive on a wall hive. Sneak-use one empty hive to take up to three bees back. The colony lives inside the hives as saved vanilla occupants.
+
+[Pollination](screenshots/cabin/automation/cabin-automation-herd-apiary.png) adds up to 10% growth per group of three bees, with a 40% maximum. One, two, three and four flower species give 50%, 70%, 85% and 100% efficiency. This bonus applies to ordinary crops, berry bushes and stems, including kitchen crops. Nether wart and alchemical cultures grow at their normal rates. Collect honey with bottles or honeycomb with shears. A Beekeeping Automation Book allows the owner to select automatic harvesting.
+
 ### Alchemical garden
 
 Build a greenhouse and central storage, then install the **Alchemical Garden Book** from a book vendor. Open [Farm → Alchemical garden](screenshots/cabin/automation/cabin-automation-alchemy-farm.png) in the automation panel. The owner buys the first two [wall pedestals](screenshots/cabin/automation/cabin-automation-alchemy-room.png) for 8 blackstone and 4 amethyst shards. Each tier costs that amount multiplied by the tier number. The five tiers provide 2, 4, 6, 9 and 12 pedestals without using any planting space.
@@ -397,6 +433,10 @@ PPC_TEST_BOOKSTALL=1 ./gradlew runClientGameTest
 PPC_TEST_BOOKS=1 ./gradlew runClientGameTest
 # Smelting room and furnace panel only:
 PPC_TEST_SMELTING=1 ./gradlew runClientGameTest
+# Livestock, greenhouse bees and the management board
+PPC_TEST_HERD=1 ./gradlew runClientGameTest
+# Alchemical garden and cultivation
+PPC_TEST_ALCHEMY=1 ./gradlew runClientGameTest
 # Potion room, stand and brewing controls
 PPC_TEST_BREW=1 ./gradlew runClientGameTest
 ./gradlew runBrewingReloadTest

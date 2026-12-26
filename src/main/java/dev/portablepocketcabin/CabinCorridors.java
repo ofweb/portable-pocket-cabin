@@ -107,12 +107,19 @@ public final class CabinCorridors {
 		return Map.copyOf(result);
 	}
 
+	public static boolean managedPen(ServerLevel level,BlockPos pos) {
+		if(level.dimension()!=PocketDimension.LEVEL_KEY) return false;
+		var cabin=CabinRegistry.get(level.getServer()).findByCell(PocketDimension.cellIndexAt(pos).orElse(-1L)).orElse(null);
+		return cabin!=null && LivestockRoom.inside(cabin,pos)!=null;
+	}
+
 	public static boolean isPaused(ServerLevel level, BlockPos pos) {
 		if (!level.dimension().equals(PocketDimension.LEVEL_KEY)) return false;
 		CabinRecord cabin = CabinRegistry.get(level.getServer()).findByCell(PocketDimension.cellIndexAt(pos).orElse(-1L)).orElse(null);
 		if (cabin == null) return false;
 		if (cabin.upgrades().greenhouse().level() > 0 && CabinGreenhouseGrowth.hasPending(level.getServer(), cabin.uuid())
 			&& CabinGreenhouse.space(cabin, cabin.upgrades().greenhouse().level()).contains(cabin.cellIndex(), pos)) return true;
+		if (!CabinSimulation.shouldSimulate(cabin) && LivestockRoom.inside(cabin,pos)!=null) return true;
 		if (CabinBrewing.paused(cabin, pos) || CabinGreenhouse.paused(cabin, pos) || CabinCrafting.paused(cabin, pos) || CabinSmelting.paused(cabin, pos) || CabinEnchanting.paused(cabin, pos)
 			|| CabinKitchen.paused(cabin, pos)) return true;
 		if (!hasPending(level.getServer(), cabin.uuid())) return false;
@@ -203,7 +210,7 @@ public final class CabinCorridors {
 
 	private static Set<net.minecraft.world.level.block.Block> structuralBlocks(CabinRecord cabin) {
 		return new HashSet<>(List.of(cabin.palette().floor().planksBlock(), cabin.palette().walls().planksBlock(),
-			cabin.palette().walls().structuralWoodBlock(), cabin.palette().roof().planksBlock(), ArboretumBlocks.ARBORETUM_DOOR, ArboretumBlocks.PEDESTAL));
+			cabin.palette().walls().structuralWoodBlock(), cabin.palette().roof().planksBlock(), ArboretumBlocks.ARBORETUM_DOOR, ArboretumBlocks.PEN_DOOR, ArboretumBlocks.BASKET, ArboretumBlocks.PEDESTAL));
 	}
 
 	private static void applyMove(ServerLevel pocket, CabinRecord cabin, CompoundTag tag) {

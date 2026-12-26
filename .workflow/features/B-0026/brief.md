@@ -57,7 +57,7 @@ This feature includes greenhouse, livestock, and forestry actions and the item t
 - [Known items and books brief](../B-0007/brief.md).
 - [Crafting jobs brief](../B-0024/brief.md).
 - [Greenhouse brief](../B-0019/brief.md).
-- [Livestock room item](../../backlog.md#b-0022-livestock-room).
+- [Livestock room item](../B-0022/brief.md).
 - [Arboretum brief](../B-0023/brief.md).
 - [Arboretum planting rules](../B-0023/brief.md).
 

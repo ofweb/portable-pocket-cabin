@@ -76,6 +76,16 @@ final class CabinGreenhouseStartupCheck {
 				var garden=new AlchemicalGarden(1,List.of(new AlchemicalGarden.Plot(1,0,false,36000,6),AlchemicalGarden.Plot.EMPTY),Map.of());
 				var storage=new CabinStorageState(true,1,List.of()).withAutomation(CabinAutomationState.EMPTY.install(AlchemicalGarden.BOOK));
 				cabin=registry.updateUpgradeState(cabin.uuid(),new AlchemicalGarden.Change(garden,storage).apply(cabin.upgrades()));
+				var k=LivestockState.Kind.SHEEP;
+				var pen=LivestockState.Pen.EMPTY.upgrade(0).improve();
+				LivestockRoom.build(pocket,cabin,k,pen);
+				var sheep=net.minecraft.world.entity.EntityTypes.SHEEP.create(pocket,net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				sheep.setColor(net.minecraft.world.item.DyeColor.PURPLE);
+				sheep.snapTo(LivestockRoom.center(cabin,k).above(),0,0);
+				require(pocket.addFreshEntity(sheep),"Add real sheep in the livestock chunk");
+				var farm=LivestockState.EMPTY.pen(k,pen.update(sheep.getUUID(),LivestockState.Care.fresh(0).protect()))
+					.apiary(Apiary.EMPTY.plant(0,1,1));
+				cabin=registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withLivestock(farm));
 				pocket.setBlock(crop.below(),Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE,7),CabinCorridorSnapshot.FLAGS);
 				pocket.setBlock(crop,Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE,3),CabinCorridorSnapshot.FLAGS);
 				pocket.setBlock(chest,Blocks.CHEST.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
@@ -154,6 +164,20 @@ final class CabinGreenhouseStartupCheck {
 		PortablePocketCabin.LOGGER.info("GREENHOUSE_RECOVERY_TEST_PASSED");
 	}
 	private static void verifyGarden(ServerLevel pocket,CabinRecord cabin) {
+		var farm=cabin.upgrades().livestock();
+		var k=LivestockState.Kind.SHEEP;
+		var pen=farm.pen(k);
+		var center=LivestockRoom.center(cabin,k);
+		var chunk=new net.minecraft.world.level.ChunkPos(center.getX()>>4,center.getZ()>>4);
+		pocket.getChunkAt(center);
+		pocket.waitForEntities(chunk,0);
+		var id=pen.residents().keySet().iterator().next();
+		require(pen.residents().get(id).protectedAnimal() && pocket.getEntity(id) instanceof net.minecraft.world.entity.animal.sheep.Sheep live
+			&& live.getColor()==net.minecraft.world.item.DyeColor.PURPLE,"Sheep identity, colour and protection survive restart");
+		require(pocket.getBlockState(LivestockRoom.door(cabin,k)).is(ArboretumBlocks.PEN_DOOR)
+			&& pocket.getBlockState(LivestockRoom.exit(cabin,k,pen)).is(ArboretumBlocks.PEN_DOOR),"Both portals survive room expansion");
+		Apiary.display(pocket,cabin,farm.apiary());
+		require(pocket.getBlockState(Apiary.pos(cabin,0,false)).getValue(CultureBlock.STAGE)==1,"Flower follows greenhouse expansion");
 		var plot=cabin.upgrades().greenhouse().garden().plots().getFirst();
 		require(plot.amount()==6 && plot.end()==36000,"Paid yield survives relocation and restart");
 		AlchemicalGarden.display(pocket,cabin,36000);
