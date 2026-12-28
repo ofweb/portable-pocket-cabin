@@ -50,6 +50,12 @@ public final class PortablePocketCabinClientGameTest
     @Override
     public void runTest(ClientGameTestContext context) {
         context.getInput().resizeWindow(1280, 800);
+        if ("1".equals(System.getenv("PPC_TEST_FOOD_BENEFITS"))) {
+            try (var world = context.worldBuilder().create()) {
+                FoodBenefitClientTest.run(context);
+            }
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_STABLE"))) {
             try (var world = context.worldBuilder().create()) {
                 StableClientTest.run(context, world, createCabin(world, false));

@@ -9,6 +9,7 @@ public final class PortablePocketCabinClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		CabinStationClient.register();
+		FoodBenefitClient.register();
 		LiveCabinWindow.register();
 		CatBlinkLayer.register();
 		CatFaceLayer.register();

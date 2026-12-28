@@ -171,9 +171,11 @@ final class CookbookScreen extends Screen {
 	}
 
 	boolean matches(CookingRecipe recipe, String query) {
+		if (query.startsWith("+")) return FoodBenefitClient.matches(recipe.result().create(), query.substring(1).trim());
 		if (stationName(recipe.station()).getString().toLowerCase(Locale.ROOT).contains(query)) return true;
 		if (techniqueName(recipe.technique()).getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-		return recipe.ingredients().stream().flatMap(entry -> displayStacks(entry.ingredient()).stream())
+		return FoodBenefitClient.matches(recipe.result().create(), query)
+			|| recipe.ingredients().stream().flatMap(entry -> displayStacks(entry.ingredient()).stream())
 			.anyMatch(stack -> stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query));
 	}
 
@@ -242,6 +244,7 @@ final class CookbookScreen extends Screen {
 				continue;
 			}
 			boolean hovered = mouseX >= x && mouseX < x + LIST_WIDTH - 8 && mouseY >= rowY && mouseY < rowY + ROW;
+			if (hovered) graphics.setTooltipForNextFrame(font, row.recipe().value().result().create(), mouseX, mouseY);
 			if (row.recipe() == selected) graphics.fill(x, rowY, x + LIST_WIDTH - 8, rowY + ROW, 0x40000000);
 			else if (hovered) graphics.fill(x, rowY, x + LIST_WIDTH - 8, rowY + ROW, 0x20000000);
 			graphics.item(row.recipe().value().result().create(), x + 1, rowY + 1);
