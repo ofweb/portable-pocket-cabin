@@ -27,6 +27,7 @@ final class KitchenStation {
 			} else if (station.getBlockState().is(block) && station.isEmpty() && !open(ctx.level,pos)
 				&& !(station instanceof ProcessStationBlockEntity p && p.covered())) {
 				if (recipe==null) return station;
+				if (recipe.requiresSushiMat() && !ctx.level.getBlockState(pos.above()).is(CookingBlocks.SUSHI_MAT)) continue;
 				if (first==null) first=station;
 				if (station instanceof CookingPotBlockEntity pot && (recipe.water()>0 && pot.oil()>0 || recipe.oil()>0 && pot.water()>0)) continue;
 				if (recipe.sun().isPresent() && recipe.sun().get()!=SpotStationBlockEntity.openSky(ctx.level,pos)) continue;
@@ -73,6 +74,7 @@ final class KitchenStation {
 		var recipe=step.recipe();
 		var kind=recipe.station();
 		var station=find(ctx,RoomJobs.station(kind),job,recipe);
+		if (station==null && recipe.requiresSushiMat()) return ctx.waitFor(job,"Needs free prep counter with sushi mat");
 		if (station==null) return ctx.waitFor(job,"Needs free "+kind.path().replace('_',' '));
 		var level=ctx.level;
 		var pos=station.getBlockPos();
@@ -182,6 +184,8 @@ final class KitchenStation {
 		var level=ctx.level;
 		var pos=station.getBlockPos();
 		if (open(level,pos)) return ctx.waitFor(job,"Station open");
+		if (recipe.requiresSushiMat() && !level.getBlockState(pos.above()).is(CookingBlocks.SUSHI_MAT))
+			return ctx.waitFor(job,"Replace the sushi mat on the prep counter");
 		var target=recipe.result().create();
 		var status="Making "+target.getHoverName().getString();
 		if (station instanceof CuttingBoardBlockEntity) {

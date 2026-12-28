@@ -459,6 +459,61 @@ final class CookingPlants {
 		for (String name : dishes) PRODUCTS.add(ingredient(name, food(8, 9.6F)));
 	}
 
+	// Sushi pieces, whole rolls awaiting the knife, and shared platters.
+	static {
+		PRODUCTS.add(ingredient("avocado", null));
+		PRODUCTS.add(ingredient("crab", null));
+		PRODUCTS.add(ingredient("freshwater_eel", null));
+		PRODUCTS.add(ingredient("daikon", null));
+		PRODUCTS.add(ingredient("pickled_daikon", null));
+		PRODUCTS.add(ingredient("grilled_eel", null));
+		PRODUCTS.add(ingredient("prawn_tempura", null));
+		PRODUCTS.add(ingredient("tamagoyaki", null));
+		PRODUCTS.add(ingredient("uncut_sake_maki", null));
+		PRODUCTS.add(ingredient("uncut_tekka_maki", null));
+		PRODUCTS.add(ingredient("uncut_kappa_maki", null));
+		PRODUCTS.add(ingredient("uncut_avocado_maki", null));
+		PRODUCTS.add(ingredient("uncut_futomaki", null));
+		PRODUCTS.add(ingredient("uncut_oshinko_maki", null));
+		PRODUCTS.add(ingredient("uncut_california_roll", null));
+		PRODUCTS.add(ingredient("uncut_philadelphia_roll", null));
+		PRODUCTS.add(ingredient("uncut_spicy_tuna_roll", null));
+		PRODUCTS.add(ingredient("uncut_dragon_roll", null));
+		PRODUCTS.add(ingredient("uncut_rainbow_roll", null));
+		PRODUCTS.add(ingredient("uncut_salmon_avocado_roll", null));
+		PRODUCTS.add(registerItem("sweet_soy_glaze", properties -> new Item(properties.stacksTo(16))));
+		PRODUCTS.add(ingredient("salmon_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("tuna_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("ebi_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("ika_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("tamago_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("unagi_nigiri", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("sake_maki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("tekka_maki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("kappa_maki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("avocado_maki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("futomaki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("oshinko_maki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("california_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("philadelphia_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("spicy_tuna_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("dragon_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("rainbow_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("salmon_avocado_roll", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("ikura_gunkan", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("tuna_mayo_gunkan", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("salmon_temaki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("prawn_tempura_temaki", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("salmon_sashimi", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("tuna_sashimi", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("white_fish_sashimi", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("squid_sashimi", food(3, 3.6F)));
+		PRODUCTS.add(ingredient("assorted_sashimi", food(8, 9.6F)));
+		PRODUCTS.add(ingredient("small_sushi_platter", food(8, 9.6F)));
+		PRODUCTS.add(ingredient("deluxe_sushi_platter", food(12, 14.4F)));
+		PRODUCTS.add(ingredient("omakase", food(12, 14.4F)));
+	}
+
 	/**
 	 * The last catalogue gaps: rum and kirsch from wandering traders, queso fresco from either rennet, dried fruit, and
 	 * the dishes they complete.

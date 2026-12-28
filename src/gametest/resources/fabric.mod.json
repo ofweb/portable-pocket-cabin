@@ -65,6 +65,7 @@
       "dev.portablepocketcabin.CabinDuckGameTest",
       "dev.portablepocketcabin.CabinSeafoodGameTest",
       "dev.portablepocketcabin.CabinKojiGameTest",
+      "dev.portablepocketcabin.SushiGameTest",
       "dev.portablepocketcabin.CabinCatalogueGapGameTest",
       "dev.portablepocketcabin.CabinGrowEveryFoodGameTest",
       "dev.portablepocketcabin.CabinHarvestModelGameTest",

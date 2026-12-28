@@ -1,0 +1,24 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:sushi_rice"
+    },
+    {
+      "item": "portable_pocket_cabin:tuna_loin"
+    },
+    {
+      "item": "portable_pocket_cabin:wasabi"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "umami"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:tuna_nigiri",
+    "count": 2
+  }
+}

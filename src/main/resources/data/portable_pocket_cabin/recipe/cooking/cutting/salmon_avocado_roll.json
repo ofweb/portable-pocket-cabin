@@ -1,0 +1,13 @@
+{
+  "type": "portable_pocket_cabin:cutting",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:uncut_salmon_avocado_roll"
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:salmon_avocado_roll",
+    "count": 4
+  }
+}

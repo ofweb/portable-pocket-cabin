@@ -1,0 +1,21 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:tuna_loin"
+    },
+    {
+      "item": "portable_pocket_cabin:wasabi"
+    }
+  ],
+  "time": 20,
+  "tastes": [
+    "salty",
+    "umami"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:tuna_sashimi",
+    "count": 2
+  }
+}

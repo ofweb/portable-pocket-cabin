@@ -1,0 +1,24 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:sushi_rice"
+    },
+    {
+      "item": "portable_pocket_cabin:nori"
+    },
+    {
+      "item": "portable_pocket_cabin:salmon_roe"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:ikura_gunkan",
+    "count": 2
+  }
+}

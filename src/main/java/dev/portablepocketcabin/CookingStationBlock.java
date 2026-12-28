@@ -320,7 +320,42 @@ abstract class CookingStationBlock extends BaseEntityBlock {
 		}
 	}
 
-	/** The prep counter: a work surface for hand work, and the place counter-top stations stand. */
+	/** The mat uses its supporting counter's inventory, menu and permissions. */
+	static final class SushiMat extends Block {
+		private static final VoxelShape SHAPE = Block.box(1, 0, 2, 15, 1, 14);
+
+		SushiMat(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+			return SHAPE;
+		}
+
+		@Override
+		protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+			return level.getBlockState(pos.below()).is(CookingBlocks.PREP_COUNTER);
+		}
+
+		@Override
+		public BlockState getStateForPlacement(BlockPlaceContext context) {
+			return defaultBlockState().canSurvive(context.getLevel(), context.getClickedPos()) ? defaultBlockState() : null;
+		}
+
+		@Override
+		protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+			BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+			return direction == Direction.DOWN && !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState()
+				: super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+		}
+
+		@Override
+		protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+			return openMenu(level, pos.below(), player, CookingMenu.Kind.COUNTER);
+		}
+	}
+
 	static final class PrepCounter extends CookingStationBlock {
 		static final MapCodec<PrepCounter> CODEC = simpleCodec(PrepCounter::new);
 

@@ -67,6 +67,10 @@ record CookingRecipe(
 		this(station, technique, ingredients, container, water, oil, remainders, heat, time, result, Optional.empty(), List.of());
 	}
 
+	boolean requiresSushiMat() {
+		return station == CookingStation.COUNTER && technique.equals("rolling_with_mat");
+	}
+
 	static MapCodec<CookingRecipe> codec(CookingStation station) {
 		MapCodec<CookingRecipe> codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			Codec.STRING.optionalFieldOf("technique", "").forGetter(CookingRecipe::technique),

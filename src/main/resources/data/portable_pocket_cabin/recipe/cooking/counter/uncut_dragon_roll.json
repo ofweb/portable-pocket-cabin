@@ -1,0 +1,32 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "rolling_with_mat",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:sushi_rice"
+    },
+    {
+      "item": "portable_pocket_cabin:nori"
+    },
+    {
+      "item": "portable_pocket_cabin:prawn_tempura"
+    },
+    {
+      "item": "portable_pocket_cabin:avocado"
+    },
+    {
+      "item": "portable_pocket_cabin:sweet_soy_glaze"
+    }
+  ],
+  "time": 40,
+  "remainders": [
+    {
+      "id": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:uncut_dragon_roll",
+    "count": 1
+  }
+}

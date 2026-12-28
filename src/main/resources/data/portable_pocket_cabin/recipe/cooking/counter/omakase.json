@@ -1,0 +1,34 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:assorted_sashimi"
+    },
+    {
+      "item": "portable_pocket_cabin:unagi_nigiri"
+    },
+    {
+      "item": "portable_pocket_cabin:tuna_nigiri"
+    },
+    {
+      "item": "portable_pocket_cabin:rainbow_roll"
+    },
+    {
+      "item": "portable_pocket_cabin:spicy_tuna_roll"
+    },
+    {
+      "item": "portable_pocket_cabin:salmon_temaki"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour",
+    "umami"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:omakase",
+    "count": 1
+  }
+}
