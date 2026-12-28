@@ -2,6 +2,16 @@
 
 The [development configuration](../gradle.properties) targets Minecraft 26.2, Fabric Loader 0.19.5, Fabric API 0.159.0+26.2 and Java 25. This checklist describes how to qualify a build. Record the commit, actual versions, mod list, server type, result and logs for each run. Keep untested combinations marked unverified.
 
+## Development readiness results
+
+[PR #51](https://github.com/ofweb/portable-pocket-cabin/pull/51) was checked in stages on Linux with Java 25 and the versions above. These results cover the development branch and its regression fixes. They do not certify a release.
+
+- The [corrected candidate](https://github.com/ofweb/portable-pocket-cabin/commit/3ff58c60b5716858c7825c9079ab0d44fbd22bb4) passed all 388 required server GameTests and built the mod jar. All 77 server test classes were registered.
+- The initial aggregate build recorded two failures in the new login and window test setups. The corrected run loaded the saved player data before login and projected panes into the available GameTest level. The aggregate command was not repeated end to end.
+- Dedicated seed and restart checks passed for the main registry, arboretum, brewing, corridors, enchanting, greenhouse, kitchen, lounge, smelting and cat visits. These ran separately from the corrected GameTest suite.
+- Nine focused client suites passed under Xvfb during development. They covered stable and berth, loadouts, gear, livestock, windows, books, smelting, house cats and food benefits. The window captures showed a closed curtain and exterior block changes.
+- [Provider startup and removal results](optional-compatibility.md) include missing block and biome warnings. Keep a complete backup before any mod changes.
+
 ## Save compatibility
 
 Back up the complete world, mods and datapacks first. Use a disposable copy for restart and failure tests. The [registry](../src/main/java/dev/portablepocketcabin/CabinRegistry.java) checks schema 10 before opening a saved registry. Earlier versions require a new world. Editing the version field does not migrate a save. Keep a backup from before updating because older builds can discard new fields such as reserved crafting inputs.

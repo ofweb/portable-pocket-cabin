@@ -38,7 +38,7 @@ The [original audit](backlog-review.md) records the starting point. Each entry b
 - Status: Ready for Shape
 - Review: [Original audit](backlog-review.md#b-0011-optional-mod-compatibility)
 - Implemented: Missing optional registry entries are isolated. Deployment checks saved profiles before preview and commit.
-- Remaining: Run the [provider matrix](../docs/optional-compatibility.md) on copies of real saves. Record versions, removal outcomes and storage isolation.
+- Remaining: The [provider matrix](../docs/optional-compatibility.md) records startup, combined restart and removal results. Test modded palettes, crops and external storage isolation on real save copies before claiming gameplay compatibility.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0011/brief.md).
 - Relationships: Applies to optional mod features. Used by B-0035.
@@ -206,7 +206,7 @@ The [original audit](backlog-review.md) records the starting point. Each entry b
 - Status: Ready for Shape
 - Review: [Original audit](backlog-review.md#b-0035-release-verification-and-documentation)
 - Implemented: The [release checklist](../docs/release-checks.md) records save limits, datapack contracts and test procedures. Invalid progression prices fail before use.
-- Remaining: Record command-free Survival, simultaneous multiplayer, operator recovery, food timers across server restart, provider removal and manual display and sound results.
+- Remaining: Record command-free Survival, simultaneous multiplayer, operator recovery, food timers across server restart, provider-specific gameplay and manual display and sound results.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0035/brief.md).
 - Relationships: Uses completed features and B-0011, B-0033, and B-0034.
