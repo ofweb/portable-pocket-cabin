@@ -68,7 +68,7 @@ final class HouseCatGoal extends Goal {
 
 	String description() {
 		return cat.getName().getString() + " • " + (carried ? "In your arms" : cat.isOrderedToSit() ? "Staying" :
-			mood.name().toLowerCase(Locale.ROOT)) + " • " + cat.blockPosition().toShortString();
+			mood.name().toLowerCase(Locale.ROOT)) + " • " + cat.blockPosition().toShortString() + " • " + CatDiet.preference(cat);
 	}
 
 	private int random(int n) { return cat.getRandom().nextInt(n); }
@@ -306,6 +306,7 @@ final class HouseCatGoal extends Goal {
 			cat.getLookControl().setLookAt(player);
 		} else if (CatFurniture.food(held)) {
 			if (request != null && !request.accepts(held)) return InteractionResult.FAIL;
+			CatDiet.ate(cat,CatDiet.serving(held));
 			held.consume(1,player);
 			CatCareMemory.remember(cat,c,player.getUUID());
 			CatRoutines.rememberMeal(level,c,cat);

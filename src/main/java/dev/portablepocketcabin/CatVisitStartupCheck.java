@@ -76,6 +76,10 @@ final class CatVisitStartupCheck {
 		var guest = data.active.get(data.homes.get(home.uuid()).cat());
 		check(guest != null && data.active.containsKey(data.homes.get(host.uuid()).cat()),"Both cats loaded");
 		check(HouseCats.ready(server,home) && HouseCats.ready(server,host),"Both cabins ready");
+		int salmon = CatDiet.serving(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SALMON));
+		CatDiet.ate(guest.cat,salmon);
+		CatDiet.ate(guest.cat,salmon);
+		check(CatDiet.favourite(guest.cat)==salmon && salmon!=0,"Learn favourite before visiting");
 		check(guest.visit(home),"Guest starts visiting");
 		check(HouseCats.inside(host,guest.cat.blockPosition()),"Guest arrived");
 		var h = data.homes.get(host.uuid());
@@ -124,6 +128,7 @@ final class CatVisitStartupCheck {
 		check(cat != null && cat.getName().getString().equals("Nutmeg") && HouseCats.inside(home,cat.blockPosition()),
 			"Original visiting cat returns to its own cabin");
 		check(!CatVisits.get(server).pending(id) && data.active.containsKey(id),"Home AI restored and visit cleared");
+		check(CatDiet.name(CatDiet.favourite(data.active.get(id).cat)).equals("salmon"),"Remember favourite after restart");
 		check(!level.isLoaded(PocketDimension.cellCenter(host.cellIndex())),"Host chunk unloads after temporary lookup");
 		var gardener = registry.findByOwner(GARDENER).orElseThrow();
 		var walker = data.homes.get(gardener.uuid()).cat();

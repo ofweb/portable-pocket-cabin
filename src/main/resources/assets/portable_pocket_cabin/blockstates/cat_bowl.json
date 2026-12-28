@@ -8,6 +8,42 @@
     },
     "contents=2": {
       "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=3": {
+      "model": "portable_pocket_cabin:block/cat_bowl_stale"
+    },
+    "contents=4": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=5": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=6": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=7": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=8": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=9": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=10": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=11": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=12": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=13": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
+    },
+    "contents=14": {
+      "model": "portable_pocket_cabin:block/cat_bowl2"
     }
   }
 }

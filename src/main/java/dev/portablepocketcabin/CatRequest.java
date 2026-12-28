@@ -43,16 +43,17 @@ final class CatRequest {
 	static CatRequest plan(ServerLevel level, CabinRecord cabin, Cat cat, ServerPlayer person, long now, Mood mood) {
 		BlockPos bowl = null;
 		if (mood == Mood.WATER || mood == Mood.FOOD) {
+			int best = 0, favourite = CatDiet.favourite(cat);
 			for (var p : BlockPos.withinManhattan(cat.blockPosition(),5,2,5)) {
 				if (!level.isLoaded(p)) continue;
 				var state = level.getBlockState(p);
 				if (!state.is(CatFurniture.BOWL) || !HouseCats.inside(cabin,p) || CabinCorridors.isPaused(level,p)) continue;
 				int contents = state.getValue(CatFurniture.CONTENTS);
-				if (contents == serving(mood)) {
+				int rank = CatDiet.rank(contents,mood == Mood.WATER,favourite);
+				if (rank > best) {
 					bowl = p.immutable();
-					break;
+					best = rank;
 				}
-				if (contents == 0 && bowl == null) bowl = p.immutable();
 			}
 			// Fish can also be given by hand. Water requires a bowl.
 			if (mood == Mood.WATER && bowl == null) mood = Mood.PETS;
@@ -60,7 +61,9 @@ final class CatRequest {
 		return new CatRequest(mood,bowl,person.getUUID(),now);
 	}
 
-	private static int serving(Mood mood) { return mood == Mood.WATER ? 1 : 2; }
+	private boolean waitingForFill(int contents) {
+		return contents == CatDiet.EMPTY || mood == Mood.WATER && contents == CatDiet.STALE;
+	}
 
 	boolean accepts(ItemStack held) {
 		return switch (mood) {
@@ -100,6 +103,13 @@ final class CatRequest {
 			nav.stop();
 			if (!called) {
 				call(cat);
+				if (person instanceof ServerPlayer resident && (mood == Mood.FOOD || mood == Mood.WATER)
+					&& (bowl == null || level.isLoaded(bowl) && level.getBlockState(bowl).is(CatFurniture.BOWL)
+						&& waitingForFill(level.getBlockState(bowl).getValue(CatFurniture.CONTENTS)))) {
+					String need = mood == Mood.WATER ? "fresh water" : CatDiet.favourite(cat) == CatDiet.EMPTY
+						? "fish or cooked meat" : CatDiet.name(CatDiet.favourite(cat));
+					Livestock.tell(resident,cat.getName().getString() + " would like " + need + ".");
+				}
 				CatSignal.show(cat,mood == Mood.PETS ? CatMotion.Action.ROLL : CatMotion.Action.BEG, mood == Mood.PETS ? 52 : 32);
 				called = true;
 			}
@@ -113,7 +123,7 @@ final class CatRequest {
 		var state = level.getBlockState(bowl);
 		if (!state.is(CatFurniture.BOWL)) return finish();
 		int contents = state.getValue(CatFurniture.CONTENTS);
-		if (contents != 0 && contents != serving(mood)) return finish();
+		if (CatDiet.rank(contents,mood == Mood.WATER,CatDiet.EMPTY) == 0) return finish();
 
 		var center = Vec3.atCenterOf(bowl);
 		boolean nearby = cat.position().distanceToSqr(center) < 2.25;
@@ -133,7 +143,7 @@ final class CatRequest {
 			return Result.WAITING;
 		}
 		nav.stop();
-		if (contents == 0) {
+		if (waitingForFill(contents)) {
 			cat.setInSittingPose(mood == Mood.FOOD);
 			if (age % 60 < 30) look.setLookAt(person);
 			else look.setLookAt(center);
@@ -144,6 +154,7 @@ final class CatRequest {
 		finished = true;
 		if (level.getBlockState(bowl) != state || !level.setBlockAndUpdate(bowl,state.setValue(CatFurniture.CONTENTS,0)))
 			return Result.FINISHED;
+		CatDiet.ate(cat,contents);
 		CatSignal.face(cat,bowl);
 		cat.playSound(mood == Mood.WATER ? SoundEvents.GENERIC_DRINK.value() : SOUNDS.eatSound().value(),.7f,1);
 		return Result.ATE;

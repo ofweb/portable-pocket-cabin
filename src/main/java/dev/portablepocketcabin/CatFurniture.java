@@ -25,7 +25,7 @@ public final class CatFurniture {
 	static final TagKey<Block> HEAT = TagKey.create(Registries.BLOCK,PortablePocketCabin.id("cat_warmth"));
 	static final TagKey<Block> BEDDING = TagKey.create(Registries.BLOCK,PortablePocketCabin.id("cat_bedding"));
 	static final TagKey<Block> PERCH = TagKey.create(Registries.BLOCK,PortablePocketCabin.id("cat_perches"));
-	static final IntegerProperty CONTENTS = IntegerProperty.create("contents",0,2);
+	static final IntegerProperty CONTENTS = IntegerProperty.create("contents",0,CatDiet.MAX);
 	static final Block BOWL = piece("cat_bowl",Block.column(10,0,4));
 	static final Block BED = piece("cat_bed",Block.column(16,0,4));
 	static final Block TREE = piece("cat_tree",Shapes.or(Block.column(16,0,2),Block.column(5,2,14),Block.column(16,14,16)));
@@ -53,7 +53,7 @@ public final class CatFurniture {
 	private static Block piece(String name,VoxelShape shape) {
 		var key = ResourceKey.create(Registries.BLOCK,PortablePocketCabin.id(name));
 		var props = BlockBehaviour.Properties.of().setId(key).noOcclusion().strength(.6f).sound(SoundType.WOOD);
-		var b = Registry.register(BuiltInRegistries.BLOCK,key,name.equals("cat_bowl") ? new Bowl(props,shape) : new Piece(props,shape));
+		var b = Registry.register(BuiltInRegistries.BLOCK,key,name.equals("cat_bowl") ? new Bowl(props.randomTicks(),shape) : new Piece(props,shape));
 		item(name,b);
 		return b;
 	}
@@ -67,6 +67,15 @@ public final class CatFurniture {
 	private static final class Bowl extends Piece {
 		Bowl(Properties p,VoxelShape shape) { super(p,shape); registerDefaultState(defaultBlockState().setValue(CONTENTS,0)); }
 		@Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) { builder.add(CONTENTS); }
+		@Override protected boolean isRandomlyTicking(BlockState state) {
+			return state.getValue(CONTENTS) == CatDiet.WATER;
+		}
+
+		@Override protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level,
+				BlockPos pos, net.minecraft.util.RandomSource random) {
+			if (isRandomlyTicking(state) && random.nextInt(12) == 0 && !CabinCorridors.isPaused(level,pos))
+				level.setBlockAndUpdate(pos,state.setValue(CONTENTS,CatDiet.STALE));
+		}
 	}
 
 	public static boolean soft(BlockState s) {
@@ -82,8 +91,7 @@ public final class CatFurniture {
 	}
 
 	static boolean food(ItemStack stack) {
-		return stack.is(Items.COD) || stack.is(Items.SALMON) || stack.is(Items.COOKED_COD)
-			|| stack.is(Items.COOKED_SALMON) || stack.is(TREAT);
+		return CatDiet.serving(stack) != CatDiet.EMPTY;
 	}
 
 	static InteractionResult use(ServerPlayer p,BlockPos pos,ItemStack held) {
@@ -92,13 +100,13 @@ public final class CatFurniture {
 		if (!state.is(BOWL)) return InteractionResult.PASS;
 		if (!CabinCorridors.mayChange(level,p.getUUID(),pos) || !p.mayBuild()
 			|| p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)>36) return InteractionResult.FAIL;
-		int next = held.is(Items.WATER_BUCKET) ? 1 : food(held) ? 2 : 0;
+		int next = held.is(Items.WATER_BUCKET) ? CatDiet.WATER : CatDiet.serving(held);
 		int current = state.getValue(CONTENTS);
-		if (current != 0 || next == 0) {
-			Livestock.tell(p,current == 0 ? "Fill with water, fish or a cat treat." : current == 1 ? "Fresh water" : "Fish supper");
+		if (next == CatDiet.EMPTY || current != CatDiet.EMPTY && !(current == CatDiet.STALE && next == CatDiet.WATER)) {
+			Livestock.tell(p,CatDiet.name(current));
 		} else if (level.setBlockAndUpdate(pos,state.setValue(CONTENTS,next))) {
 			held.consume(1,p);
-			if (next == 1 && !p.hasInfiniteMaterials()) p.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET));
+			if (next == CatDiet.WATER && !p.hasInfiniteMaterials()) p.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET));
 		}
 		return InteractionResult.SUCCESS_SERVER;
 	}
