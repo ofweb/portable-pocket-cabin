@@ -69,6 +69,35 @@ final class CatRequestTest {
 			check(removed.tick(level,cabin,cat,510)==FINISHED,"Stop when bowl disappears");
 			level.setBlockAndUpdate(far,Blocks.AIR.defaultBlockState());
 			check(CatRequest.plan(level,cabin,cat,owner,600,Mood.WATER).mood == Mood.PETS,"No bowl is required to keep a cat");
+
+			var stale = empty.setValue(CatFurniture.CONTENTS,CatDiet.STALE);
+			level.setBlockAndUpdate(near,stale);
+			level.setBlockAndUpdate(far,empty);
+			var thirsty = CatRequest.plan(level,cabin,cat,owner,700,Mood.WATER);
+			check(near.equals(thirsty.bowl),"Ask to refresh stale water before filling another bowl");
+			check(thirsty.tick(level,cabin,cat,710)==WAITING && thirsty.tick(level,cabin,cat,720)==WAITING
+				&& level.getBlockState(near)==stale,"Never drink stale water");
+			CatFurniture.use(owner,near,new ItemStack(Items.WATER_BUCKET));
+			check(level.getBlockState(near)==water && thirsty.tick(level,cabin,cat,730)==ATE,"Drink after a refresh");
+			check(!CatFurniture.food(new ItemStack(Items.PUFFERFISH)) && !CatFurniture.food(new ItemStack(Items.COOKIE)),
+				"Reject unsafe foods");
+			var chicken = new ItemStack(Items.COOKED_CHICKEN);
+			int meat = CatDiet.serving(chicken);
+			check(meat != 0 && CatDiet.serving(new ItemStack(Items.SALMON)) != CatDiet.serving(fish),"Recognise distinct meals");
+			CatFurniture.use(owner,near,chicken);
+			level.setBlockAndUpdate(far,food);
+			check(level.getBlockState(near).getValue(CatFurniture.CONTENTS)==meat,"Bowl remembers chicken");
+			check(far.equals(CatRequest.plan(level,cabin,cat,owner,800,Mood.FOOD).bowl),"Fish wins initially");
+			CatDiet.ate(cat,meat);
+			level.setBlockAndUpdate(far,empty);
+			var supper = CatRequest.plan(level,cabin,cat,owner,900,Mood.FOOD);
+			supper.tick(level,cabin,cat,910);
+			check(supper.tick(level,cabin,cat,920)==ATE && CatDiet.favourite(cat)==meat,"Bowl meal teaches a preference");
+			level.setBlockAndUpdate(near,food);
+			level.setBlockAndUpdate(far,empty.setValue(CatFurniture.CONTENTS,meat));
+			check(far.equals(CatRequest.plan(level,cabin,cat,owner,1000,Mood.FOOD).bowl),"Learned preference beats closer fish");
+			for (int i=0;i<8;i++) CatDiet.ate(cat,CatDiet.serving(fish));
+			check(CatDiet.favourite(cat)==CatDiet.serving(fish),"Preferences can change");
 		} finally {
 			level.setBlockAndUpdate(near,oldNear);
 			level.setBlockAndUpdate(far,oldFar);

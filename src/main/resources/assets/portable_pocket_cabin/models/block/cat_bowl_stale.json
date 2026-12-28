@@ -1,0 +1,6 @@
+{
+  "parent": "portable_pocket_cabin:block/cat_bowl1",
+  "textures": {
+    "a": "minecraft:block/cyan_terracotta"
+  }
+}

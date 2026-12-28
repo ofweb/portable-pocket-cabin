@@ -82,6 +82,7 @@ public final class HouseCats extends SavedData {
 	static void register() {
 		CatFurniture.register();
 		CatCareMemory.register();
+		CatDiet.register();
 		CatSignal.register();
 		CatStroke.register();
 		CatPlaces.register();
