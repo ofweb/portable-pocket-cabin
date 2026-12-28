@@ -100,6 +100,7 @@ public final class RecipeCatalogGameTest {
 			level.setBlockAndUpdate(base,(kind.heated() ? CookingBlocks.STOVE : Blocks.STONE).defaultBlockState());
 			level.setBlockAndUpdate(pos.above(),(recipe.sun().orElse(true) ? Blocks.AIR : Blocks.STONE).defaultBlockState());
 			level.setBlockAndUpdate(pos,RoomJobs.station(kind).defaultBlockState());
+			if (recipe.requiresSushiMat()) level.setBlockAndUpdate(pos.above(),CookingBlocks.SUSHI_MAT.defaultBlockState());
 			var supplies=new ArrayList<ItemStack>();
 			for (var demand : CookbookAvailability.demands(recipe))
 				supplies.add(CabinGardenRecipeGameTest.sample(demand.ingredient()).copyWithCount(demand.count()));

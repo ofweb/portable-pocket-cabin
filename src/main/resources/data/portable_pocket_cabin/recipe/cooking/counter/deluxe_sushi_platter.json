@@ -1,0 +1,34 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:small_sushi_platter"
+    },
+    {
+      "item": "portable_pocket_cabin:ebi_nigiri"
+    },
+    {
+      "item": "portable_pocket_cabin:tamago_nigiri"
+    },
+    {
+      "item": "portable_pocket_cabin:ikura_gunkan"
+    },
+    {
+      "item": "portable_pocket_cabin:wasabi"
+    },
+    {
+      "item": "portable_pocket_cabin:pickled_ginger"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour",
+    "umami"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:deluxe_sushi_platter",
+    "count": 1
+  }
+}

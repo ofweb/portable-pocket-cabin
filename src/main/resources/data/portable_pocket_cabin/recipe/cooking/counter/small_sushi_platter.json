@@ -1,0 +1,25 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:salmon_nigiri"
+    },
+    {
+      "item": "portable_pocket_cabin:tekka_maki"
+    },
+    {
+      "item": "portable_pocket_cabin:kappa_maki"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour",
+    "umami"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:small_sushi_platter",
+    "count": 1
+  }
+}

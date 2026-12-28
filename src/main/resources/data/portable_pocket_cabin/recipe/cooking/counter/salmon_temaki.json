@@ -1,0 +1,27 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:sushi_rice"
+    },
+    {
+      "item": "portable_pocket_cabin:nori"
+    },
+    {
+      "item": "portable_pocket_cabin:salmon_fillet"
+    },
+    {
+      "item": "portable_pocket_cabin:cucumber"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:salmon_temaki",
+    "count": 2
+  }
+}

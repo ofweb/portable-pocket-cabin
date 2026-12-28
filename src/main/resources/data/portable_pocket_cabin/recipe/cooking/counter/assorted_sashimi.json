@@ -1,0 +1,30 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:salmon_sashimi"
+    },
+    {
+      "item": "portable_pocket_cabin:tuna_sashimi"
+    },
+    {
+      "item": "portable_pocket_cabin:white_fish_sashimi"
+    },
+    {
+      "item": "portable_pocket_cabin:squid_sashimi"
+    },
+    {
+      "item": "portable_pocket_cabin:pickled_ginger"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "umami",
+    "sour"
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:assorted_sashimi",
+    "count": 1
+  }
+}

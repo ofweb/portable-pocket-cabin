@@ -1,0 +1,33 @@
+{
+  "type": "portable_pocket_cabin:counter",
+  "technique": "assembling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:sushi_rice"
+    },
+    {
+      "item": "portable_pocket_cabin:nori"
+    },
+    {
+      "item": "portable_pocket_cabin:prawn_tempura"
+    },
+    {
+      "item": "portable_pocket_cabin:japanese_mayonnaise"
+    }
+  ],
+  "time": 30,
+  "tastes": [
+    "salty",
+    "sour"
+  ],
+  "remainders": [
+    {
+      "id": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:prawn_tempura_temaki",
+    "count": 2
+  }
+}

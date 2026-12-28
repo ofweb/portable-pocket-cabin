@@ -219,6 +219,7 @@ final class CookingScreen extends AbstractContainerScreen<CookingMenu> {
 			return heat == 0 ? Component.translatable("screen.portable_pocket_cabin.cooking.out")
 				: Component.translatable("screen.portable_pocket_cabin.cooking.burning", heat(heat));
 		}
+		if (menu.data(CookingMenu.DATA_PAUSED) == 2) return Component.translatable("screen.portable_pocket_cabin.cooking.needs_mat");
 		if (menu.data(CookingMenu.DATA_PAUSED) != 0) return Component.translatable("screen.portable_pocket_cabin.cooking.covered");
 		int needed = menu.data(CookingMenu.DATA_NEEDED_HEAT);
 		if (station() != null && station().timeStation() && menu.data(CookingMenu.DATA_TIME) > 0) {

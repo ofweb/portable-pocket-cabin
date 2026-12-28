@@ -34,6 +34,10 @@ final class CookingBlocks {
 	static final Block CUTTING_BOARD = register("cutting_board", CookingStationBlock.CuttingBoard::new, BlockBehaviour.Properties.of()
 		.strength(1.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
+	static final Block SUSHI_MAT = register("bamboo_sushi_rolling_mat", CookingStationBlock.SushiMat::new,
+		BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.BAMBOO_WOOD).noOcclusion().ignitedByLava()
+			.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+
 	static final Block PREP_COUNTER = register("prep_counter", CookingStationBlock.PrepCounter::new, BlockBehaviour.Properties.of().noOcclusion()
 		.strength(2.5F).sound(SoundType.WOOD).ignitedByLava());
 	static final Block STRAINER = register("strainer", CookingStationBlock.Strainer::new, BlockBehaviour.Properties.of()
@@ -146,6 +150,7 @@ final class CookingBlocks {
 			entries.accept(COOKING_POT);
 			entries.accept(SKILLET);
 			entries.accept(CUTTING_BOARD);
+			entries.accept(SUSHI_MAT);
 			entries.accept(PREP_COUNTER);
 			entries.accept(STRAINER);
 			entries.accept(GRILL);

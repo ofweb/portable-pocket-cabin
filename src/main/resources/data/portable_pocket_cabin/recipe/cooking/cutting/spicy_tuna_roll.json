@@ -1,0 +1,13 @@
+{
+  "type": "portable_pocket_cabin:cutting",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:uncut_spicy_tuna_roll"
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:spicy_tuna_roll",
+    "count": 4
+  }
+}

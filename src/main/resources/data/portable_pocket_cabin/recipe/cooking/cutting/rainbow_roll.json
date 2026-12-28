@@ -1,0 +1,13 @@
+{
+  "type": "portable_pocket_cabin:cutting",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:uncut_rainbow_roll"
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:rainbow_roll",
+    "count": 4
+  }
+}

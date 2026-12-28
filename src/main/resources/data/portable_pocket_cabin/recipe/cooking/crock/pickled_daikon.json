@@ -1,0 +1,29 @@
+{
+  "type": "portable_pocket_cabin:crock",
+  "technique": "pickling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:daikon"
+    },
+    {
+      "item": "portable_pocket_cabin:rice_vinegar"
+    },
+    {
+      "item": "portable_pocket_cabin:salt"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "time": 48000,
+  "remainders": [
+    {
+      "id": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:pickled_daikon",
+    "count": 3
+  }
+}

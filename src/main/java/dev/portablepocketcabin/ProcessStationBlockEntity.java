@@ -28,6 +28,7 @@ final class ProcessStationBlockEntity extends CookingStationBlockEntity implemen
 	private int oil;
 	private CookingHeat lastHeat;
 	private boolean paused;
+	private boolean needsMat;
 	/** The saved time before a station's first tick. */
 	private static final long NEVER = Long.MIN_VALUE;
 	/** The game time of the last tick, for time stations (ADR-0013). */
@@ -42,7 +43,7 @@ final class ProcessStationBlockEntity extends CookingStationBlockEntity implemen
 				case CookingMenu.DATA_LIQUID -> 1;
 				case CookingMenu.DATA_HEAT -> lastHeat == null ? 0 : lastHeat.ordinal() + 1;
 				case CookingMenu.DATA_NEEDED_HEAT -> process.neededHeat().map(heat -> heat.ordinal() + 1).orElse(0);
-				case CookingMenu.DATA_PAUSED -> paused ? 1 : 0;
+				case CookingMenu.DATA_PAUSED -> needsMat ? 2 : paused ? 1 : 0;
 				default -> 0;
 			};
 		}
@@ -145,6 +146,10 @@ final class ProcessStationBlockEntity extends CookingStationBlockEntity implemen
 
 	static void serverTick(ServerLevel level, BlockPos pos, BlockState state, ProcessStationBlockEntity station) {
 		station.paused = station.covered();
+		station.needsMat = station.kind == CookingMenu.Kind.COUNTER && !station.paused
+			&& station.process.recipe(level, station, station.liquid()).filter(CookingRecipe::requiresSushiMat).isPresent()
+			&& !level.getBlockState(pos.above()).is(CookingBlocks.SUSHI_MAT);
+		if (station.needsMat) return;
 		long elapsed = station.elapsed(level);
 		if (station.paused || station.kind.station.worked()) return;
 		Optional<CookingHeat> heat = station.kind.station.heated() ? CookingVessel.heatAt(level, pos) : Optional.empty();

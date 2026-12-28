@@ -1,0 +1,13 @@
+{
+  "type": "portable_pocket_cabin:cutting",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:uncut_tekka_maki"
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:tekka_maki",
+    "count": 4
+  }
+}

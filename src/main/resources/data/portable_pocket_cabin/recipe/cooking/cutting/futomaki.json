@@ -1,0 +1,13 @@
+{
+  "type": "portable_pocket_cabin:cutting",
+  "technique": "slicing",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:uncut_futomaki"
+    }
+  ],
+  "result": {
+    "id": "portable_pocket_cabin:futomaki",
+    "count": 4
+  }
+}

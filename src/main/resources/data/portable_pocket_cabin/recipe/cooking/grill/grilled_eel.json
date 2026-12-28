@@ -1,0 +1,15 @@
+{
+  "type": "portable_pocket_cabin:grill",
+  "technique": "grilling",
+  "ingredients": [
+    {
+      "item": "portable_pocket_cabin:freshwater_eel"
+    }
+  ],
+  "time": 120,
+  "heat": "high",
+  "result": {
+    "id": "portable_pocket_cabin:grilled_eel",
+    "count": 1
+  }
+}
