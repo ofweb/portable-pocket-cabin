@@ -68,9 +68,9 @@ public final class HouseCats extends SavedData {
 
 	Home homeForCat(UUID cat) { return homes.get(byCat.get(cat)); }
 
-	private void remove(Home h) {
-		byCat.remove(h.cat);
-		homes.remove(h.cabin);
+	void remove(Home h) {
+		if (!homes.remove(h.cabin, h)) return;
+		byCat.remove(h.cat, h.cabin);
 		active.remove(h.cat);
 		setDirty();
 	}
@@ -109,8 +109,11 @@ public final class HouseCats extends SavedData {
 			var h = data.homes.get(data.byCat.get(cat.getUUID()));
 			if (level.dimension() != PocketDimension.LEVEL_KEY && !CabinArboretum.isArboretum(level)) {
 				// The physical cat made it outside before the saved record was cleared.
-				if (h != null) data.remove(h);
-				cat.removeTag(MARK);
+				if (h != null || cat.entityTags().contains(MARK)) {
+					if (h != null) data.remove(h);
+					CatVisits.get(level.getServer()).clear(cat.getUUID());
+					cat.removeTag(MARK);
+				}
 				if (CatSignal.get(cat) != null) CatSignal.clear(cat);
 				return;
 			}
@@ -120,7 +123,12 @@ public final class HouseCats extends SavedData {
 			if (h == null) {
 				// The entity was saved in the pocket before world data was flushed.
 				if (data.homes.containsKey(c.uuid())) return;
-				h = new Home(c.uuid(),cat.getUUID(),PocketDimension.cellCenter(c.cellIndex()).above(),false,Optional.empty(),0);
+				var bed = PocketDimension.cellCenter(c.cellIndex()).above();
+				// An interrupted adoption may have used a different landing because the centre was blocked.
+				if (level.dimension() == PocketDimension.LEVEL_KEY &&
+					PocketDimension.isWithinUsable(c.cellIndex(),c.progression().generalSize(),cat.blockPosition())
+					&& safe(level,cat,cat.blockPosition())) bed = cat.blockPosition().immutable();
+				h = new Home(c.uuid(),cat.getUUID(),bed,false,Optional.empty(),0);
 				data.save(h);
 			}
 			cat.addTag(MARK);

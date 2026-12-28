@@ -30,7 +30,9 @@ final class CabinWindows {
 	}
 
 	private static final int UPDATE_INTERVAL_TICKS = 20;
-	private static final Map<MinecraftServer, Map<UUID, Profile>> LAST_PROFILES = new IdentityHashMap<>();
+	// A move or a layout change can require repainting even when the weather is unchanged.
+	private record Display(Profile profile, int size, CabinWindowState windows, long generation, CabinExterior exterior) {}
+	private static final Map<MinecraftServer, Map<UUID, Display>> LAST_DISPLAYS = new IdentityHashMap<>();
 
 	private CabinWindows() {
 	}
@@ -41,7 +43,7 @@ final class CabinWindows {
 				updateDeployed(server);
 			}
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(LAST_PROFILES::remove);
+		ServerLifecycleEvents.SERVER_STOPPED.register(LAST_DISPLAYS::remove);
 	}
 
 	static void initializeInactive(ServerLevel pocket, long cellIndex) {
@@ -53,18 +55,19 @@ final class CabinWindows {
 	}
 
 	static void update(MinecraftServer server, CabinRecord cabin) {
-		if (!cabin.interiorGenerated()) {
-			return;
-		}
-		Profile profile = profile(server, cabin);
-		Map<UUID, Profile> profiles = LAST_PROFILES.computeIfAbsent(server, ignored -> new LinkedHashMap<>());
-		if (profile == profiles.put(cabin.uuid(), profile)) {
-			return;
-		}
+		update(server, cabin, false);
+	}
+
+	private static void update(MinecraftServer server, CabinRecord cabin, boolean force) {
+		if (!cabin.interiorGenerated()) return;
 		ServerLevel pocket = server.getLevel(PocketDimension.LEVEL_KEY);
-		if (pocket != null) {
-			place(pocket, cabin.cellIndex(), cabin.progression().generalSize(), cabin.upgrades().windows(), profile);
-		}
+		if (pocket == null) return;
+		var display = new Display(profile(server, cabin), cabin.progression().generalSize(),
+			cabin.upgrades().windows(), cabin.packedItemGeneration(), cabin.exterior().orElse(null));
+		var displays = LAST_DISPLAYS.computeIfAbsent(server, ignored -> new LinkedHashMap<>());
+		if (!force && display.equals(displays.get(cabin.uuid()))) return;
+		place(pocket, cabin.cellIndex(), display.size(), display.windows(), display.profile());
+		displays.put(cabin.uuid(), display);
 	}
 
 	static Profile profile(
@@ -113,8 +116,11 @@ final class CabinWindows {
 	static Map<BlockPos, Block> blocks(
 		long cellIndex, int generalSize, CabinWindowState windows, Profile profile
 	) {
+		return blocks(CabinWindowLayout.current(cellIndex, generalSize, windows), profile);
+	}
+
+	static Map<BlockPos, Block> blocks(CabinWindowLayout.Result layout, Profile profile) {
 		Map<BlockPos, Block> result = new LinkedHashMap<>();
-		CabinWindowLayout.Result layout = CabinWindowLayout.current(cellIndex, generalSize, windows);
 		if (!layout.valid()) {
 			throw new IllegalStateException(layout.message());
 		}
@@ -132,13 +138,7 @@ final class CabinWindows {
 	}
 
 	static void refresh(MinecraftServer server, CabinRecord cabin) {
-		ServerLevel pocket = server.getLevel(PocketDimension.LEVEL_KEY);
-		if (pocket != null && cabin.interiorGenerated()) {
-			Profile profile = profile(server, cabin);
-			place(pocket, cabin.cellIndex(), cabin.progression().generalSize(), cabin.upgrades().windows(), profile);
-			LAST_PROFILES.computeIfAbsent(server, ignored -> new LinkedHashMap<>())
-				.put(cabin.uuid(), profile);
-		}
+		update(server, cabin, true);
 	}
 
 	static Profile profile(MinecraftServer server, CabinRecord cabin) {

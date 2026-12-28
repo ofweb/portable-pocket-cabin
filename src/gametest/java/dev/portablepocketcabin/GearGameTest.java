@@ -2,6 +2,9 @@ package dev.portablepocketcabin;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -83,6 +86,64 @@ public final class GearGameTest {
 			var finished=ProductionQueue.advance(level,with(cabin,partial),20);
 			h.assertTrue(finished.automation().jobs().isEmpty() && finished.stacks().size()==1 && finished.count(result)==1,
 				"Produce one item and deduct the exact manual price");
+		} finally { level.setBlockAndUpdate(pos,before); }
+		h.succeed();
+	}
+
+	@GameTest
+	public void ownerOrderSurvivesPackingAndCompetingWithdrawal(GameTestHelper h) {
+		var level=h.getLevel();
+		var access=level.registryAccess();
+		var ops=access.createSerializationContext(NbtOps.INSTANCE);
+		var registry=new CabinRegistry();
+		var owner=UUID.randomUUID();
+		var resident=UUID.randomUUID();
+		var id=registry.create(owner).uuid();
+		var site=new CabinExterior(Level.OVERWORLD,new BlockPos(8,72,8),Direction.SOUTH);
+		registry.beginDeployment(id,owner,site);
+		registry.markInteriorGenerated(id);
+		registry.finishDeployment(id);
+		var home=registry.addResident(id,owner,resident);
+		var template=mining();
+		var library=new CabinEnchantingState(true,5,template.levels());
+		var result=template.result(library,access);
+		var shards=new ItemStack(Items.AMETHYST_SHARD,24);
+		var lapis=new ItemStack(Items.LAPIS_LAZULI,48);
+		var storage=store(template.plain(),shards,lapis).withAutomation(state(template));
+		var c=registry.updateUpgradeState(id,home.upgrades().withEnchanting(library).withStorage(storage));
+		h.assertTrue(GearPlans.request(c,resident,0,1,access,1)==null
+			&& GearPlans.request(c,UUID.randomUUID(),0,1,access,1)==null
+			&& GearPlans.request(c,owner,0,65,access,1)==null
+			&& GearPlans.request(c,owner,1,1,access,1)==null,"Reject residents, guests, oversized orders and empty slots");
+		var ordered=GearPlans.request(c,owner,0,1,access,1);
+		h.assertTrue(ordered!=null && GearPlans.request(with(c,ordered),owner,0,1,access,1)==null,
+			"Only one order may run for each slot");
+		var pos=CabinEnchantmentLibrary.table(c);
+		var before=level.getBlockState(pos);
+		try {
+			level.setBlockAndUpdate(pos,Blocks.ENCHANTING_TABLE.defaultBlockState());
+			var partial=ProductionQueue.advance(level,with(c,ordered),template.ticks()-20);
+			var withdrawal=partial.withdraw(lapis,1);
+			registry.updateUpgradeState(id,c.upgrades().withStorage(withdrawal.state()));
+			registry.beginPacking(id,owner);
+			var packed=registry.finishPacking(id);
+			h.assertTrue(GearPlans.request(packed,owner,0,1,access,2)==null,"Packed cabins reject requests");
+			var loaded=CabinRegistry.CODEC.parse(ops,CabinRegistry.CODEC.encodeStart(ops,registry).getOrThrow()).getOrThrow();
+			loaded.markExteriorCleanupComplete(id);
+			loaded.resolveDeploymentItemDelivery(id);
+			loaded.beginDeployment(id,owner,site);
+			var reopened=loaded.finishDeployment(id);
+			var blocked=ProductionQueue.advance(level,reopened,20);
+			h.assertTrue(blocked.count(template.plain())==1 && blocked.count(shards)==24 && blocked.count(lapis)==47
+				&& blocked.count(result)==0 && blocked.automation().jobs().getFirst().elapsed()==template.ticks()-20,
+				"Recheck withdrawn lapis at completion without partial payment or lost progress");
+			var paid=blocked.deposit(withdrawal.moved(),1).state();
+			var done=ProductionQueue.advance(level,with(reopened,paid),20);
+			loaded.updateUpgradeState(id,reopened.upgrades().withStorage(done));
+			var saved=CabinRegistry.CODEC.parse(ops,CabinRegistry.CODEC.encodeStart(ops,loaded).getOrThrow()).getOrThrow();
+			var again=ProductionQueue.advance(level,saved.find(id).orElseThrow(),template.ticks());
+			h.assertTrue(again.automation().jobs().isEmpty() && again.stacks().size()==1 && again.count(result)==1,
+				"One exact payment and one enchanted pickaxe across both reloads");
 		} finally { level.setBlockAndUpdate(pos,before); }
 		h.succeed();
 	}

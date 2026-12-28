@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 
 /** Validates and projects cabin-owned window state into the pocket dimension. */
@@ -89,7 +88,7 @@ final class CabinWindowWorld {
 		if (!target.valid()) {
 			throw new IllegalStateException(target.message());
 		}
-		applyTransition(cabin, current.positions(), target.positions());
+		applyTransition(cabin, current.positions(), target);
 	}
 
 	void applyRelayout(CabinRecord cabin, int targetGeneralSize) {
@@ -99,7 +98,7 @@ final class CabinWindowWorld {
 		if (!target.valid()) {
 			throw new IllegalStateException(target.message());
 		}
-		placeProfile(target.positions(), CabinWindows.profile(server, cabin));
+		placeProfile(target, CabinWindows.profile(server, cabin));
 	}
 
 	void applyChange(CabinRecord cabin, CabinWindowState resultingState) {
@@ -112,7 +111,7 @@ final class CabinWindowWorld {
 		if (!target.valid()) {
 			throw new IllegalStateException(target.message());
 		}
-		applyTransition(cabin, current.positions(), target.positions());
+		applyTransition(cabin, current.positions(), target);
 	}
 
 	boolean reconcileProjection(CabinRecord cabin) {
@@ -138,16 +137,7 @@ final class CabinWindowWorld {
 		}
 
 		boolean changed = clearLegacyAutomaticBlocks(cabin, desired);
-		CabinWindows.Profile profile = CabinWindows.profile(server, cabin);
-		int index = 0;
-		for (BlockPos position : desired) {
-			Block block = CabinWindows.block(profile, index++);
-			if (!pocket.getBlockState(position).is(block)) {
-				pocket.setBlockAndUpdate(position, block.defaultBlockState());
-				changed = true;
-			}
-		}
-		return changed;
+		return placeProfile(target, CabinWindows.profile(server, cabin)) || changed;
 	}
 
 	private CabinUpgradeService.Outcome validateTransition(
@@ -176,33 +166,35 @@ final class CabinWindowWorld {
 		for (BlockPos neighbor : neighbors(wallPosition)) {
 			Block block = pocket.getBlockState(neighbor).getBlock();
 			if (isAttachedBlock(block)) {
-				return "Window change would displace an attached block at " + coordinates(neighbor);
+				return "Move the attached block at " + coordinates(neighbor);
 			}
 		}
 		if (!pocket.getEntitiesOfClass(HangingEntity.class, new AABB(wallPosition).inflate(1.0)).isEmpty()) {
-			return "Window change would displace a hanging decoration near " + coordinates(wallPosition);
+			return "Move the hanging decoration near " + coordinates(wallPosition);
 		}
 		return null;
 	}
 
-	private void applyTransition(CabinRecord cabin, Set<BlockPos> current, Set<BlockPos> target) {
-		Set<BlockPos> affected = new LinkedHashSet<>(current);
-		affected.addAll(target);
-		CabinWindows.Profile profile = CabinWindows.profile(server, cabin);
-		int index = 0;
-		for (BlockPos position : affected) {
-			BlockState state = target.contains(position)
-				? CabinWindows.block(profile, index++).defaultBlockState()
-				: cabin.palette().walls().planksBlock().defaultBlockState();
-			pocket.setBlockAndUpdate(position, state);
+	private void applyTransition(CabinRecord cabin, Set<BlockPos> current, CabinWindowLayout.Result target) {
+		var remaining = target.positions();
+		for (BlockPos position : current) {
+			if (!remaining.contains(position)) {
+				pocket.setBlockAndUpdate(position, cabin.palette().walls().planksBlock().defaultBlockState());
+			}
 		}
+		placeProfile(target, CabinWindows.profile(server, cabin));
 	}
 
-	private void placeProfile(Set<BlockPos> positions, CabinWindows.Profile profile) {
-		int index = 0;
-		for (BlockPos position : positions) {
-			pocket.setBlockAndUpdate(position, CabinWindows.block(profile, index++).defaultBlockState());
+	// Use the same pane order for every projection, including the first frame after reload.
+	private boolean placeProfile(CabinWindowLayout.Result layout, CabinWindows.Profile profile) {
+		boolean changed = false;
+		for (var entry : CabinWindows.blocks(layout, profile).entrySet()) {
+			if (!pocket.getBlockState(entry.getKey()).is(entry.getValue())) {
+				pocket.setBlockAndUpdate(entry.getKey(), entry.getValue().defaultBlockState());
+				changed = true;
+			}
 		}
+		return changed;
 	}
 
 	private boolean clearLegacyAutomaticBlocks(CabinRecord cabin, Set<BlockPos> desired) {
@@ -244,7 +236,7 @@ final class CabinWindowWorld {
 	}
 
 	private static CabinUpgradeService.Outcome obstructed(BlockPos position) {
-		return CabinUpgradeService.Outcome.failure("Window wall is obstructed at " + coordinates(position));
+		return CabinUpgradeService.Outcome.failure("Restore the window wall at " + coordinates(position));
 	}
 
 	private static String coordinates(BlockPos position) {

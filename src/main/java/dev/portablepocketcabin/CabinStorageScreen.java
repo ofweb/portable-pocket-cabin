@@ -295,6 +295,10 @@ final class CabinStorageScreen extends AbstractContainerScreen<CabinStorageMenu>
 			tooltip.add(Component.literal("Stored: " + menu.quantity(filtered.get(index))));
 			int lock=menu.protection(filtered.get(index));
 			if (lock>0) tooltip.add(Component.literal(List.of("","Protected","For loadout","Protected from production").get(lock)));
+			var item = menu.slots.get(filtered.get(index)).getItem();
+			if (!ProductionPolicy.supportsTemplate(item))
+				tooltip.add(Component.literal(ProductionPolicy.special(item)
+					? "Custom or special item. No template saved." : "No template profile for this mod."));
 			tooltip.add(Component.literal("Ctrl-click for automation"));
 			graphics.setComponentTooltipForNextFrame(font, tooltip, mouseX, mouseY);
 		}

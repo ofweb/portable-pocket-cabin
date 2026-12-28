@@ -940,7 +940,7 @@ final class CabinUpgradeMenu extends AbstractContainerMenu {
 					}
 					writeRequirements(displayedRequirements, fund);
 				}
-				if (target.isWindow()) {
+				if (target.isWindow() && (flags & FLAG_OWNER) != 0) {
 					int installedTier = cabin.upgrades().windows().tier(target.windowIdentity());
 					if (installedTier > 0) {
 						flags |= FLAG_HAS_WINDOW;

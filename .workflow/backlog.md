@@ -11,13 +11,14 @@ Implemented items leave the backlog. Their briefs and designs stay in [features]
 
 See the [automation and personal loadout review](automation.md) for the proposed room actions, safeguards and implementation order.
 
-The [acceptance review](backlog-review.md) links each item to implementation and test evidence. Review labels describe current coverage independently of workflow status. Items marked for verification have a playable core and specific checks remaining.
+The [original audit](backlog-review.md) records the starting point. Each entry below separates subsequent changes from outstanding work. See the [release checks](../docs/release-checks.md) for the manual test plan.
 
 ## B-0006: House cat
 
 - Status: Ready for Shape
-- Review: [Verify current scope](backlog-review.md#b-0006-house-cat)
-- Remaining: Interrupt adoption and release during saving and check that exactly one cat survives with the correct home. Verify long-running social behavior and animation timing on separate clients.
+- Review: [Original audit](backlog-review.md#b-0006-house-cat)
+- Implemented: Recovery handles stale home records and alternate landings. The dedicated restart check covers interrupted adoption, release and care history.
+- Remaining: Observe long visits and animation timing from independent clients.
 - Direction: [Direction](direction.md).
 - Feature Brief: [House cat brief](features/B-0006/brief.md).
 - Relationships: Uses household roles in B-0002.
@@ -25,8 +26,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0007: Product knowledge and automation books
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0007-product-knowledge-and-automation-books)
-- Remaining: Reconcile paid recipe learning with safe first-deposit templates and direct book unlocks with PDR-0012. Test unsafe variants, cabin isolation, retention after emptying and moving, and unpaid or unauthorized use.
+- Review: [Original audit](backlog-review.md#b-0007-product-knowledge-and-automation-books)
+- Implemented: Plain player deposits retain product IDs. Five books now require owner activation after room purchase. Old grants remain active.
+- Remaining: Decide on separately priced upgrades and safe variant profiles beyond plain vanilla and cabin items.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Product knowledge brief](features/B-0007/brief.md).
 - Relationships: Uses B-0004 and B-0038. Used by B-0024 through B-0027 and B-0036 through B-0037.
@@ -34,8 +36,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0011: Optional mod compatibility
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0011-optional-mod-compatibility)
-- Remaining: Record supported versions and removal policies. Test vanilla, individual and combined mods, then removal and reload. Check saved materials, error messages and Tom’s Simple Storage isolation.
+- Review: [Original audit](backlog-review.md#b-0011-optional-mod-compatibility)
+- Implemented: Missing optional registry entries are isolated. Deployment checks saved profiles before preview and commit.
+- Remaining: Run the [provider matrix](../docs/optional-compatibility.md) on copies of real saves. Record versions, removal outcomes and storage isolation.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0011/brief.md).
 - Relationships: Applies to optional mod features. Used by B-0035.
@@ -85,8 +88,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0020: Stable
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0020-stable)
-- Remaining: Settle whether the specified widths require clear space. Verify expansion preserves occupied stalls and player contents. Test permissions and restart during installation.
+- Review: [Original audit](backlog-review.md#b-0020-stable)
+- Implemented: Expansion checks the old wall and preserves existing stalls. New main stalls and aisles have clear floors. Recovery repairs interrupted seams.
+- Remaining: Test simultaneous expansion attempts and a process interruption while adding a stall with a live mount.
 - Direction: [Direction](direction.md).
 - Relationships: Uses B-0005.
 - Feature Brief: [Stable brief](features/B-0020/brief.md).
@@ -94,8 +98,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0021: Aquatic berth
 
 - Status: Ready for Shape
-- Review: [Verify current scope](backlog-review.md#b-0021-aquatic-berth)
-- Remaining: Verify the reserved footprint against neighboring rooms, blocked construction and water containment. Exercise a tamed nautilus from housing through blocked and successful release.
+- Review: [Original audit](backlog-review.md#b-0021-aquatic-berth)
+- Implemented: The entire nautilus must fit in water. The client test covers blocked construction, pool boundaries, storage, failed release and successful retrieval.
+- Remaining: Check the berth alongside every neighboring room at maximum expansion and repeat after redeployment.
 - Direction: [Direction](direction.md).
 - Relationships: Extends the stable in B-0020.
 - Feature Brief: [Aquatic berth brief](features/B-0021/brief.md).
@@ -103,8 +108,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0024: Bounded crafting jobs
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0024-bounded-crafting-jobs)
-- Remaining: Support resident requests and complete selectable plans with net-gain checks. Reserve inputs and output space across steps, save the plan and pause reason, and refund unused inputs on cancellation.
+- Review: [Original audit](backlog-review.md#b-0024-bounded-crafting-jobs)
+- Implemented: Crafting saves reserved inputs, steps and output capacity. Cancellation refunds unfinished segments. Owners and residents can preview and request eligible work by command.
+- Remaining: Expose selectable alternative plans, define work rates by tier and persist pause details. Extend reservations across physical furnace boundaries and check resource gains across alternative chains.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Crafting jobs brief](features/B-0024/brief.md).
 - Relationships: Uses B-0004, B-0007, and B-0039. Used by B-0008, B-0025, B-0028, B-0036, B-0037, and B-0042.
@@ -112,8 +118,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0026: Room automation
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0026-room-automation)
-- Remaining: Show the actual reason each action pauses. Check independent harvest and replant controls, full storage and world drops. Verify owner permissions, packed inactivity and duplicate-free recovery.
+- Review: [Original audit](backlog-review.md#b-0026-room-automation)
+- Implemented: Garden and livestock controls explain blockers. Packed gardens stay idle and automated slaughter requires a kitchen.
+- Remaining: Verify role changes and packed catch-up across a live restart. Decide how world drops should count toward output limits.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Room automation brief](features/B-0026/brief.md).
 - Relationships: Uses B-0007, B-0024, and room features B-0019, B-0022, or B-0023.
@@ -130,8 +137,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0028: Equipment requisitions
 
 - Status: Ready for Shape
-- Review: [Verify current scope](backlog-review.md#b-0028-equipment-requisitions)
-- Remaining: Test unauthorized orders, competing withdrawals and exactly one completion after packing and restart. Treat full material previews and advance reservations as later B-0024 work.
+- Review: [Original audit](backlog-review.md#b-0028-equipment-requisitions)
+- Implemented: Equipment orders recheck the owner, active template and station. Tests cover competing withdrawals, packing, reload and single payment.
+- Remaining: Verify live server interruption. Extend full previews and advance reservations to equipment after B-0024.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Equipment requisitions brief](features/B-0028/brief.md).
 - Relationships: Uses B-0008, B-0024, and B-0038.
@@ -139,8 +147,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0029: Personal loadout progression
 
 - Status: Ready for Shape
-- Review: [Verify current scope](backlog-review.md#b-0029-personal-loadout-progression)
-- Remaining: Verify interrupted transfers, former residents reclaiming deposits and no refresh on login, recovery, failed travel or internal moves. Multiple presets and minimum durability filters are optional extensions.
+- Review: [Original audit](backlog-review.md#b-0029-personal-loadout-progression)
+- Implemented: Stale commits are rejected. Saving retires only the matching receipt. Tests cover interrupted transfers and partial refunds after revocation.
+- Remaining: Check excluded travel paths on live login and internal movement. Additional layouts and minimum durability filters remain optional.
 - Direction: [Loadouts](direction.md#loadouts).
 - Feature Brief: [Personal loadouts brief](features/B-0029/brief.md).
 - Relationships: Uses B-0004 and B-0038. Independent of B-0028 and production rooms.
@@ -175,8 +184,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0033: Survival balance
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0033-survival-balance)
-- Remaining: Set progression targets and measure command-free acquisition, book rarity, attunement weights, capacities and production rates. Check that balance changes preserve purchases, jobs and refunds or reject incompatible changes safely. Include food benefits, seasoning and diet variety.
+- Review: [Original audit](backlog-review.md#b-0033-survival-balance)
+- Implemented: The [cost baseline](../docs/survival-balance.md) covers expansion, storage, price changes and attunement sampling.
+- Remaining: Time a command-free playthrough. Measure book rarity, room production, food effects and diet variety. Check saved purchases, refunds and active jobs after price changes.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0033/brief.md).
 - Relationships: Applies to completed features. Used by B-0035.
@@ -184,8 +194,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0034: Cabin presentation
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0034-cabin-presentation)
-- Remaining: Audit controls, actionable failures, role visibility, models, textures, sounds and tooltips across screens. Verify window fallback transitions and identity after relocation.
+- Review: [Original audit](backlog-review.md#b-0034-cabin-presentation)
+- Implemented: Window fallback tracks location, layout and generation. Obstruction messages identify the fix. Only owners see reversal previews.
+- Remaining: Review controls, models, textures, sounds and tooltips across all screens. Check window transitions with two clients.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0034/brief.md).
 - Relationships: Applies to completed features that players can use. Used by B-0035.
@@ -193,8 +204,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0035: Release verification and documentation
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0035-release-verification-and-documentation)
-- Remaining: Record fresh Survival, simultaneous multiplayer, repeated recovery, operator repair, invalid data and mod removal results. Review UI and sound manually. Publish tested versions, incompatibilities, migration limits and extension schemas. Check active food effects on relog, restart and death.
+- Review: [Original audit](backlog-review.md#b-0035-release-verification-and-documentation)
+- Implemented: The [release checklist](../docs/release-checks.md) records save limits, datapack contracts and test procedures. Invalid progression prices fail before use.
+- Remaining: Record command-free Survival, simultaneous multiplayer, operator recovery, food timers across server restart, provider removal and manual display and sound results.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Feature brief](features/B-0035/brief.md).
 - Relationships: Uses completed features and B-0011, B-0033, and B-0034.
@@ -202,8 +214,9 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0036: Local stock targets
 
 - Status: Ready for Shape
-- Review: [Partial](backlog-review.md#b-0036-local-stock-targets)
-- Remaining: Stop on ambiguous plans and explain the choice. Show complete plans and work history. Preserve B-0024 reservations through target edits. Test role visibility, blocked recovery, packing and restart.
+- Review: [Original audit](backlog-review.md#b-0036-local-stock-targets)
+- Implemented: Ambiguous stock plans pause. Preferences resolve ingredient ties. Saved batch counts and active reservations appear in automation status.
+- Remaining: Add explicit selection between recipes producing the same intermediate, mixed-station previews and a detailed work history.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Stock targets brief](features/B-0036/brief.md).
 - Relationships: Uses B-0024.
@@ -220,7 +233,8 @@ The [acceptance review](backlog-review.md) links each item to implementation and
 ## B-0042: Smelting jobs
 
 - Status: Ready for Shape
-- Review: [Verify current scope](backlog-review.md#b-0042-smelting-jobs)
-- Remaining: Verify XP, manual output removal, full storage, cancellation mid-burn and interrupted packing and redeployment. Settle catch-up limits and B-0007 purchase rules.
+- Review: [Original audit](backlog-review.md#b-0042-smelting-jobs)
+- Implemented: Cancellation detaches the batch and stops automatic restocking. Tests cover XP, spent fuel and manual recovery.
+- Remaining: Exercise interruption while packing and redeploying a burning furnace. Confirm catch-up limits and any extra upgrade costs.
 - Direction: [Manual production rooms](direction.md#manual-production-rooms).
 - Relationships: Uses B-0004, B-0007, B-0024, and B-0040.

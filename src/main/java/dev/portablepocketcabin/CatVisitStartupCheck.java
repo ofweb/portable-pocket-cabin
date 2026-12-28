@@ -13,6 +13,10 @@ import java.util.UUID;
 
 /** Save a visitor in a host that packs before its next AI tick, then restart without loading that host. */
 final class CatVisitStartupCheck {
+	private static final UUID ADOPTER = UUID.fromString("12340000-0000-0000-0000-000000000004");
+	private static final UUID RELEASER = UUID.fromString("12340000-0000-0000-0000-000000000005");
+	private static final UUID ADOPTED = UUID.fromString("12340000-0000-0000-0000-000000000006");
+	private static final UUID RELEASED = UUID.fromString("12340000-0000-0000-0000-000000000007");
 	private static final UUID OWNER = UUID.fromString("12340000-0000-0000-0000-000000000001");
 	private static final UUID GARDENER = UUID.fromString("12340000-0000-0000-0000-000000000003");
 	private static final UUID HOST = UUID.fromString("12340000-0000-0000-0000-000000000002");
@@ -44,6 +48,8 @@ final class CatVisitStartupCheck {
 	private static void pet(MinecraftServer server,CabinRecord c) {
 		var level = server.getLevel(PocketDimension.LEVEL_KEY);
 		var pet = EntityTypes.CAT.create(server.overworld(),EntitySpawnReason.COMMAND);
+		if (c.owner().equals(ADOPTER)) pet.setUUID(ADOPTED);
+		if (c.owner().equals(RELEASER)) pet.setUUID(RELEASED);
 		pet.snapTo(new BlockPos(0,230,0),0,0);
 		server.overworld().getChunkAt(pet.blockPosition());
 		pet.setCustomName(Component.literal(c.owner().equals(OWNER) ? "Nutmeg" : "Pepper"));
@@ -59,12 +65,57 @@ final class CatVisitStartupCheck {
 		var home = CabinLoungeStartupCheck.install(server,OWNER,0);
 		var host = CabinLoungeStartupCheck.install(server,HOST,60);
 		var gardener = CabinArboretumStartupCheck.grow(server,CabinArboretumStartupCheck.deployed(server,GARDENER),1);
+		CabinArboretumStartupCheck.deployed(server,ADOPTER);
+		CabinArboretumStartupCheck.deployed(server,RELEASER);
+		server.overworld().setChunkForced(0,0,true);
 		CabinSimulation.sync(server);
 		var lounge = CabinLoungeData.get(server);
 		check(lounge.invite(home.uuid(),host.uuid(),0) && lounge.accept(home.uuid(),"A",host.uuid(),"B",1)>=0,"Connect");
 		pet(server,home);
 		pet(server,host);
 		pet(server,gardener);
+	}
+
+	// Save mismatched halves of each transfer, then let the next server process reconcile them.
+	private static void splitSaves(MinecraftServer server) {
+		var registry = CabinRegistry.get(server);
+		var data = HouseCats.get(server);
+		var adopter = registry.findByOwner(ADOPTER).orElseThrow();
+		var pocket = server.getLevel(PocketDimension.LEVEL_KEY);
+		var centre = PocketDimension.cellCenter(adopter.cellIndex()).above();
+		pocket.setBlockAndUpdate(centre,Blocks.STONE.defaultBlockState());
+		pet(server,adopter);
+		var adopted = data.homeForCat(ADOPTED);
+		check(adopted != null && !adopted.bed().equals(centre),"Adoption uses an alternate landing");
+		data.remove(adopted);
+
+		var releaser = registry.findByOwner(RELEASER).orElseThrow();
+		pet(server,releaser);
+		var old = data.homeForCat(RELEASED);
+		var outside = server.overworld();
+		var dest = new BlockPos(7,230,7);
+		outside.setBlockAndUpdate(dest.below(),Blocks.STONE.defaultBlockState());
+		check(data.release(old,data.active.get(RELEASED).cat,outside,dest),"Release before stale home save");
+		data.save(old);
+	}
+
+	private static void verifyTransfers(MinecraftServer server) {
+		var data = HouseCats.get(server);
+		var registry = CabinRegistry.get(server);
+		var pocket = server.getLevel(PocketDimension.LEVEL_KEY);
+		var outside = server.overworld();
+		var adopter = registry.findByOwner(ADOPTER).orElseThrow();
+		var home = data.homeForCat(ADOPTED);
+		check(home != null && home.cabin().equals(adopter.uuid()) && !home.visits()
+			&& !home.bed().equals(PocketDimension.cellCenter(adopter.cellIndex()).above())
+			&& data.active.containsKey(ADOPTED) && HouseCats.protectedCat(pocket.getEntity(ADOPTED))
+			&& outside.getEntity(ADOPTED) == null,"Recover the marked cat at its alternate landing with visits off");
+		var releaser = registry.findByOwner(RELEASER).orElseThrow();
+		var freed = outside.getEntity(RELEASED);
+		check(freed != null && !freed.entityTags().contains(HouseCats.MARK) && pocket.getEntity(RELEASED) == null
+			&& data.homeForCat(RELEASED) == null && !data.homes.containsKey(releaser.uuid())
+			&& !data.active.containsKey(RELEASED),"Exterior cat clears both stale home indexes");
+		outside.setChunkForced(0,0,false);
 	}
 
 	private static void seed(MinecraftServer server) {
@@ -112,6 +163,8 @@ final class CatVisitStartupCheck {
 		var path = CabinArboretum.world(gardener,CabinArboretum.ARRIVAL);
 		check(walker != null && Livestock.move(walker.cat,grove,path) != null
 			&& data.grove.visiting(walker.cat.getUUID()),"Physical cat entered grove");
+		for (int i = 0; i < CatCareMemory.LIMIT * 4; i++) CatCareMemory.remember(guest.cat,home,OWNER);
+		splitSaves(server);
 		server.saveEverything(false,true,false);
 		PortablePocketCabin.LOGGER.info("CAT_VISIT_INSTALLATION_TEST_PASSED");
 	}
@@ -135,6 +188,9 @@ final class CatVisitStartupCheck {
 		check(data.active.containsKey(walker) && !data.grove.visiting(walker)
 			&& CabinArboretum.level(server).getEntity(walker) == null
 			&& HouseCats.inside(gardener,data.active.get(walker).cat.blockPosition()),"Grove cat returns on restart");
+		check(CatCareMemory.recent(data.active.get(id).cat).equals(java.util.Collections.nCopies(CatCareMemory.LIMIT,OWNER)),
+			"Bounded care history survives visiting and restart");
+		verifyTransfers(server);
 		PortablePocketCabin.LOGGER.info("CAT_VISIT_RECOVERY_TEST_PASSED");
 	}
 }

@@ -90,7 +90,7 @@ final class Livestock {
 					var job=new Work(level,k,p,storage);
 					job.animate(now);
 					if(!ready || !level.isPositionEntityTicking(LivestockRoom.center(c,k)) || p.cursor()+MINUTE>now) continue;
-					job.advance(now);
+					job.advance(now,CabinKitchen.installed(c));
 					if(!job.pen.equals(p)) farm=farm.pen(k,job.pen);
 					storage=job.storage;
 				}
@@ -215,7 +215,8 @@ final class Livestock {
 				if(level.getRandom().nextInt(35)==0) particles(level,a,true);
 			}
 		}
-		void advance(long now) {
+		void advance(long now) { advance(now,false); }
+		void advance(long now,boolean kitchen) {
 			// Limit catch-up to twelve minutes per pass. Charge each elapsed meal before granting progress.
 			for(int n=0;n<12 && pen.cursor()+MINUTE<=now;n++) {
 				long time=pen.cursor()+MINUTE;
@@ -232,7 +233,7 @@ final class Livestock {
 				}
 				pen=new Pen(pen.tier(),pen.improvements(),pen.modes(),pen.target(),pen.keep(),time,rows);
 				if(automatic(Action.BREEDING) && pen.residents().size()<pen.target()) breed(time);
-				if(automatic(Action.SURPLUS) && pen.residents().size()>pen.keep()) slaughter();
+				if(kitchen && automatic(Action.SURPLUS) && pen.residents().size()>pen.keep()) slaughter();
 			}
 		}
 		Care feed(Care care,long now) {
@@ -242,8 +243,8 @@ final class Livestock {
 			storage=meal.storage();
 			return care.feed(meal.quality(),now);
 		}
-		boolean collect(Animal a) {
-			if(a.isBaby()) return false;
+		CabinStorageState collectionOutput(Animal a) {
+			if(a.isBaby()) return null;
 			var after=storage;
 			if(k.milk()) {
 				var milk=new ItemStack(Items.MILK_BUCKET);
@@ -254,10 +255,14 @@ final class Livestock {
 				after=KitchenTools.use(storage,Items.SHEARS,1);
 				var wool=BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(sheep.getColor().getName()+"_wool"));
 				after=RoomJobs.put(after,new ItemStack(wool,2));
-				if(after!=null) sheep.setSheared(true);
 			} else if(k.eggs()) after=RoomJobs.put(storage,new ItemStack(Items.EGG));
-			else return false;
+			else return null;
+			return after;
+		}
+		boolean collect(Animal a) {
+			var after=collectionOutput(a);
 			if(after==null) return false;
+			if(a instanceof Sheep sheep) sheep.setSheared(true);
 			storage=after;
 			return true;
 		}
@@ -281,15 +286,57 @@ final class Livestock {
 			pen=pen.update(child.getUUID(),Care.fresh(child.getAge()));
 			return true;
 		}
+		List<Animal> adults() {
+			return pen.residents().keySet().stream().map(this::animal).filter(a->a!=null && !a.isBaby()).toList();
+		}
+		boolean protectedFromSlaughter(Animal a) {
+			return a.hasCustomName() || a.isLeashed() || a.isPassenger() || a.isVehicle()
+				|| !a.getItemBySlot(EquipmentSlot.SADDLE).isEmpty() || pen.residents().get(a.getUUID()).protectedAnimal();
+		}
+		CabinStorageState slaughterOutput(Animal a) {
+			var carcass=new ItemStack(Butchery.CARCASSES.get(k.id()));
+			if(a instanceof Sheep s && !s.isSheared()) carcass.set(Butchery.CARCASS,new Butchery.CarcassState(false,false,Optional.of(s.getColor())));
+			return RoomJobs.put(KitchenTools.use(storage,Butchery.CLEAVER,1),carcass);
+		}
+		// All inventory probes return new states. Never charge for opening the board.
+		String status(Action action,long now,boolean kitchen) {
+			if(!storage.automation().unlocked().contains(action.book())) return "Install the automation book";
+			if(!pen.enabled(action)) return "Disabled";
+			if(pen.residents().isEmpty()) return "No animals";
+			if(pen.cursor()+MINUTE<=now) return "Catching up on animal care";
+			if(action==Action.FEEDING) {
+				if(pen.residents().values().stream().noneMatch(c->c.fedUntil()<=now)) return "All animals fed";
+				if(LivestockFeed.take(storage,k)==null) return "Needs unreserved feed";
+			} else if(action==Action.BREEDING) {
+				if(pen.residents().size()>=pen.target()) return "Breeding target reached";
+				if(adults().stream().filter(a->pen.residents().get(a.getUUID()).happy(now)).count()<2)
+					return "Needs two happy, fed adults";
+			} else if(action==Action.COLLECTION) {
+				var ready=adults().stream().filter(a->pen.residents().get(a.getUUID()).product()>=500).toList();
+				if(ready.isEmpty()) return "Waiting for products";
+				if(ready.stream().noneMatch(a->collectionOutput(a)!=null)) {
+					if(k.milk() && CabinAutomation.available(storage,new ItemStack(Items.BUCKET))==0)
+						return "Needs tank space or a free bucket";
+					if(k==Kind.SHEEP && KitchenTools.use(storage,Items.SHEARS,0)==null) return "Needs unreserved shears";
+					return "Needs free storage space";
+				}
+			} else {
+				if(!kitchen) return "Needs a kitchen";
+				var adults=adults();
+				if(adults.size()<=Math.max(2,pen.keep())) return "Adult retention limit reached";
+				var candidate=adults.stream().filter(a->!protectedFromSlaughter(a)).findFirst().orElse(null);
+				if(candidate==null) return "All adults protected";
+				if(KitchenTools.use(storage,Butchery.CLEAVER,0)==null) return "Needs an unreserved cleaver";
+				if(slaughterOutput(candidate)==null) return "Needs free storage space";
+			}
+			return "Ready for next care cycle";
+		}
 		void slaughter() {
-			var adults=pen.residents().keySet().stream().map(this::animal).filter(a->a!=null && !a.isBaby()).toList();
+			var adults=adults();
 			if(adults.size()<=Math.max(2,pen.keep())) return;
 			for(var a:adults) {
-				if(a.hasCustomName() || a.isLeashed() || a.isPassenger() || a.isVehicle()
-					|| !a.getItemBySlot(EquipmentSlot.SADDLE).isEmpty() || pen.residents().get(a.getUUID()).protectedAnimal()) continue;
-				var carcass=new ItemStack(Butchery.CARCASSES.get(k.id()));
-				if(a instanceof Sheep s && !s.isSheared()) carcass.set(Butchery.CARCASS,new Butchery.CarcassState(false,false,Optional.of(s.getColor())));
-				var next=RoomJobs.put(KitchenTools.use(storage,Butchery.CLEAVER,1),carcass);
+				if(protectedFromSlaughter(a)) continue;
+				var next=slaughterOutput(a);
 				if(next==null) return;
 				a.discard();
 				pen=pen.update(a.getUUID(),null);

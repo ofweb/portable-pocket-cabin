@@ -8,7 +8,13 @@ import java.util.*;
 import net.minecraft.world.item.ItemStack;
 
 /** Kept in the same registry record as stock, so completing work and advancing the queue save together. */
-record CabinAutomationState(List<String> unlocked, List<Profile> profiles, List<Job> jobs, Map<Identifier,Integer> reserves, int burnTicks, ProductionPolicy policy) {
+record CabinAutomationState(List<String> unlocked, List<Profile> profiles, List<Job> jobs, Map<Identifier,Integer> reserves, int burnTicks, ProductionPolicy policy, Optional<CraftReservation> craft) {
+	CabinAutomationState(List<String> unlocked,List<Profile> profiles,List<Job> jobs,Map<Identifier,Integer> reserves,int burnTicks,ProductionPolicy policy) {
+		this(unlocked,profiles,jobs,reserves,burnTicks,policy,Optional.empty());
+	}
+	CabinAutomationState craft(Optional<CraftReservation> hold) {
+		return new CabinAutomationState(unlocked,profiles,jobs,reserves,burnTicks,policy,hold);
+	}
 	CabinAutomationState(List<String> unlocked,List<Profile> profiles,List<Job> jobs,Map<Identifier,Integer> reserves,int burnTicks) {
 		this(unlocked,profiles,jobs,reserves,burnTicks,ProductionPolicy.EMPTY);
 	}
@@ -77,7 +83,8 @@ record CabinAutomationState(List<String> unlocked, List<Profile> profiles, List<
 		Job.CODEC.listOf().fieldOf("jobs").forGetter(CabinAutomationState::jobs),
 		Codec.unboundedMap(Identifier.CODEC,Codec.intRange(0,1000000)).fieldOf("reserves").forGetter(CabinAutomationState::reserves),
 		Codec.intRange(0,1000000).optionalFieldOf("burn_ticks",0).forGetter(CabinAutomationState::burnTicks),
-		ProductionPolicy.CODEC.optionalFieldOf("production",ProductionPolicy.EMPTY).forGetter(CabinAutomationState::policy)
+		ProductionPolicy.CODEC.optionalFieldOf("production",ProductionPolicy.EMPTY).forGetter(CabinAutomationState::policy),
+		CraftReservation.CODEC.optionalFieldOf("craft_hold").forGetter(CabinAutomationState::craft)
 	).apply(i, CabinAutomationState::new));
 
 	CabinAutomationState {
@@ -95,12 +102,12 @@ record CabinAutomationState(List<String> unlocked, List<Profile> profiles, List<
 		if (unlocked.contains(room)) return this;
 		var next = new ArrayList<>(unlocked);
 		next.add(room);
-		return new CabinAutomationState(next,profiles,jobs,reserves,burnTicks,policy);
+		return new CabinAutomationState(next,profiles,jobs,reserves,burnTicks,policy,craft);
 	}
-	CabinAutomationState policy(ProductionPolicy next) { return new CabinAutomationState(unlocked,profiles,jobs,reserves,burnTicks,next); }
-	CabinAutomationState reserves(Map<Identifier,Integer> next) { return new CabinAutomationState(unlocked,profiles,jobs,next,burnTicks,policy); }
-	CabinAutomationState profiles(List<Profile> next) { return new CabinAutomationState(unlocked,next,jobs,reserves,burnTicks,policy); }
-	CabinAutomationState jobs(List<Job> next) { return new CabinAutomationState(unlocked,profiles,next,reserves,burnTicks,policy); }
+	CabinAutomationState policy(ProductionPolicy next) { return new CabinAutomationState(unlocked,profiles,jobs,reserves,burnTicks,next,craft); }
+	CabinAutomationState reserves(Map<Identifier,Integer> next) { return new CabinAutomationState(unlocked,profiles,jobs,next,burnTicks,policy,craft); }
+	CabinAutomationState profiles(List<Profile> next) { return new CabinAutomationState(unlocked,next,jobs,reserves,burnTicks,policy,craft); }
+	CabinAutomationState jobs(List<Job> next) { return new CabinAutomationState(unlocked,profiles,next,reserves,burnTicks,policy,craft); }
 	Profile profile(UUID id) {
 		return profiles.stream().filter(p -> p.player.equals(id)).findFirst()
 			.orElseGet(() -> new Profile(id,false,Collections.nCopies(41,ItemStack.EMPTY),List.of()));

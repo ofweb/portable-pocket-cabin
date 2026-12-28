@@ -137,6 +137,9 @@ final class CabinLoadouts {
 		var server = player.level().getServer();
 		var registry = CabinRegistry.get(server);
 		var id = player.getUUID();
+		// Registry records are immutable. Never apply an inventory plan based on a
+		// superseded record (for example after removal from the household).
+		if (registry.find(cabin.uuid()).orElse(null) != cabin) return false;
 		for (var other : registry.cabins()) {
 			if (other.upgrades().storage().sessions().stream().anyMatch(s -> s.player().equals(id))
 				|| other.upgrades().kitchen().pendingFor(id).isPresent()) return false;
@@ -155,7 +158,13 @@ final class CabinLoadouts {
 			player.connection.disconnect(Component.literal("Loadout pending. Reconnect to recover your inventory."));
 			return false;
 		}
-		registry.updateUpgradeState(cabin.uuid(),cabin.upgrades().withStorage(next));
+		// Saving the player can invoke other mod callbacks. Retire only our own
+		// receipt, preserving any subsequent changes to storage or household roles.
+		var live = registry.find(cabin.uuid()).orElseThrow().upgrades();
+		if (live.storage().sessions().stream().anyMatch(s -> s.player().equals(id)
+			&& s.operation().equals(session.operation()))) {
+			registry.updateUpgradeState(cabin.uuid(),live.withStorage(live.storage().withoutSession(id)));
+		}
 		CabinRegistry.flush(server);
 		return true;
 	}

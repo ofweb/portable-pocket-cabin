@@ -54,7 +54,10 @@ final class StableRoom {
 			if(paid==null)return false;
 		}
 		var level=player.level();
-		var start=origin(c,w).offset(0,-1,s.capacity(w)>0?6*s.capacity(w)+1:0);
+		int previousDepth=6*s.capacity(w);
+		if(previousDepth>0 && !endWallIntact(level,origin(c,w),previousDepth))
+			return Stable.warn(player,"Restore the stable end wall before expanding.");
+		var start=origin(c,w).offset(0,-1,previousDepth>0?previousDepth+1:0);
 		var end=origin(c,w).offset(12,5,6*next.capacity(w));
 		if(!level.getWorldBorder().isWithinBounds(start) || !level.getWorldBorder().isWithinBounds(end))return false;
 		for(var pos:BlockPos.betweenClosed(start,end))if(!level.getBlockState(pos).isAir())return false;
@@ -70,9 +73,15 @@ final class StableRoom {
 		var live=registry.find(c.uuid()).orElseThrow();
 		var built=Stable.save(level,live,next,paid);
 		CabinRegistry.flush(level.getServer());
-		build(level,built,w);
+		build(level,built,w,previousDepth);
 		CabinSimulation.sync(level.getServer());
 		Livestock.tell(player,NAMES[w]+" built. Use the west wing door under the lantern.");
+		return true;
+	}
+	// Only the inner face of the old back wall becomes a stall partition and open aisle.
+	static boolean endWallIntact(ServerLevel level,BlockPos origin,int depth){
+		for(int x=1;x<=11;x++)for(int y=0;y<=4;y++)
+			if(!level.getBlockState(origin.offset(x,y,depth)).is(STRIPPED_SPRUCE_LOG))return false;
 		return true;
 	}
 	private static void portal(ServerLevel level,BlockPos p,Direction facing){
@@ -85,15 +94,39 @@ final class StableRoom {
 		for(int w=0;w<4;w++){
 			int size=of(c).capacity(w);
 			if(size==0 || !level.isLoaded(door(c,w)) || !level.isLoaded(exit(c,w)))continue;
-			if(!level.getBlockState(door(c,w)).is(ArboretumBlocks.STABLE_DOOR)
-				|| !level.getBlockState(exit(c,w)).is(ArboretumBlocks.STABLE_DOOR)
-				|| !level.getBlockState(origin(c,w).offset(10,5,6*size)).is(STRIPPED_SPRUCE_LOG))build(level,c,w);
+			// A crash can save the new end of the wing before the chunk with the old wall.
+			var base=origin(c,w);
+			int depth=size*6;
+			int from=0;
+			while(from<depth && level.getBlockState(base.offset(12,5,from+6)).is(STRIPPED_SPRUCE_LOG)){
+				from+=6;
+				if(from<depth && level.getBlockState(base.offset(10,0,from)).is(STRIPPED_SPRUCE_LOG))break;
+			}
+			if(from<depth)build(level,c,w,from);
+			if(!completePortal(level,door(c,w)) || !completePortal(level,exit(c,w))){
+				int wing=w;
+				CabinCorridors.applyWorldEffect(()->{
+					portal(level,exit(c,wing),Direction.SOUTH);
+					portal(level,door(c,wing),wing==0?Direction.SOUTH:Direction.WEST);
+				});
+			}
 		}
 	}
-	private static void build(ServerLevel level,CabinRecord c,int w){
+	private static boolean completePortal(ServerLevel level,BlockPos pos){
+		return level.getBlockState(pos).is(ArboretumBlocks.STABLE_DOOR)
+			&& level.getBlockState(pos.above()).is(ArboretumBlocks.STABLE_DOOR)
+			&& level.getBlockState(pos.above(2)).is(SHROOMLIGHT);
+	}
+	static void build(ServerLevel level,CabinRecord c,int w,int from){
 		CabinCorridors.applyWorldEffect(()->{
 			int depth=of(c).capacity(w)*6;
-			for(int z=0;z<=depth;z++)for(int x=0;x<=12;x++)for(int y=-1;y<=5;y++){
+			var base=origin(c,w);
+			for(int z=from;z<=depth;z++)for(int x=0;x<=12;x++)for(int y=-1;y<=5;y++){
+				var pos=base.offset(x,y,z);
+				var existing=level.getBlockState(pos);
+				boolean oldWall=z>0 && z<depth && z%6==0 && x>0 && x<12 && y>=0 && y<=4
+					&& existing.is(STRIPPED_SPRUCE_LOG);
+				if(!existing.isAir() && !oldWall)continue;
 				int r=z%6;
 				Block b;
 				if(y==-1)b=x>=9?SPRUCE_PLANKS:w==1?PRISMARINE:w==2?WARPED_NYLIUM:
@@ -108,22 +141,20 @@ final class StableRoom {
 				else if(x>=9)b=AIR;
 				else if(r==0 || x==8)b=y>2?AIR:w==1?GLASS:y==0?SPRUCE_PLANKS:y==1?SPRUCE_FENCE:AIR;
 				else if(w==1)b=y<3?WATER:AIR;
-				else if(x==1 && r==1 && y==0)b=w==2?SHROOMLIGHT:HAY_BLOCK;
-				else if(x==1 && r==5 && y==0)b=CAULDRON;
+				else if(w!=0 && x==1 && r==1 && y==0)b=w==2?SHROOMLIGHT:HAY_BLOCK;
+				else if(w!=0 && x==1 && r==5 && y==0)b=CAULDRON;
 				else b=AIR;
 				if(x==8 && r==3 && y==1)b=SMITHING_TABLE;
-				if(x==11 && z<depth && z>=6 && r==0 && y==0)b=STRIPPED_SPRUCE_LOG;
-				if(x==11 && z<depth && z>=6 && r==0 && y==1)b=z%12==0?POTTED_FERN:LANTERN;
-				if(x==11 && z==depth-1 && y==0)b=HAY_BLOCK;
 				var state=b.defaultBlockState();
 				if(b==SPRUCE_FENCE)state=x==8?state.setValue(FenceBlock.NORTH,true).setValue(FenceBlock.SOUTH,true)
 					:state.setValue(FenceBlock.EAST,true).setValue(FenceBlock.WEST,true);
 				if(b==LANTERN && y==3)state=state.setValue(LanternBlock.HANGING,true);
-				level.setBlock(origin(c,w).offset(x,y,z),state,FLAGS);
+				if(!existing.equals(state))level.setBlock(pos,state,FLAGS);
 			}
-			portal(level,exit(c,w),Direction.SOUTH);
-			portal(level,door(c,w),w==0?Direction.SOUTH:Direction.WEST);
-			if(w==0)for(int n=1;n<4;n++)if(of(c).capacity(n)>0)portal(level,door(c,n),Direction.WEST);
+			if(from==0){
+				portal(level,exit(c,w),Direction.SOUTH);
+				portal(level,door(c,w),w==0?Direction.SOUTH:Direction.WEST);
+			}
 		});
 	}
 	static InteractionResult use(ServerPlayer user,BlockPos pos){

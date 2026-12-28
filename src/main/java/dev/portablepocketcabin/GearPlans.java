@@ -36,6 +36,23 @@ record GearPlans(int tier, boolean repair, List<Template> templates) {
 		var state=storage.automation();
 		return storage.withAutomation(state.policy(state.policy().gear(plans)));
 	}
+	// Resolve the slot against the current cabin, never a client preview or a stale template.
+	static CabinStorageState request(CabinRecord cabin, UUID actor, int slot, int amount, RegistryAccess access, long now) {
+		if (!cabin.owner().equals(actor) || !CabinSimulation.shouldSimulate(cabin) || amount<1 || amount>64
+			|| !RoomJobs.installed(cabin,ROOM)) return null;
+		var storage=cabin.upgrades().storage();
+		var state=storage.automation();
+		if (storage.level()==0 || !storage.sessions().isEmpty() || !state.unlocked().contains(ROOM)) return null;
+		var template=state.policy().gear().at(slot);
+		if (template==null || template.mode()==ProductionPolicy.OFF
+			|| template.result(cabin.upgrades().enchanting(),access).isEmpty()
+			|| state.jobs().stream().anyMatch(j -> j.recipe().equals(template.key()))) return null;
+		var jobs=new ArrayList<>(state.jobs());
+		if (jobs.isEmpty()) state=state.policy(state.policy().checked(now));
+		jobs.add(template.order(amount,false));
+		return storage.withAutomation(state.jobs(jobs));
+	}
+
 	static CabinStorageState purchase(CabinStorageState storage,boolean anvil) {
 		var state = storage.automation();
 		var plans = state.policy().gear();

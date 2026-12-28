@@ -93,7 +93,8 @@ final class Stable {
 		var box=a.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos));
 		if(!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(box) || !level.noCollision(a,box)
 			|| !level.getEntities(a,box,e->e instanceof LivingEntity).isEmpty())return false;
-		if(inside)return group(a)!=1 || level.getFluidState(pos).is(FluidTags.WATER);
+		// The berth must fit the whole nautilus in water, just like an exterior landing.
+		if(inside && group(a)!=1)return true;
 		for(var cell:BlockPos.betweenClosed(net.minecraft.util.Mth.floor(box.minX),pos.getY(),net.minecraft.util.Mth.floor(box.minZ),
 			net.minecraft.util.Mth.floor(box.maxX),net.minecraft.util.Mth.floor(box.maxY),net.minecraft.util.Mth.floor(box.maxZ))){
 			var block=level.getBlockState(cell);

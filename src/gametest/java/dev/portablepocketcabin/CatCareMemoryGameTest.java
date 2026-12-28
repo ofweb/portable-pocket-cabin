@@ -50,6 +50,18 @@ public final class CatCareMemoryGameTest {
 		for (int i = 0; i < CatCareMemory.LIMIT + 3; i++) CatCareMemory.remember(cat, home, resident.getUUID());
 		helper.assertTrue(CatCareMemory.recent(cat).size() == CatCareMemory.LIMIT
 			&& !CatCareMemory.recent(cat).contains(owner.getUUID()), "Recent care replaces old events at the bound");
+		// Exercise every possible draw across many save cycles without relying on random outcomes.
+		for (int round = 0; round < 32; round++) {
+			var carer = round % 2 == 0 ? owner : resident;
+			for (int i = 0; i < CatCareMemory.LIMIT; i++) CatCareMemory.remember(cat, home, carer.getUUID());
+			cat = reload(cat, helper);
+			int chosen = 0;
+			for (int draw = 0; draw < 8 + CatCareMemory.LIMIT; draw++) {
+				int value = draw;
+				if (CatCareMemory.choose(cat, home, nearby, bound -> value) == carer) chosen++;
+			}
+			helper.assertTrue(chosen == 4 + CatCareMemory.LIMIT, "Recent care shifts preference while preserving both chances");
+		}
 		home = registry.removeResident(home.uuid(), owner.getUUID(), resident.getUUID());
 		helper.assertTrue(CatCareMemory.choose(cat, home, nearby, bound -> 0) == owner, "Membership overrides past care");
 		helper.assertTrue(CatCareMemory.choose(cat, home, List.of(guest, resident), bound -> 0) == null,

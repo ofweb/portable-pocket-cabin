@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.*;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.equine.*;
 import net.minecraft.world.inventory.ContainerInput;
@@ -15,6 +16,50 @@ final class StableClientTest {
 	static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
 	static void click(ServerPlayer p,int... slots){
 		for(int slot:slots)p.containerMenu.clicked(slot,0,ContainerInput.PICKUP,p);
+	}
+	static void checkBerth(ServerLevel level,CabinRecord c){
+		var origin=StableRoom.origin(c,1);
+		check(StableState.of(c).capacity(1)==2,"Two aquatic reservations");
+		for(int x=0;x<=12;x++)for(int z=0;z<=12;z++)for(int y=0;y<3;y++){
+			var pos=origin.offset(x,y,z);
+			boolean pool=x>=1 && x<=7 && z%6!=0;
+			check(StableRoom.inside(c,pos),"Berth outside stable footprint at "+pos);
+			if(pool)check(level.getBlockState(pos).is(Blocks.WATER) && level.getFluidState(pos).isSource(),"Dry pool at "+pos);
+			else check(level.getFluidState(pos).isEmpty(),"Leaking pool at "+pos);
+		}
+		for(int x:new int[]{-1,13})check(!StableRoom.inside(c,origin.offset(x,0,3)),"Wings must remain separate");
+	}
+	static void checkNautilus(ServerPlayer p,CabinRecord c){
+		var level=p.level();
+		var registry=CabinRegistry.get(level.getServer());
+		var pocket=level.getServer().getLevel(PocketDimension.LEVEL_KEY);
+		var mount=EntityTypes.NAUTILUS.create(level,EntitySpawnReason.COMMAND);
+		mount.snapTo(-3.5,100,-3.5);
+		mount.setTame(true,true);
+		mount.setOwner(p);
+		check(level.addFreshEntity(mount),"Spawn nautilus");
+		var id=mount.getUUID();
+		mount.setLeashedTo(p,true);
+		int slot=StableState.first(1);
+		var pool=StableRoom.stall(c,slot);
+		// Leave the centre wet for wider mounts to exercise the full-body check.
+		var dry=mount.getBbWidth()>1?pool.east():pool;
+		pocket.setBlock(dry,Blocks.AIR.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
+		check(!Stable.store(p,c,mount) && mount.getLeashHolder()==p && level.getEntity(id)==mount,"Dry berth keeps lead and mount outside");
+		pocket.setBlock(dry,Blocks.WATER.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
+		check(Stable.store(p,c,mount),"Store tamed nautilus");
+		c=registry.find(c.uuid()).orElseThrow();
+		var entry=StableState.of(c).at(slot);
+		check(entry!=null && entry.id().equals(id) && !entry.away() && level.getEntity(id)==null,"Reserve first aquatic slot");
+		check(!Stable.retrieve(p,c,slot) && pocket.getEntity(id)!=null,"No water outside keeps mount inside");
+		var landing=ExteriorCabin.local(c.exterior().orElseThrow(),4,-8,0);
+		for(var pos:BlockPos.betweenClosed(landing.offset(-2,0,-2),landing.offset(2,2,2)))
+			level.setBlock(pos,Blocks.WATER.defaultBlockState(),CabinCorridorSnapshot.FLAGS);
+		check(Stable.retrieve(p,c,slot),"Release into open water");
+		var out=level.getEntity(id);
+		check(out!=null && out.getType()==EntityTypes.NAUTILUS && level.getBlockState(out.blockPosition()).is(Blocks.WATER)
+			&& pocket.getEntity(id)==null && StableState.of(registry.find(c.uuid()).orElseThrow()).at(slot).away(),
+			"One released nautilus with its original identity and reserved berth");
 	}
 	static void run(ClientGameTestContext ctx,TestSingleplayerContext world,UUID id){
 		world.getServer().runOnServer(server->{
@@ -36,7 +81,15 @@ final class StableClientTest {
 			r.updateUpgradeState(id,c.upgrades().withStorage(storage));
 			check(AutomationMenu.open(p,id,AutomationMenu.GARDEN,Items.WHEAT),"Farm tab");
 			check(p.containerMenu.clickMenuButton(p,AutomationMenu.STABLE),"Stable menu");
-			click(p,45,45,45,45,45,45,45,45,45,45,46,46,47,47,48,48);
+			click(p,45,45,45,45,45,45,45,45,45,45);
+			c=r.find(id).orElseThrow();
+			var obstruction=StableRoom.origin(c,1).offset(12,5,12);
+			p.level().setBlockAndUpdate(obstruction,Blocks.DIAMOND_BLOCK.defaultBlockState());
+			check(!StableRoom.buy(p,c,1) && p.level().getBlockState(obstruction).is(Blocks.DIAMOND_BLOCK)
+				&& StableState.of(r.find(id).orElseThrow()).capacity(1)==0,"Obstructed berth leaves world and upgrade intact");
+			p.level().setBlockAndUpdate(obstruction,Blocks.AIR.defaultBlockState());
+			// Supplies cover exactly eight purchases. A charge on failure prevents completing the wings.
+			click(p,46,46,47,47,48,48);
 			c=r.find(id).orElseThrow();
 			check(StableState.of(c).level()==5 && StableState.of(c).wings()==7,"All rooms installed "+StableState.of(c));
 			p.closeContainer();
@@ -87,6 +140,7 @@ final class StableClientTest {
 			check(Stable.store(p,c,mate),"Second stall");
 			c=r.find(id).orElseThrow();
 			var pocket=server.getLevel(PocketDimension.LEVEL_KEY);
+			checkBerth(pocket,c);
 			var pos=StableRoom.stall(c,0);
 			p.teleportTo(pocket,pos.getX()+6.5,pos.getY(),pos.getZ()+.5,Set.of(),90,0,false);
 			check(StableMenu.open(p,id,false),"Care board");
@@ -114,6 +168,7 @@ final class StableClientTest {
 			check(p.startRiding(out,true,true),"Ride out");
 			check(Stable.store(p,r.find(id).orElseThrow(),out),"Store mounted");
 			check(Stable.retrieve(p,r.find(id).orElseThrow(),0),"Retrieve again");
+			checkNautilus(p,r.find(id).orElseThrow());
 			check(CabinPacking.request(p)==1,"Start packing with free mount");
 			return entry.id();
 		});

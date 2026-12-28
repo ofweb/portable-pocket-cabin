@@ -52,6 +52,7 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 		add(BACK,30,41,18,"<","Previous");
 		add(NEXT,216,41,18,">","Next");
 		add(NEXT_PAGE,235,41,20,">>","Forward ten");
+		add(ACTIVATE,9,80,246,"Activate automation","Included with this room. Only the owner can activate.");
 		add(LEARN,9,80,246,"","Consumes these finished items from storage once.");
 		add(MODE,9,80,120,"","Cycle on demand, maintain stock and disabled");
 		add(PREFERENCE,133,80,122,"","Use marked alternatives first, exclusively or automatically");
@@ -90,6 +91,7 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 		for (int i=0;i<4;i++) show(true,i!=tab,i);
 		show(true,get(Field.TOTAL)>1,BACK,NEXT);
 		show(true,get(Field.TOTAL)>10,PREV_PAGE,NEXT_PAGE);
+		show(!storage && on(Field.INSTALLED) && on(Field.REVEALED) && !unlocked(),edit,ACTIVATE);
 		show(recipe && !learned && unlocked(), edit && get(Field.AVAILABLE)>=get(Field.COST),LEARN);
 		show(settings,edit,MODE,PREFERENCE);
 		show(stock || storage && on(Field.PRODUCT),edit,MIN_DOWN,MIN_UP);
@@ -148,7 +150,9 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 			text(g,"Ctrl-click stored items for these settings.",9,184,246,INK);
 			return;
 		}
-		if (!unlocked()) {
+		if (controls.get(ACTIVATE).visible) {
+			text(g,"Book installed. Activation is included.",9,105,246,INK);
+		} else if (!unlocked()) {
 			String book = tab==GARDEN ? List.of("Harvest","Replanting","Grove").get(get(Field.INDEX)) : tab==CRAFT ? "Crafting" : "Smelting";
 			text(g,!on(Field.INSTALLED) ? "Install this room first." : "Needs "+book+" Automation Book",9,85,246,WARNING);
 			text(g,"Cabin Upgrades > Books",9,105,246,INK);
@@ -175,7 +179,8 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 				case FUEL -> "Needs available fuel";
 				case FULL -> "Needs storage space";
 				case CYCLE -> "Recipe loop or depth limit";
-				case PLANT -> "Waiting for a mature plant";
+				case AMBIGUOUS -> "Choose one ingredient or recipe";
+				case PLANT -> GardenJobs.Status.values()[get(Field.GARDEN_STATUS)].message;
 				case BUSY -> "Waiting for station";
 			};
 			text(g,reason,9,193,174,on(Field.BLOCKED) ? WARNING : INK);

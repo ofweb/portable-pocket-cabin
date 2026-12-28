@@ -6,6 +6,15 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
+      "dev.portablepocketcabin.ReleaseChecksGameTest",
+      "dev.portablepocketcabin.SurvivalBalanceGameTest",
+      "dev.portablepocketcabin.OptionalCompatibilityGameTest",
+      "dev.portablepocketcabin.LoadoutRecoveryGameTest",
+      "dev.portablepocketcabin.FurnaceCancellationGameTest",
+      "dev.portablepocketcabin.RoomAutomationGameTest",
+      "dev.portablepocketcabin.StockTargetGameTest",
+      "dev.portablepocketcabin.ProductKnowledgeGameTest",
+      "dev.portablepocketcabin.CraftReservationGameTest",
       "dev.portablepocketcabin.PortablePocketCabinGameTest",
       "dev.portablepocketcabin.CabinCorridorGameTest",
       "dev.portablepocketcabin.CabinLoungeGameTest",

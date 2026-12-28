@@ -32,7 +32,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 		sessions = List.copyOf(sessions);
 		if (sessions.stream().map(Session::player).distinct().count() != sessions.size())
 			throw new IllegalArgumentException("Duplicate storage custody session");
-		if (stacks.size() > CAPACITIES[level] || stacks.stream().anyMatch(stack ->
+		if (stacks.size() + automation.craft().map(CraftReservation::slots).orElse(0) > CAPACITIES[level] || stacks.stream().anyMatch(stack ->
 			stack.isEmpty() || stack.getCount() > stack.getMaxStackSize()))
 			throw new IllegalArgumentException("Invalid storage contents");
 	}
@@ -48,6 +48,12 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 		return new CabinStorageState(revealed, level, stacks, sessions, mail, automation, next);
 	}
 	CabinStorageState withAutomation(CabinAutomationState next) {
+		// Both menu and command cancellation remove the order. Return the original
+		// inputs atomically before dropping its hold. A completed craft clears it explicitly.
+		var hold = next.craft().orElse(null);
+		if (hold != null && next.jobs().stream().noneMatch(hold::owns)) {
+			return hold.release(withAutomation(next.craft(java.util.Optional.empty())),false);
+		}
 		return new CabinStorageState(revealed, level, stacks, sessions, mail, next, liquids);
 	}
 	CabinStorageState withMail(CabinMail value) {
@@ -104,7 +110,7 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 		for (var stack : stacks) if (ItemStack.isSameItemSameComponents(stack,sample)) total+=stack.getCount();
 		return total;
 	}
-	int capacity() { return CAPACITIES[level]; }
+	int capacity() { return CAPACITIES[level] - automation.craft().map(CraftReservation::slots).orElse(0); }
 	int used() { return stacks.size(); }
 	CabinStorageState reveal() { return new CabinStorageState(true, level, stacks, sessions, mail, automation, liquids); }
 	CabinStorageState upgrade(int target) {
@@ -164,7 +170,12 @@ record CabinStorageState(boolean revealed, int level, List<ItemStack> stacks, Li
 			}
 		}
 		var intact = deposit(offered,limit);
-		if (!intact.moved().isEmpty()) recent.add(intact.moved());
+		if (!intact.moved().isEmpty()) {
+			recent.add(intact.moved());
+			var policy = automation.policy().remember(intact.moved());
+			if (policy != automation.policy())
+				return new Transfer(intact.state().withAutomation(automation.policy(policy)), intact.moved());
+		}
 		return intact;
 	}
 
