@@ -1,0 +1,21 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:carrot"
+    },
+    {
+      "item": "minecraft:honey_bottle"
+    },
+    {
+      "item": "minecraft:wheat"
+    }
+  ],
+  "time": 4,
+  "remainders": [{"id":"minecraft:glass_bottle"}],
+  "result": {
+    "id": "portable_pocket_cabin:jumper_blend",
+    "count": 2
+  }
+}

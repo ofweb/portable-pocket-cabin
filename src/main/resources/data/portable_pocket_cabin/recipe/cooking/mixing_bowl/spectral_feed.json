@@ -1,0 +1,20 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:soul_sand"
+    },
+    {
+      "item": "minecraft:glow_berries"
+    },
+    {
+      "item": "minecraft:wheat"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:spectral_feed",
+    "count": 2
+  }
+}

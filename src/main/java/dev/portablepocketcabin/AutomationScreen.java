@@ -39,9 +39,10 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 		controls.clear();
 		add(CRAFT,9,19,34,TABS[0],"");
 		add(SMELT,44,19,35,TABS[1],"");
-		add(FARM,105,123,70,"Livestock","Pens, silage and greenhouse bees");
-		add(AQUA,178,123,77,"Aquaculture","Fish, shellfish and underwater crops");
-		add(ALCHEMY,9,123,94,"Alchemy","Manage greenhouse cultures and harvests");
+		add(STABLE,205,123,50,"Stable","Mounts and special stalls");
+		add(FARM,69,123,60,"Livestock","Pens, silage and greenhouse bees");
+		add(AQUA,131,123,72,"Aquaculture","Fish, shellfish and underwater crops");
+		add(ALCHEMY,9,123,58,"Alchemy","Manage greenhouse cultures and harvests");
 		add(GARDEN,80,19,32,"Farm","Garden and grove");
 		add(STORAGE,113,19,37,"Store","Storage and protection");
 		add(KITCHEN,151,19,34,"Cook","Kitchen and butchery automation");
@@ -100,7 +101,7 @@ final class AutomationScreen extends AbstractContainerScreen<AutomationMenu> {
 		show(order,edit && (!on(Field.JOB) || on(Field.STOCK_JOB)),ORDER);
 		show(on(Field.JOB),edit,CANCEL);
 		show(on(Field.JOB) && !garden,true,JOB);
-		show(garden,true,ALCHEMY,FARM,AQUA);
+		show(garden,true,ALCHEMY,FARM,AQUA,STABLE);
 		show(storage && on(Field.PRODUCT),edit,LOCK);
 		show(storage,edit,UNPACK);
 		label(LOCK,LOCKS[get(Field.LOCK)]);

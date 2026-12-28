@@ -1,0 +1,20 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:golden_apple"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:carrot"
+    }
+  ],
+  "time": 4,
+  "result": {
+    "id": "portable_pocket_cabin:breeder_blend",
+    "count": 2
+  }
+}

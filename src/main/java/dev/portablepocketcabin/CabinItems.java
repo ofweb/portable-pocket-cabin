@@ -38,6 +38,7 @@ final class CabinItems {
 	static final Item FARM_BREEDING = registerBook("breeding_book", CabinBookItem.Type.FARM_BREEDING);
 	static final Item FARM_COLLECTION = registerBook("collection_book", CabinBookItem.Type.FARM_COLLECTION);
 	static final Item FARM_SURPLUS = registerBook("surplus_book", CabinBookItem.Type.FARM_SURPLUS);
+	static final Item STABLE_BOOK = registerBook("stable_book", CabinBookItem.Type.STABLE);
 	static final Item AQUACULTURE_BOOK = registerBook("aquaculture_book", CabinBookItem.Type.AQUACULTURE);
 	static final Item FARM_BEEKEEPING = registerBook("beekeeping_book", CabinBookItem.Type.FARM_BEEKEEPING);
 	static final Item ALCHEMY_BOOK = registerBook("alchemy_book", CabinBookItem.Type.ALCHEMY);

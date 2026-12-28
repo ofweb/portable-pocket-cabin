@@ -50,6 +50,12 @@ public final class PortablePocketCabinClientGameTest
     @Override
     public void runTest(ClientGameTestContext context) {
         context.getInput().resizeWindow(1280, 800);
+        if ("1".equals(System.getenv("PPC_TEST_STABLE"))) {
+            try (var world = context.worldBuilder().create()) {
+                StableClientTest.run(context, world, createCabin(world, false));
+            }
+            return;
+        }
         if ("1".equals(System.getenv("PPC_TEST_AQUACULTURE"))) {
             try (var world = context.worldBuilder().create()) {
                 AquacultureClientTest.run(context, world, createCabin(world, false));
@@ -3736,7 +3742,7 @@ public final class PortablePocketCabinClientGameTest
             );
             // Cat tests reload the Overworld chunk when transferring the physical animal.
             // Reconciliation must find the real exterior after that chunk reloads.
-            if ("1".equals(System.getenv("PPC_TEST_AQUACULTURE")) || "1".equals(System.getenv("PPC_TEST_HOUSE_CAT")) || "1".equals(System.getenv("PPC_TEST_CAT_GROVE"))) {
+            if ("1".equals(System.getenv("PPC_TEST_STABLE")) || "1".equals(System.getenv("PPC_TEST_AQUACULTURE")) || "1".equals(System.getenv("PPC_TEST_HOUSE_CAT")) || "1".equals(System.getenv("PPC_TEST_CAT_GROVE"))) {
                 var exterior = registry.find(cabin.uuid()).orElseThrow().exterior().orElseThrow();
                 ExteriorCabin.place(server.overworld(), exterior, palette);
             }

@@ -19,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * grove, the grove's exit door leads back to the corridor, and a woodland landmark's return door leads home to the grove.
  */
 final class ArboretumDoorBlock extends DoorBlock {
-	enum Leads { INTO_GROVE, TO_CABIN, HOME, HERD, AQUACULTURE }
+	enum Leads { INTO_GROVE, TO_CABIN, HOME, HERD, AQUACULTURE, STABLE }
 
 	private final Leads leads;
 	private final MapCodec<ArboretumDoorBlock> codec;
@@ -37,6 +37,7 @@ final class ArboretumDoorBlock extends DoorBlock {
 	InteractionResult use(ServerPlayer player, BlockPos pos, BlockState state) {
 		BlockPos lower = state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? pos : pos.below();
 		return switch (leads) {
+			case STABLE -> StableRoom.use(player, lower);
 			case AQUACULTURE -> AquacultureRoom.use(player, lower);
 			case HERD -> LivestockRoom.use(player,lower);
 			case INTO_GROVE -> CabinArboretum.enter(player, lower);
