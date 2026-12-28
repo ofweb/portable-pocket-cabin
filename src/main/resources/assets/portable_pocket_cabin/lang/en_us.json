@@ -1,4 +1,6 @@
 {
+  "item.portable_pocket_cabin.fish_feed": "Fish Feed",
+  "block.portable_pocket_cabin.aquatic_bed": "Aquatic Bed",
   "item.portable_pocket_cabin.cat_treat": "Cat Treat",
   "item.portable_pocket_cabin.catnip": "Catnip",
   "item.portable_pocket_cabin.catnip_seeds": "Catnip Seeds",
@@ -34,6 +36,9 @@
   "item.portable_pocket_cabin.balanced_mash": "Balanced Mash",
   "item.portable_pocket_cabin.balanced_poultry": "Balanced Poultry",
   "item.portable_pocket_cabin.balanced_rabbit": "Balanced Rabbit",
+  "block.portable_pocket_cabin.aquaculture_door": "Aquaculture Door",
+  "item.portable_pocket_cabin.aquaculture_book": "Aquaculture Book",
+  "book.portable_pocket_cabin.aquaculture": "Unlocks the Aquaculture Hall in the automation panel.",
   "block.portable_pocket_cabin.pen_door": "Livestock Door",
   "book.portable_pocket_cabin.livestock": "Farm > Livestock in the automation panel",
   "item.portable_pocket_cabin.cow_book": "Cow Pasture Book",

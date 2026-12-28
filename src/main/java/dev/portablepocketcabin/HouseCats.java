@@ -274,7 +274,7 @@ public final class HouseCats extends SavedData {
 	}
 
 	static boolean inside(CabinRecord c,BlockPos pos) {
-		if (LivestockRoom.inside(c,pos) != null) return true;
+		if (AquacultureRoom.inside(c,pos) || LivestockRoom.inside(c,pos) != null) return true;
 		int size = c.progression().generalSize();
 		if (PocketDimension.isWithinUsable(c.cellIndex(),size,pos)) return true;
 		for (var r : c.progression().rooms()) {

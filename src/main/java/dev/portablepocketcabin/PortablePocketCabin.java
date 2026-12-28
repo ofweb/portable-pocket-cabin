@@ -59,6 +59,8 @@ public final class PortablePocketCabin implements ModInitializer {
 		CabinMailbox.register();
 		HouseCats.register();
 		Livestock.register();
+		Aquaculture.register();
+		AquacultureRoom.register();
 		CabinAutomation.register();
 		CabinEvents.register();
 		CabinPacking.register();

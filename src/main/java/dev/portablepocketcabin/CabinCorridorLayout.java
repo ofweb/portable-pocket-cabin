@@ -112,6 +112,7 @@ final class CabinCorridorLayout {
 			});
 		}
 		LivestockRoom.chunks(cabin,result);
+		AquacultureRoom.chunks(cabin,result);
 		return Set.copyOf(result);
 	}
 
