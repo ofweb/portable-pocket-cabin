@@ -275,11 +275,8 @@ final class GearMenu extends AbstractContainerMenu {
 						if (order.stock()) gear=gear.replace(index,saved.targets(DEMAND,saved.min(),saved.max()));
 						storage=GearPlans.save(storage.withAutomation(state),gear);
 					} else if (button==ORDER && order==null && saved.mode()!=OFF) {
-						if (saved.result(c.upgrades().enchanting(),player.registryAccess()).isEmpty()) return false;
-						var jobs=new ArrayList<>(state.jobs());
-						if (jobs.isEmpty()) state=state.policy(state.policy().checked(server.overworld().getGameTime()));
-						jobs.add(saved.order(amount,false));
-						storage=storage.withAutomation(state.jobs(jobs));
+						storage=GearPlans.request(c,player.getUUID(),index,amount,player.registryAccess(),server.overworld().getGameTime());
+						if (storage==null) return false;
 					} else {
 						int mode=saved.mode(),min=saved.min(),max=saved.max();
 						if (button==MODE && order==null) mode=(mode+1)%3;

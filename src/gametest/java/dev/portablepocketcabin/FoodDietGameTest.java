@@ -4,6 +4,11 @@ import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -15,6 +20,55 @@ import static dev.portablepocketcabin.FoodFamily.*;
 public final class FoodDietGameTest {
 	private static FoodBenefits.Profile serving(FoodSlot slot, Map<FoodFamily,Double> values) {
 		return new FoodBenefits.Profile(slot, values, 1200, values.size(), 1, 5);
+	}
+
+	@GameTest
+	public void playerSaveRejoinAndDeathKeepTheRightFoodState(GameTestHelper h) {
+		var server = h.getLevel().getServer();
+		var players = server.getPlayerList();
+		var cookie = CommonListenerCookie.createInitial(
+			new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "diet-test"), false);
+		long now = server.overworld().getGameTime();
+		var meal = serving(FoodSlot.MEAL, Map.of(DAIRY, 10., MUSHROOM, 20., SUGAR, 15.));
+		// Exercise the real player file and JOIN hook twice with a fresh entity on each login.
+		for (int login = 0; login < 2; login++) {
+			var player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
+			// The login configuration phase normally loads the file before placeNewPlayer dispatches JOIN.
+			if (login == 1) {
+				var tag = players.loadPlayerData(player.nameAndId()).orElseThrow();
+				player.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag));
+				h.assertTrue(FoodDiet.diet(player).slots().size() == 2, "Both servings were written before rejoin");
+			}
+			var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+			var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+			players.placeNewPlayer(connection, player, cookie);
+			try {
+				if (login == 0) {
+					FoodDiet.eat(player, serving(FoodSlot.DRINK, Map.of(CAFFEINE, 10.)), now - CookingStation.DAY);
+					FoodDiet.eat(player, serving(FoodSlot.SNACK, Map.of(FISH, 10.)), now - 1400);
+					FoodDiet.eat(player, meal, now - 601);
+					h.assertTrue(player.getMaxHealth() == 22 && FoodDiet.value(player, SUGAR) == 15,
+						"Seed a meal with a short energy boost before disconnect");
+				} else {
+					var diet = FoodDiet.diet(player);
+					h.assertTrue(diet.slots().size() == 1 && diet.history().containsKey(FISH)
+						&& !diet.history().containsKey(CAFFEINE), "Rejoin independently expires servings and day-old history");
+					var saved = diet.slots().get(FoodSlot.MEAL);
+					h.assertTrue(saved != null && saved.until() == now - 601 + 1320
+						&& player.getMaxHealth() == 22 && FoodEffects.vision(player) == .2f
+						&& FoodDiet.value(player, SUGAR) == 0, "Rejoin restores surviving effects without restarting timers");
+					FoodDiet.restore(player);
+					h.assertTrue(player.getMaxHealth() == 22, "Repeated restoration cannot stack modifiers");
+					player = players.respawn(player, false, Entity.RemovalReason.KILLED);
+					h.assertTrue(FoodDiet.diet(player).equals(FoodDiet.Diet.EMPTY) && FoodDiet.value(player, DAIRY) == 0
+						&& player.getMaxHealth() == 20 && FoodEffects.vision(player) == 0, "Death clears diet and transient effects");
+				}
+			} finally {
+				players.remove(player);
+				channel.close();
+			}
+		}
+		h.succeed();
 	}
 
 	@GameTest

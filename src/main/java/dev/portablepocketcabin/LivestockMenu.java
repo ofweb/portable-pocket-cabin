@@ -107,12 +107,14 @@ final class LivestockMenu extends ChestMenu {
 		icon(15,LivestockFeed.foods(k).getFirst(),"Feed hungry animals","Best available food from storage first","One serving per animal for 20 minutes");
 		icon(16,Items.APPLE,"Breed one pair","Two fed, happy adults with space");
 		if(k.collects()) icon(17,k.milk()?Items.MILK_BUCKET:k.eggs()?Items.EGG:Items.SHEARS,"Collect products","Milk tank or bucket, shears for sheep","Full storage keeps products ready");
+		var preview=new Livestock.Work(player.level(),k,p,s);
 		for(var action:Action.values()) {
 			if(action==Action.COLLECTION && !k.collects()) continue;
 			String name=action.name().toLowerCase(Locale.ROOT);
 			icon(18+action.ordinal(),books.contains(action.book())?action.icon:Items.BARRIER,
 				name+" • "+(p.enabled(action)?"on":"off"),books.contains(action.book())?"Owner can toggle":"Needs "+name+" book",
-				action==Action.SURPLUS?"Consumes cleaver uses. Requires a kitchen.":"Automatic work uses storage");
+				action==Action.SURPLUS?"Consumes cleaver uses. Requires a kitchen.":"Automatic work uses storage",
+				preview.status(action,now,CabinKitchen.installed(c)));
 		}
 		icon(22,Items.SHIELD,"Keep "+p.keep()+" adults","Click to raise, right click to lower","Only adults above this limit are surplus");
 		icon(26,Items.NAME_TAG,"Animal records","Click an animal to toggle protection","Named animals are always protected");

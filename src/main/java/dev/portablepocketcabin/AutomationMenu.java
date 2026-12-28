@@ -25,12 +25,12 @@ final class AutomationMenu extends AbstractContainerMenu {
 	static final int CRAFT=0, SMELT=1, GARDEN=2, STORAGE=3, BACK=4, NEXT=5, LEARN=6, MODE=7,
 		MIN_DOWN=8, MIN_UP=9, MAX_DOWN=10, MAX_UP=11, LESS=12, MORE=13, ORDER=14, CANCEL=15,
 		PREFERENCE=16, PREV_INPUT=17, NEXT_INPUT=18, SELECT=19, LOCK=20, UNPACK=21, JOB=22,
-		PREV_PAGE=23,NEXT_PAGE=24, GEAR=25, KITCHEN=26, BREW=27, ALCHEMY=28, FARM=29, AQUA=30, STABLE=31, LARGE=100;
+		PREV_PAGE=23,NEXT_PAGE=24, GEAR=25, KITCHEN=26, BREW=27, ALCHEMY=28, FARM=29, AQUA=30, STABLE=31, ACTIVATE=32, LARGE=100;
 	static final List<String> GARDENS = List.of("harvest","replant","grove");
 	static final List<Item> CROPS = List.of(Items.WHEAT,Items.WHEAT_SEEDS,Items.OAK_LOG);
 	enum Field { TAB, INDEX, TOTAL, PRODUCT, AMOUNT, COUNT, AVAILABLE, INSTALLED, UNLOCKED, OWNER, COST, CONFIRM,
 		MODE, MIN, MAX, BATCH, PREFERENCE, INGREDIENT, SELECTED, LOCK, UNPACK, RESERVE, JOB, REMAINING, PROGRESS,
-		SECONDS, BLOCKED, MISSING, STEP, BLAST, READY, JOBS, STOCK_JOB, FUEL, INGREDIENTS }
+		SECONDS, BLOCKED, MISSING, STEP, BLAST, READY, JOBS, STOCK_JOB, FUEL, INGREDIENTS, REVEALED, GARDEN_STATUS }
 	private final SimpleContainerData data = new SimpleContainerData(Field.values().length*2);
 	private final UUID cabinId;
 	private final ServerPlayer player;
@@ -92,6 +92,7 @@ final class AutomationMenu extends AbstractContainerMenu {
 			for (var s : storage.stacks()) set.add(s.getItem());
 			for (var id : state.policy().locks().keySet()) BuiltInRegistries.ITEM.getOptional(id).ifPresent(set::add);
 			for (var id : state.reserves().keySet()) BuiltInRegistries.ITEM.getOptional(id).ifPresent(set::add);
+			for (var id : state.policy().products().stream().sorted().toList()) BuiltInRegistries.ITEM.getOptional(id).ifPresent(set::add);
 			items = List.copyOf(set);
 			index = focus==null ? 0 : Math.max(0,items.indexOf(focus));
 		} else if (tab==GARDEN) index = focus==null ? 0 : Math.max(0,CROPS.indexOf(focus));
@@ -147,6 +148,7 @@ final class AutomationMenu extends AbstractContainerMenu {
 		set(Field.READY,CabinAutomation.ready(server,c) ? 1 : 0);
 		set(Field.INSTALLED,RoomJobs.installed(c,room()) ? 1 : 0);
 		set(Field.UNLOCKED,state.unlocked().contains(room()) ? 1 : 0);
+		set(Field.REVEALED,CabinBookItem.automationRevealed(state,room()) ? 1 : 0);
 		set(Field.UNPACK,policy.unpack() ? 1 : 0);
 		set(Field.AMOUNT,amount);
 		set(Field.CONFIRM,confirm ? 1 : 0);
@@ -188,7 +190,7 @@ final class AutomationMenu extends AbstractContainerMenu {
 		var step = job;
 		if (ProductionQueue.production(job.room())) {
 			var level = server.getLevel(PocketDimension.LEVEL_KEY);
-			var plan = ProductionQueue.plan(level,c,storage,job);
+			var plan = ProductionQueue.preview(level,c,storage,job);
 			set(Field.BLOCKED,plan.status().ordinal());
 			if (!plan.missing().isEmpty()) set(Field.MISSING,Item.getId(plan.missing().getItem()));
 			var active = plan.recipe()!=null ? plan.recipe() : ProductionRecipe.lookup(server,job.step());
@@ -196,7 +198,10 @@ final class AutomationMenu extends AbstractContainerMenu {
 				step = active.job(1);
 				set(Field.STEP,Item.getId(active.result().getItem()));
 			}
-		} else if (job.elapsed()>=RoomJobs.duration(server,job)) set(Field.BLOCKED,ProductionQueue.Status.PLANT.ordinal());
+		} else if (RoomJobs.garden(job.room()) && job.elapsed()>=RoomJobs.duration(server,job)) {
+			set(Field.BLOCKED,ProductionQueue.Status.PLANT.ordinal());
+			set(Field.GARDEN_STATUS,GardenJobs.scan(server,c,job.room(),false).ordinal());
+		}
 		int duration = RoomJobs.duration(server,step);
 		int elapsed = job.step().equals(step.recipe()) ? Math.min(duration,job.elapsed()) : 0;
 		set(Field.PROGRESS,100*elapsed/duration);
@@ -255,12 +260,11 @@ final class AutomationMenu extends AbstractContainerMenu {
 					state = state.reserves(reserves);
 				} else return false;
 			} else if (button==CANCEL && current(state)!=null) {
-				var job = current(state);
-				state = state.jobs(state.jobs().stream().filter(j -> j!=job).toList());
-				if (job.stock()) {
-					var old = policy.recipes().get(job.recipe());
-					if (old!=null) policy = policy.recipe(job.recipe(),old.targets(DEMAND,old.min(),old.max()));
-				}
+				state = CabinAutomation.cancel(state,current(state));
+				policy = state.policy();
+			} else if (button==ACTIVATE) {
+				state = CabinBookItem.activate(c,player.getUUID(),room());
+				if (state==null) return false;
 			} else if (!state.unlocked().contains(room()) || !RoomJobs.installed(c,room())) return false;
 			else if (button==ORDER && (tab==GARDEN || recipe!=null && recipe.enabled(policy))) {
 				var jobs = new ArrayList<>(state.jobs());
@@ -298,6 +302,7 @@ final class AutomationMenu extends AbstractContainerMenu {
 			var next=storage.withAutomation(state.policy(policy));
 			CabinRegistry.get(server).updateUpgradeState(cabinId,c.upgrades().withStorage(next));
 			CabinRegistry.flush(server);
+			if (button==CANCEL) FurnaceProduction.detachCancelled(player.level(),c,next.automation());
 		}
 		sync();
 		return true;

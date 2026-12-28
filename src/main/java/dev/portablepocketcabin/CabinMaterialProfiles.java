@@ -109,27 +109,55 @@ final class CabinMaterialProfiles {
 			} catch (Exception exception) {
 				throw new IllegalStateException("Could not read cabin material profile " + resourceId, exception);
 			}
-			int schemaVersion = GsonHelper.getAsInt(json, "schema_version");
-			if (schemaVersion != 1) {
-				throw new IllegalStateException("Cabin material profile " + profileId
-					+ " uses unsupported schema_version " + schemaVersion + "; expected 1");
+			readProfile(profileId, json, woods, doors);
+		}
+		if (woods.isEmpty() || doors.isEmpty()) {
+			throw new IllegalStateException("Cabin material profiles must define at least one wood family and door");
+		}
+		return new ProfileSet(woods, doors);
+	}
+
+	// Check the saved selection again after a pack reload, before any deployment writes.
+	static Optional<String> deploymentProblem(CabinPalette palette) {
+		var profiles = current;
+		for (var wood : List.of(palette.floor(), palette.walls(), palette.roof())) {
+			if (profiles.woodByPlanks.values().stream().noneMatch(p -> p.selection().equals(wood))) {
+				return Optional.of("Cannot deploy cabin. Restore the original wood profile " + wood.profileId()
+					+ " and its blocks.");
 			}
-			String requiredMod = GsonHelper.getAsString(json, "required_mod", "");
-			if (!requiredMod.isEmpty() && !FabricLoader.getInstance().isModLoaded(requiredMod)) {
-				continue;
-			}
-			String type = GsonHelper.getAsString(json, "type");
+		}
+		if (profiles.doors.values().stream().noneMatch(p -> p.selection().equals(palette.door()))) {
+			return Optional.of("Cannot deploy cabin. Restore the original door profile "
+				+ palette.door().profileId() + " and its block.");
+		}
+		return Optional.empty();
+	}
+
+	private static final class MissingMaterial extends IllegalStateException {
+		MissingMaterial(String message) { super(message); }
+	}
+
+	static void readProfile(Identifier profileId, JsonObject json, List<WoodProfile> woods, List<DoorProfile> doors) {
+		String requiredMod = GsonHelper.getAsString(json, "required_mod", "");
+		if (!requiredMod.isEmpty() && !FabricLoader.getInstance().isModLoaded(requiredMod)) return;
+		int schemaVersion = GsonHelper.getAsInt(json, "schema_version");
+		if (schemaVersion != 1) {
+			throw new IllegalStateException("Cabin material profile " + profileId
+				+ " uses unsupported schema_version " + schemaVersion + "; expected 1");
+		}
+		String type = GsonHelper.getAsString(json, "type");
+		try {
 			switch (type) {
 				case "wood_family" -> woods.add(parseWood(profileId, json));
 				case "door" -> doors.add(parseDoor(profileId, json));
 				default -> throw new IllegalStateException("Cabin material profile " + profileId
 					+ " has unsupported type " + type);
 			}
+		} catch (MissingMaterial missing) {
+			// A mod update can remove one family. Other profiles must remain usable.
+			if (requiredMod.isEmpty()) throw missing;
+			PortablePocketCabin.LOGGER.warn("Skipping optional profile for {}. {}", requiredMod, missing.getMessage());
 		}
-		if (woods.isEmpty() || doors.isEmpty()) {
-			throw new IllegalStateException("Cabin material profiles must define at least one wood family and door");
-		}
-		return new ProfileSet(woods, doors);
 	}
 
 	private static WoodProfile parseWood(Identifier profileId, JsonObject json) {
@@ -139,6 +167,10 @@ final class CabinMaterialProfiles {
 		Block structural = requireBlock(profileId, json, "structural_wood");
 		Block stairs = requireBlock(profileId, json, "stairs");
 		Block slab = requireBlock(profileId, json, "slab");
+		if (!(stairs instanceof net.minecraft.world.level.block.StairBlock)
+			|| !(slab instanceof net.minecraft.world.level.block.SlabBlock)) {
+			throw new IllegalStateException("Cabin wood profile " + profileId + " needs matching stair and slab blocks");
+		}
 		if (planks.asItem() != planksIngredient || structural.asItem() != structuralIngredient) {
 			throw new IllegalStateException("Cabin wood profile " + profileId
 				+ " ingredients must be the item forms of its planks and structural blocks");
@@ -162,7 +194,7 @@ final class CabinMaterialProfiles {
 		Identifier id = Identifier.parse(GsonHelper.getAsString(json, field));
 		Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
 		if (item == null || item == Items.AIR) {
-			throw new IllegalStateException("Cabin material profile " + profileId
+			throw new MissingMaterial("Cabin material profile " + profileId
 				+ " references missing item " + id + " in " + field);
 		}
 		return item;
@@ -172,7 +204,7 @@ final class CabinMaterialProfiles {
 		Identifier id = Identifier.parse(GsonHelper.getAsString(json, field));
 		Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
 		if (block == null || block == Blocks.AIR) {
-			throw new IllegalStateException("Cabin material profile " + profileId
+			throw new MissingMaterial("Cabin material profile " + profileId
 				+ " references missing block " + id + " in " + field);
 		}
 		return block;

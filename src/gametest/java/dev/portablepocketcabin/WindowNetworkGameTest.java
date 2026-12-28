@@ -14,10 +14,60 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import static dev.portablepocketcabin.WindowScene.*;
 import static dev.portablepocketcabin.WindowNetwork.*;
 
 public final class WindowNetworkGameTest {
+	@GameTest public void fallbackFollowsPurchasedPaneAcrossRelocation(GameTestHelper h) {
+		var server=h.getLevel().getServer();
+		// The GameTest server supplies a single level. Project onto its actual blocks.
+		var pocket=h.getLevel();
+		var id=new CabinWindowState.Identity(CabinWindowState.Wall.REAR,1);
+		var windows=CabinWindowState.EMPTY.install(id,0,List.of(new net.minecraft.world.item.ItemStack(Blocks.GLASS)));
+		var uuid=UUID.randomUUID();
+		var owner=UUID.randomUUID();
+		long cell=9702;
+		var oldSite=new CabinExterior(pocket.dimension(),BlockPos.ZERO,Direction.EAST);
+		var newSite=new CabinExterior(pocket.dimension(),new BlockPos(900,64,900),Direction.NORTH);
+		var cabin=new CabinRecord(uuid,owner,cell,CabinLifecycle.DEPLOYED,Optional.of(oldSite),Optional.empty(),
+			true,0,false,CabinPalette.DEFAULT,Optional.empty(),false,List.of(),
+			new CabinProgression(5,List.of()),CabinUpgradeState.EMPTY.withWindows(windows));
+		var pane=openings(cabin).getFirst();
+		var ops=pocket.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+		var restored=CabinRecord.CODEC.parse(ops,CabinRecord.CODEC.encodeStart(ops,cabin).getOrThrow()).getOrThrow();
+		var moved=new CabinRecord(uuid,owner,cell,CabinLifecycle.DEPLOYED,Optional.of(newSite),Optional.of(oldSite),
+			true,1,false,restored.palette(),Optional.empty(),false,List.of(),restored.progression(),restored.upgrades());
+		var packed=new CabinRecord(uuid,owner,cell,CabinLifecycle.PACKED,Optional.empty(),Optional.of(newSite),
+			true,2,false,moved.palette(),Optional.empty(),false,List.of(),moved.progression(),moved.upgrades());
+		check(pane.id()==3 && openings(moved).equals(List.of(pane)) && openings(packed).equals(List.of(pane)),
+			"Removing the first pane or moving the cabin must not renumber the second");
+		check(moved.upgrades().windows().remove(id,1).refundStacks().getFirst().is(Blocks.GLASS.asItem()),
+			"Saved receipt follows the same window");
+		var world=new CabinWindowWorld(server,pocket);
+		var before=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+		var inactive=CabinWindows.blocks(cell,5,windows,CabinWindows.Profile.INACTIVE);
+		inactive.keySet().forEach(pos->before.put(pos,pocket.getBlockState(pos)));
+		try {
+			world.applyRelayout(cabin,5);
+			CabinWindows.update(pocket,cabin,false);
+			// A restored pocket chunk may still have the inactive panes from packing.
+			inactive.forEach((pos,block)->pocket.setBlockAndUpdate(pos,block.defaultBlockState()));
+			CabinWindows.update(pocket,moved,false);
+			var profile=CabinWindows.profile(server,moved);
+			check(profile!=CabinWindows.Profile.INACTIVE,"The relocated cabin has an active exterior");
+			CabinWindows.blocks(cell,5,windows,profile).forEach((pos,block)->
+				check(pocket.getBlockState(pos).is(block),"Same-weather relocation must invalidate the old projection"));
+			CabinWindows.update(pocket,packed,false);
+			inactive.forEach((pos,block)->check(pocket.getBlockState(pos).is(block),"Packed window must show inactive glass"));
+			check(!world.reconcileProjection(packed),"Reload must preserve pane ordering");
+		} finally {
+			before.forEach(pocket::setBlockAndUpdate);
+		}
+		h.succeed();
+	}
+
 	@GameTest public void visibleCreatures(GameTestHelper h) {
 		var poses=new java.util.ArrayList<Animal>();
 		for (var type:List.of(EntityTypes.COW,EntityTypes.PIG,EntityTypes.SHEEP,EntityTypes.CHICKEN,

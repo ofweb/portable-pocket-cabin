@@ -15,8 +15,11 @@ import static dev.portablepocketcabin.ProductionPolicy.*;
 
 /** Plan a single real recipe at a time. Never debit a simulated input or hand a copy to a block inventory. */
 final class ProductionQueue {
-	enum Status { READY, RECIPE, LOCKED, STATION, INPUT, FUEL, FULL, CYCLE, PLANT, BUSY }
-	record Plan(Status status,ProductionRecipe recipe,BlockPos station,CabinStorageState result,ItemStack missing,FurnaceProduction.Load load) {
+	enum Status { READY, RECIPE, LOCKED, STATION, INPUT, FUEL, FULL, CYCLE, PLANT, BUSY, AMBIGUOUS }
+	record Plan(Status status,ProductionRecipe recipe,BlockPos station,CabinStorageState result,ItemStack missing,FurnaceProduction.Load load,List<ItemStack> choices) {
+		Plan(Status status,ProductionRecipe recipe,BlockPos station,CabinStorageState result,ItemStack missing,FurnaceProduction.Load load) {
+			this(status,recipe,station,result,missing,load,List.of());
+		}
 		Plan(Status status,ProductionRecipe recipe,BlockPos station,CabinStorageState result,ItemStack missing) {
 			this(status,recipe,station,result,missing,null);
 		}
@@ -61,7 +64,7 @@ final class ProductionQueue {
 		}
 		var product = ProductionRecipe.lookup(level.getServer(),job.recipe());
 		if (product == null || !job.room().equals(product.room())) return new Plan(Status.RECIPE);
-		return new ProductionQueue(level,cabin,storage).next(product,new HashSet<>());
+		return new ProductionQueue(level,cabin,storage,job.stock()).next(product,new HashSet<>());
 	}
 
 	private final ServerLevel level;
@@ -70,8 +73,10 @@ final class ProductionQueue {
 	private final ProductionPolicy policy;
 	private final List<ItemStack> available;
 	private int budget = 32;
+	private final boolean stock;
 
-	private ProductionQueue(ServerLevel level,CabinRecord cabin,CabinStorageState storage) {
+	private ProductionQueue(ServerLevel level,CabinRecord cabin,CabinStorageState storage,boolean stock) {
+		this.stock = stock;
 		this.level = level;
 		this.cabin = cabin;
 		this.storage = storage;
@@ -92,6 +97,8 @@ final class ProductionQueue {
 		if (station == null) return new Plan(Status.STATION);
 		var pool = new ArrayList<>(available);
 		pool.removeIf(stack -> parents.contains(id(stack)));
+		// Stable ordering within a preference tier keeps restocks independent of deposit order.
+		if (stock) pool.sort(Comparator.comparing(ProductionPolicy::id));
 		pool.sort(Comparator.comparing(rule::preferred).reversed());
 		var demands = new ArrayList<CookingRecipe.Counted>();
 		for (var input : product.inputs()) {
@@ -123,13 +130,23 @@ final class ProductionQueue {
 				}
 				var preferences = rule;
 				candidates.sort(Comparator.comparing((ProductionRecipe p) -> preferences.preferred(p.result())).reversed());
-				Plan blocked = null;
+				// A stock rule must never spend resources based on recipe registration order.
+				// Try the lower preference tier only when the preferred tier has no viable path.
+				Plan selected = null, blocked = null;
+				boolean preferred = false;
 				for (var child : candidates) {
+					if (selected != null && preferences.preferred(child.result()) != preferred) break;
+					if (budget <= 0) return new Plan(Status.CYCLE);
 					var plan = next(child,path);
-					if (plan.ready()) return plan;
-					if (blocked == null) blocked = plan;
-					if (budget <= 0) break;
+					if (plan.status() == Status.AMBIGUOUS) return plan;
+					if (plan.ready()) {
+						if (!stock) return plan;
+						if (selected != null) return new Plan(Status.AMBIGUOUS,product,station,null,ItemStack.EMPTY);
+						selected = plan;
+						preferred = preferences.preferred(child.result());
+					} else if (blocked == null) blocked = plan;
 				}
+				if (selected != null) return selected;
 				if (blocked != null) return blocked;
 				var missing = input.items().findFirst().map(item -> new ItemStack(item.value())).orElse(ItemStack.EMPTY);
 				return new Plan(Status.INPUT,product,station,null,missing);
@@ -142,7 +159,29 @@ final class ProductionQueue {
 			if (!furnace.matches(input,level)) return new Plan(Status.RECIPE);
 			return FurnaceProduction.prepare(level,station,product,paid);
 		} else result = RoomJobs.craft(level,(CraftingRecipe)product.recipe(),paid);
-		return result == null ? new Plan(Status.FULL) : new Plan(Status.READY,product,station,result,ItemStack.EMPTY);
+		return result == null ? new Plan(Status.FULL) : new Plan(Status.READY,product,station,result,ItemStack.EMPTY,null,paid.choices());
+	}
+
+	// UI and queue inspect the held grid rather than looking for the same inputs twice.
+	static Plan preview(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job) {
+		if (!job.room().equals("craft") || job.batch().isPresent()) return plan(level,cabin,storage,job);
+		var hold=storage.automation().craft().orElse(null);
+		if (hold==null) {
+			var first=plan(level,cabin,storage,job);
+			if (!first.ready() || first.load()!=null) return first;
+			var trial=CraftReservation.prepare(level,cabin,storage,job,first);
+			return trial.status()==Status.READY ? first : new Plan(trial.status(),first.recipe(),first.station(),null,trial.missing());
+		}
+		if (!hold.owns(job)) return new Plan(Status.BUSY);
+		var product=ProductionRecipe.lookup(level.getServer(),hold.current().recipe());
+		if (product==null || !product.room().equals("craft")) return new Plan(Status.RECIPE);
+		var pos=station(level,cabin,product);
+		if (pos==null) return new Plan(Status.STATION);
+		var policy=storage.automation().policy();
+		if (policy.recipes().containsKey(product.key()) && !product.enabled(policy)) return new Plan(Status.RECIPE);
+		if (job.elapsed()>=RoomJobs.duration(level.getServer(),job) && !hold.valid(level,policy))
+			return new Plan(Status.RECIPE);
+		return new Plan(Status.READY,product,pos,null,ItemStack.EMPTY);
 	}
 
 	static CabinStorageState catchUp(ServerLevel level,CabinRecord cabin,long now) {
@@ -166,6 +205,14 @@ final class ProductionQueue {
 		if (state.jobs().isEmpty() && storage == cabin.upgrades().storage()) return storage;
 		var current = storage.automation();
 		return storage.withAutomation(current.policy(current.policy().checked(last)));
+	}
+
+	private static CabinStorageState completedStockBatch(CabinStorageState storage, Job job) {
+		var state=storage.automation();
+		var policy=state.policy();
+		var rule=policy.recipes().get(job.recipe());
+		if (rule==null) return storage;
+		return storage.withAutomation(state.policy(policy.recipe(job.recipe(),rule.completedBatch())));
 	}
 
 	private static List<Job> queue(ServerLevel level,CabinRecord cabin,CabinStorageState storage) {
@@ -222,6 +269,8 @@ final class ProductionQueue {
 			if (job.batch().isPresent()) {
 				var update = FurnaceProduction.advance(level,cabin,storage,job,ticks);
 				storage = update.storage();
+				if (job.stock() && update.completed() && job.recipe().equals(job.step()))
+					storage=completedStockBatch(storage,job);
 				plans.clear();
 				job = update.job();
 				if (job == null) continue;
@@ -242,7 +291,7 @@ final class ProductionQueue {
 				int deficit=template.max()-storage.count(output);
 				if (deficit<=0) continue;
 				if (deficit!=job.remaining()) job=job.progress(deficit,0).step(job.step(),job.elapsed());
-			} else if (job.stock()) {
+			} else if (job.stock() && (state.craft().isEmpty() || !state.craft().get().owns(job))) {
 				var p = ProductionRecipe.lookup(server,job.recipe());
 				if (p == null || !p.enabled(state.policy())) continue;
 				var rule = p.rule(state.policy());
@@ -250,6 +299,43 @@ final class ProductionQueue {
 				if (rule.mode()!=STOCK || deficit <= 0) continue;
 				int remaining = Math.ceilDiv(deficit,p.result().getCount());
 				if (remaining != job.remaining()) job = job.progress(remaining,0).step(job.step(),job.elapsed());
+			}
+			if (job.room().equals("craft") && (state.craft().isPresent() || !used.contains("craft"))) {
+				var hold=state.craft().orElse(null);
+				if (hold==null) {
+					var first=plan(level,cabin,storage,job);
+					if (!first.ready()) { next.add(job); continue; }
+					if (first.load()==null) {
+						var trial=CraftReservation.prepare(level,cabin,storage,job,first);
+						if (trial.status()!=Status.READY) { next.add(job); continue; }
+						storage=trial.storage();
+						plans.clear();
+						hold=storage.automation().craft().orElseThrow();
+					}
+				}
+				if (hold!=null) {
+					if (!hold.owns(job) || !preview(level,cabin,storage,job).ready() || !used.add("craft")) {
+						next.add(job);
+						continue;
+					}
+					var step=hold.current().recipe();
+					int time=RoomJobs.duration(server,job);
+					int elapsed=(job.step().equals(step) ? job.elapsed() : 0)+ticks;
+					if (elapsed<time) next.add(job.step(step,elapsed));
+					else if (hold.index()+1<hold.steps().size()) {
+						var following=hold.advance();
+						storage=storage.withAutomation(storage.automation().craft(Optional.of(following)));
+						next.add(job.step(following.current().recipe(),0));
+						plans.clear();
+					} else if (hold.valid(level,storage.automation().policy())) {
+						storage=hold.release(storage.withAutomation(storage.automation().craft(Optional.empty())),true);
+						plans.clear();
+						if (job.stock() && hold.batches()>0) storage=completedStockBatch(storage,job);
+						int left=job.remaining()-hold.batches();
+						if (left>0) next.add(job.progress(left,0));
+					} else next.add(job.step(step,time));
+					continue;
+				}
 			}
 			Plan plan = null;
 			if (equipment || production(job.room())) {

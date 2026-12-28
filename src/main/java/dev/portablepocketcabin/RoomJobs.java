@@ -62,7 +62,7 @@ final class RoomJobs {
 		}
 		int left = duration(server,j) - j.elapsed();
 		if (!valid(server,j)) return "Recipe unavailable";
-		return left > 0 ? (left+19)/20 + "s" : garden(j.room()) ? "Waiting for a mature plant" : "Check station, stock, reserves and output space";
+		return left > 0 ? (left+19)/20 + "s" : garden(j.room()) ? GardenJobs.scan(server,c,j.room(),false).message : "Check station, stock, reserves and output space";
 	}
 
 	static CabinStorageState tick(ServerLevel pocket, CabinRecord cabin) {

@@ -84,6 +84,12 @@ final class CabinUpgradeDefinitions {
 					throw new IllegalArgumentException("Missing general expansion definition for size " + size);
 				}
 			}
+			if (expansions.stream().map(Expansion::targetSize).distinct().count() != expansions.size()) {
+				throw new IllegalArgumentException("Duplicate target_size in general_expansions");
+			}
+			if (windowTiers.stream().map(WindowTier::targetTier).distinct().count() != windowTiers.size()) {
+				throw new IllegalArgumentException("Duplicate target_tier in window_tiers");
+			}
 			if (windowBase.isEmpty()) {
 				throw new IllegalArgumentException("window_base must have ingredients");
 			}
@@ -181,13 +187,21 @@ final class CabinUpgradeDefinitions {
 		}
 	}
 
+	private static int integer(JsonObject json, String field) {
+		try {
+			return GsonHelper.getAsBigDecimal(json, field).intValueExact();
+		} catch (ArithmeticException invalid) {
+			throw new IllegalArgumentException("Progression field " + field + " must be a whole 32-bit number", invalid);
+		}
+	}
+
 	static Definitions parse(JsonObject json) {
-		int schemaVersion = GsonHelper.getAsInt(json, "schema_version");
+		int schemaVersion = integer(json, "schema_version");
 		if (schemaVersion != 2) {
 			throw new IllegalArgumentException("Unsupported progression schema_version " + schemaVersion);
 		}
-		int definitionVersion = GsonHelper.getAsInt(json, "definition_version");
-		int maximum = GsonHelper.getAsInt(json, "maximum_general_size");
+		int definitionVersion = integer(json, "definition_version");
+		int maximum = integer(json, "maximum_general_size");
 		List<Identifier> woodPool = new ArrayList<>();
 		if (json.has("wood_pool")) {
 			for (var element : GsonHelper.getAsJsonArray(json, "wood_pool")) {
@@ -198,7 +212,7 @@ final class CabinUpgradeDefinitions {
 		for (var expansionElement : GsonHelper.getAsJsonArray(json, "general_expansions")) {
 			JsonObject expansionJson = expansionElement.getAsJsonObject();
 			expansions.add(new Expansion(
-				GsonHelper.getAsInt(expansionJson, "target_size"),
+				integer(expansionJson, "target_size"),
 				parseIngredients(GsonHelper.getAsJsonArray(expansionJson, "ingredients"))
 			));
 		}
@@ -207,7 +221,7 @@ final class CabinUpgradeDefinitions {
 		for (var tierElement : GsonHelper.getAsJsonArray(json, "window_tiers")) {
 			JsonObject tier = tierElement.getAsJsonObject();
 			windowTiers.add(new WindowTier(
-				GsonHelper.getAsInt(tier, "target_tier"),
+				integer(tier, "target_tier"),
 				parseIngredients(GsonHelper.getAsJsonArray(tier, "ingredients"))
 			));
 		}
@@ -228,9 +242,10 @@ final class CabinUpgradeDefinitions {
 			if (!slot.isEmpty() && !"planks".equals(slot)) {
 				throw new IllegalArgumentException("Unsupported palette plank slot " + slot);
 			}
-			ingredients.add(new Ingredient(
-				itemId, "planks".equals(slot), GsonHelper.getAsInt(ingredient, "count")
-			));
+			var parsed = new Ingredient(itemId, "planks".equals(slot), integer(ingredient, "count"));
+			// Reject broken prices during preparation, before a player opens an upgrade menu.
+			if (!parsed.palettePlanks()) parsed.resolveItem();
+			ingredients.add(parsed);
 		}
 		return List.copyOf(ingredients);
 	}

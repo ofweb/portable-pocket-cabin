@@ -66,6 +66,16 @@ final class FurnaceProduction {
 		return null;
 	}
 
+	// Cancel after persisting the queue change. Leave fuel, input, XP and the eventual
+	// output in the vanilla furnace. An unloaded furnace has no matching order on reload.
+	static void detachCancelled(ServerLevel level, CabinRecord before, CabinAutomationState after) {
+		for (var job : before.upgrades().storage().automation().jobs()) {
+			if (job.batch().isEmpty() || after.jobs().stream().anyMatch(j -> j.batch().equals(job.batch()))) continue;
+			var furnace = find(level,before,job);
+			if (furnace != null) ((FurnaceWork) furnace).cabinBatch(null);
+		}
+	}
+
 	static Update advance(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job,int ticks) {
 		var furnace = find(level,cabin,job);
 		var product = ProductionRecipe.lookup(level.getServer(),job.step());

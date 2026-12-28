@@ -99,6 +99,11 @@ final class CabinPlacement {
 	private static int previewAt(
 		ServerPlayer player, DeploymentItem item, BlockPos supportBlock, CabinExterior exterior
 	) {
+		var problem = CabinMaterialProfiles.deploymentProblem(item.palette());
+		if (problem.isPresent()) {
+			player.sendSystemMessage(Component.literal(problem.get()));
+			return 0;
+		}
 		if (!ExteriorCabin.isSupportedDimension(player.level().dimension())) {
 			player.sendSystemMessage(Component.literal("Cabins can only be deployed in the Overworld, Nether, or End."));
 			return 0;
@@ -120,6 +125,11 @@ final class CabinPlacement {
 	}
 
 	private static int deploy(ServerPlayer player, Preview preview) {
+		var problem = CabinMaterialProfiles.deploymentProblem(preview.palette());
+		if (problem.isPresent()) {
+			player.sendSystemMessage(Component.literal(problem.get()));
+			return 0;
+		}
 		ServerLevel exteriorLevel = (ServerLevel) player.level();
 		if (!player.level().dimension().equals(preview.exterior().dimension())
 			|| exteriorLevel.getGameTime() > preview.expiresAt()) {

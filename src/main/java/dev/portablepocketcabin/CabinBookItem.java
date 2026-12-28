@@ -30,13 +30,27 @@ final class CabinBookItem extends Item {
 		return upgrades(type);
 	}
 
+	// Older saves granted the action directly. Keep those unlocks and reject duplicate books.
+	static boolean automationRevealed(CabinAutomationState state, String room) {
+		return state.unlocked().contains(room) || state.unlocked().contains(room+"_book");
+	}
+
+	static CabinAutomationState activate(CabinRecord cabin, java.util.UUID actor, String room) {
+		var storage = cabin.upgrades().storage();
+		var state = storage.automation();
+		if (!cabin.owner().equals(actor) || storage.level()==0 || !RoomJobs.installed(cabin,room)
+			|| !List.of("craft","smelt","harvest","replant","grove").contains(room)
+			|| !state.unlocked().contains(room+"_book") || state.unlocked().contains(room)) return null;
+		return state.install(room);
+	}
+
 	boolean revealed(CabinUpgradeState state) {
 		return switch (type) {
 			case ENCHANTING -> state.enchanting().revealed();
-			case CRAFT_AUTOMATION -> state.storage().automation().unlocked().contains("craft");
-			case SMELT_AUTOMATION -> state.storage().automation().unlocked().contains("smelt");
-			case HARVEST_AUTOMATION -> state.storage().automation().unlocked().contains("harvest");
-			case REPLANT_AUTOMATION -> state.storage().automation().unlocked().contains("replant");
+			case CRAFT_AUTOMATION -> automationRevealed(state.storage().automation(),"craft");
+			case SMELT_AUTOMATION -> automationRevealed(state.storage().automation(),"smelt");
+			case HARVEST_AUTOMATION -> automationRevealed(state.storage().automation(),"harvest");
+			case REPLANT_AUTOMATION -> automationRevealed(state.storage().automation(),"replant");
 			case ENCHANT_AUTOMATION -> state.storage().automation().unlocked().contains("equipment");
 			case KITCHEN_AUTOMATION -> state.storage().automation().unlocked().contains("kitchen_book");
 			case FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING, AQUACULTURE, STABLE -> state.storage().automation().unlocked().contains(type.name());
@@ -45,7 +59,7 @@ final class CabinBookItem extends Item {
 			case BREW_AUTOMATION -> state.storage().automation().unlocked().contains("brew_book");
 			case BUTCHERY_AUTOMATION -> state.storage().automation().unlocked().contains("butchery_book");
 			case REPAIR_AUTOMATION -> state.storage().automation().unlocked().contains("repair_book");
-			case GROVE_AUTOMATION -> state.storage().automation().unlocked().contains("grove");
+			case GROVE_AUTOMATION -> automationRevealed(state.storage().automation(),"grove");
 			case LIQUID_STORAGE -> state.storage().automation().unlocked().contains(LiquidStorage.BOOK);
 			case LOADOUT -> state.storage().automation().loadoutBookInstalled();
 			case STORAGE -> state.storage().revealed();
@@ -61,10 +75,10 @@ final class CabinBookItem extends Item {
 	CabinUpgradeState reveal(CabinUpgradeState state) {
 		return switch (type) {
 			case ENCHANTING -> state.withEnchanting(state.enchanting().reveal());
-			case CRAFT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("craft")));
-			case SMELT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("smelt")));
-			case HARVEST_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("harvest")));
-			case REPLANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("replant")));
+			case CRAFT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("craft_book")));
+			case SMELT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("smelt_book")));
+			case HARVEST_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("harvest_book")));
+			case REPLANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("replant_book")));
 			case ENCHANT_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("equipment")));
 			case KITCHEN_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("kitchen_book")));
 			case FARM_COW, FARM_SHEEP, FARM_PIG, FARM_CHICKEN, FARM_DUCK, FARM_RABBIT, FARM_GOAT, FARM_FEEDING, FARM_BREEDING, FARM_COLLECTION, FARM_SURPLUS, FARM_BEEKEEPING, AQUACULTURE, STABLE -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(type.name())));
@@ -73,7 +87,7 @@ final class CabinBookItem extends Item {
 			case BREW_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("brew_book")));
 			case BUTCHERY_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("butchery_book")));
 			case REPAIR_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("repair_book")));
-			case GROVE_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("grove")));
+			case GROVE_AUTOMATION -> state.withStorage(state.storage().withAutomation(state.storage().automation().install("grove_book")));
 			case LIQUID_STORAGE -> state.withStorage(state.storage().withAutomation(state.storage().automation().install(LiquidStorage.BOOK)));
 			case LOADOUT -> state.withStorage(state.storage().withAutomation(state.storage().automation().installLoadoutBook()));
 			case STORAGE -> state.withStorage(state.storage().reveal());

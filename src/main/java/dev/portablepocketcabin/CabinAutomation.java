@@ -16,7 +16,7 @@ import static dev.portablepocketcabin.CabinAutomationState.*;
 
 final class CabinAutomation {
 	static final List<String> ROOMS = List.of("craft","smelt","cook",GearPlans.ROOM,"harvest","replant","grove");
-	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | run <room> [recipe] <count> | enchant | cancel <room>";
+	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | preview craft <recipe> <count> | run <room> [recipe] <count> | enchant | cancel <room>";
 	static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
@@ -64,7 +64,7 @@ final class CabinAutomation {
 
 	static LiteralArgumentBuilder<CommandSourceStack> commands() {
 		var root = Commands.literal("auto").executes(c -> execute(c.getSource().getPlayerOrException(), "status"));
-		for (String verb : List.of("status","unlock","reserve","loadout","reclaim","run","enchant","cancel")) {
+		for (String verb : List.of("status","unlock","reserve","loadout","reclaim","preview","run","enchant","cancel")) {
 			root.then(Commands.literal(verb).executes(c -> execute(c.getSource().getPlayerOrException(), verb))
 				.then(Commands.argument("options", StringArgumentType.greedyString()).executes(c ->
 					execute(c.getSource().getPlayerOrException(), verb + " " + StringArgumentType.getString(c,"options")))));
@@ -75,6 +75,14 @@ final class CabinAutomation {
 	private static int reply(ServerPlayer player, String text, int code) {
 		player.sendSystemMessage(Component.literal(text));
 		return code;
+	}
+
+	static CabinAutomationState cancel(CabinAutomationState state, Job job) {
+		var policy = state.policy();
+		var rule = policy.recipes().get(job.recipe());
+		if (job.stock() && rule != null)
+			policy = policy.recipe(job.recipe(),rule.targets(ProductionPolicy.DEMAND,rule.min(),rule.max()));
+		return state.jobs(state.jobs().stream().filter(j -> j!=job).toList()).policy(policy);
 	}
 
 	static int execute(ServerPlayer player, String line) {
@@ -95,13 +103,31 @@ final class CabinAutomation {
 		boolean owner = id.equals(cabin.owner());
 		if (action.equals("status")) {
 			reply(player,HELP + "\nRooms " + ROOMS + "\nUnlocked " + state.unlocked() + " • Reserves " + state.reserves(),1);
-			for (var j : state.jobs()) reply(player,j.room() + " " + j.recipe() + " ×" + j.remaining() + " • " + RoomJobs.status(server,cabin,j),1);
+			state.policy().recipes().forEach((recipe,rule) -> {
+				if (rule.completed()>0) reply(player,"Stock "+recipe+" • "+rule.completed()+" completed batches",1);
+			});
+			for (var j : state.jobs()) {
+				String status=RoomJobs.status(server,cabin,j);
+				if (ProductionQueue.production(j.room())) {
+					var plan=ProductionQueue.preview(player.level(),cabin,storage,j);
+					var hold=state.craft().filter(h -> h.owns(j)).orElse(null);
+					if (hold!=null) {
+						status="Step "+(hold.index()+1)+"/"+hold.steps().size()+" • "+status;
+						if (j.stock()) reply(player,hold.describe(state),1);
+					}
+					if (!plan.ready()) status="Paused • "+plan.status()+(plan.missing().isEmpty() ? "" : " "+plan.missing());
+				}
+				reply(player,j.room() + " " + j.recipe() + " ×" + j.remaining() + " • " + status,1);
+			}
 			return 1;
 		}
 		try {
 			if (action.equals("enchant")) return GearMenu.open(player,cabin.uuid(),false) ? 1 : 0;
 			if (action.equals("loadout")) return LoadoutMenu.open(player,cabin.uuid()) ? 1 : 0;
-			if (!owner) return reply(player,"Only the cabin owner manages jobs and reserves.",0);
+			boolean preview=action.equals("preview");
+			if (preview && !key.equals("craft")) return reply(player,HELP,0);
+			if (!owner && !((preview || action.equals("run")) && key.equals("craft")))
+				return reply(player,"Only the cabin owner manages other jobs and reserves.",0);
 			switch (action) {
 				case "reserve" -> {
 					int count = Integer.parseInt(key);
@@ -121,9 +147,9 @@ final class CabinAutomation {
 					if (key.equals(KitchenPlans.KITCHEN) || key.equals(KitchenPlans.BUTCHERY)) return reply(player,"Use the kitchen controls.",0);
 					if (key.equals(GearPlans.ROOM)) return reply(player,"Cancel individual equipment orders in Automation > Gear.",0);
 					if (state.jobs().stream().noneMatch(j -> j.room().equals(key))) return reply(player,"No matching job.",0);
-					state = state.jobs(state.jobs().stream().filter(j -> !j.room().equals(key)).toList());
+					for (var job : state.jobs()) if (job.room().equals(key)) state = cancel(state,job);
 				}
-				case "run" -> {
+				case "preview", "run" -> {
 					if (key.equals("cook")) return reply(player,"Use the kitchen panel and deposit ten samples first.",0);
 					String room = key;
 					if (room.equals(GearPlans.ROOM) || room.equals("enchant"))
@@ -146,12 +172,27 @@ final class CabinAutomation {
 					jobs.add(job);
 					if (state.jobs().isEmpty()) state = state.policy(state.policy().checked(server.overworld().getGameTime()));
 					state = state.jobs(jobs);
+					if (room.equals("craft")) {
+						var first=ProductionQueue.plan(player.level(),cabin,storage,job);
+						var trial=CraftReservation.prepare(player.level(),cabin,storage,job,first);
+						if (trial.status()==ProductionQueue.Status.READY) {
+							var hold=trial.storage().automation().craft().orElseThrow();
+							if (hold.batches()==n) {
+								if (preview) return reply(player,hold.describe(state),1);
+								storage=trial.storage();
+								state=state.craft(Optional.of(hold));
+							} else if (preview || !owner) return reply(player,"Finish the smelting steps first.",0);
+						} else if (preview || !owner) {
+							return reply(player,"Cannot reserve this craft: "+trial.status(),0);
+						}
+					}
 				}
 				default -> { return reply(player,HELP,0); }
 			}
 		} catch (NumberFormatException e) { return reply(player,HELP,0); }
 		registry.updateUpgradeState(cabin.uuid(), cabin.upgrades().withStorage(storage.withAutomation(state)));
 		CabinRegistry.flush(server);
+		if (action.equals("cancel")) FurnaceProduction.detachCancelled(player.level(),cabin,state);
 		return reply(player,"Updated • " + line,1);
 	}
 }
