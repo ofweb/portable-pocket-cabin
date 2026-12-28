@@ -55,13 +55,12 @@ final class CabinWindows {
 	}
 
 	static void update(MinecraftServer server, CabinRecord cabin) {
-		update(server, cabin, false);
+		update(server.getLevel(PocketDimension.LEVEL_KEY), cabin, false);
 	}
 
-	private static void update(MinecraftServer server, CabinRecord cabin, boolean force) {
-		if (!cabin.interiorGenerated()) return;
-		ServerLevel pocket = server.getLevel(PocketDimension.LEVEL_KEY);
-		if (pocket == null) return;
+	static void update(ServerLevel pocket, CabinRecord cabin, boolean force) {
+		if (pocket == null || !cabin.interiorGenerated()) return;
+		var server = pocket.getServer();
 		var display = new Display(profile(server, cabin), cabin.progression().generalSize(),
 			cabin.upgrades().windows(), cabin.packedItemGeneration(), cabin.exterior().orElse(null));
 		var displays = LAST_DISPLAYS.computeIfAbsent(server, ignored -> new LinkedHashMap<>());
@@ -138,7 +137,7 @@ final class CabinWindows {
 	}
 
 	static void refresh(MinecraftServer server, CabinRecord cabin) {
-		update(server, cabin, true);
+		update(server.getLevel(PocketDimension.LEVEL_KEY), cabin, true);
 	}
 
 	static Profile profile(MinecraftServer server, CabinRecord cabin) {

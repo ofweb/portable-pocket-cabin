@@ -7,6 +7,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -31,6 +33,12 @@ public final class FoodDietGameTest {
 		// Exercise the real player file and JOIN hook twice with a fresh entity on each login.
 		for (int login = 0; login < 2; login++) {
 			var player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
+			// The login configuration phase normally loads the file before placeNewPlayer dispatches JOIN.
+			if (login == 1) {
+				var tag = players.loadPlayerData(player.nameAndId()).orElseThrow();
+				player.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag));
+				h.assertTrue(FoodDiet.diet(player).slots().size() == 2, "Both servings were written before rejoin");
+			}
 			var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
 			var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
 			players.placeNewPlayer(connection, player, cookie);

@@ -22,14 +22,15 @@ import static dev.portablepocketcabin.WindowNetwork.*;
 public final class WindowNetworkGameTest {
 	@GameTest public void fallbackFollowsPurchasedPaneAcrossRelocation(GameTestHelper h) {
 		var server=h.getLevel().getServer();
-		var pocket=server.getLevel(PocketDimension.LEVEL_KEY);
+		// The GameTest server supplies a single level. Project onto its actual blocks.
+		var pocket=h.getLevel();
 		var id=new CabinWindowState.Identity(CabinWindowState.Wall.REAR,1);
 		var windows=CabinWindowState.EMPTY.install(id,0,List.of(new net.minecraft.world.item.ItemStack(Blocks.GLASS)));
 		var uuid=UUID.randomUUID();
 		var owner=UUID.randomUUID();
 		long cell=9702;
-		var oldSite=new CabinExterior(Level.NETHER,BlockPos.ZERO,Direction.EAST);
-		var newSite=new CabinExterior(Level.NETHER,new BlockPos(900,64,900),Direction.NORTH);
+		var oldSite=new CabinExterior(pocket.dimension(),BlockPos.ZERO,Direction.EAST);
+		var newSite=new CabinExterior(pocket.dimension(),new BlockPos(900,64,900),Direction.NORTH);
 		var cabin=new CabinRecord(uuid,owner,cell,CabinLifecycle.DEPLOYED,Optional.of(oldSite),Optional.empty(),
 			true,0,false,CabinPalette.DEFAULT,Optional.empty(),false,List.of(),
 			new CabinProgression(5,List.of()),CabinUpgradeState.EMPTY.withWindows(windows));
@@ -50,13 +51,15 @@ public final class WindowNetworkGameTest {
 		inactive.keySet().forEach(pos->before.put(pos,pocket.getBlockState(pos)));
 		try {
 			world.applyRelayout(cabin,5);
-			CabinWindows.update(server,cabin);
+			CabinWindows.update(pocket,cabin,false);
 			// A restored pocket chunk may still have the inactive panes from packing.
 			inactive.forEach((pos,block)->pocket.setBlockAndUpdate(pos,block.defaultBlockState()));
-			CabinWindows.update(server,moved);
-			CabinWindows.blocks(cell,5,windows,CabinWindows.Profile.NETHER).forEach((pos,block)->
+			CabinWindows.update(pocket,moved,false);
+			var profile=CabinWindows.profile(server,moved);
+			check(profile!=CabinWindows.Profile.INACTIVE,"The relocated cabin has an active exterior");
+			CabinWindows.blocks(cell,5,windows,profile).forEach((pos,block)->
 				check(pocket.getBlockState(pos).is(block),"Same-weather relocation must invalidate the old projection"));
-			CabinWindows.update(server,packed);
+			CabinWindows.update(pocket,packed,false);
 			inactive.forEach((pos,block)->check(pocket.getBlockState(pos).is(block),"Packed window must show inactive glass"));
 			check(!world.reconcileProjection(packed),"Reload must preserve pane ordering");
 		} finally {
