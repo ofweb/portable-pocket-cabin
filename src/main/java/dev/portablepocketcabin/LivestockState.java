@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.*;
 import java.util.*;
 
 /** The livestock wing uses real animals. Only their husbandry data is stored here. */
-record LivestockState(Map<String,Pen> pens,long silo,Apiary apiary,AquacultureState aquaculture) {
-	static final LivestockState EMPTY=new LivestockState(Map.of(),-1,Apiary.EMPTY,AquacultureState.EMPTY);
+record LivestockState(Map<String,Pen> pens,long silo,Apiary apiary,AquacultureState aquaculture,StableState stable) {
+	static final LivestockState EMPTY=new LivestockState(Map.of(),-1,Apiary.EMPTY,AquacultureState.EMPTY,StableState.EMPTY);
 	static final int MINUTE=1200;
 	enum Kind {
 		COW("Cow pasture",EntityTypes.COW,Items.WHEAT,Blocks.GRASS_BLOCK,"Scratching post","Hay rack"),
@@ -113,16 +113,18 @@ record LivestockState(Map<String,Pen> pens,long silo,Apiary apiary,AquacultureSt
 		Codec.unboundedMap(Codec.STRING,Pen.CODEC).fieldOf("pens").forGetter(LivestockState::pens),
 		Codec.LONG.fieldOf("silo").forGetter(LivestockState::silo),
 		Apiary.CODEC.fieldOf("apiary").forGetter(LivestockState::apiary),
-		AquacultureState.CODEC.optionalFieldOf("aquaculture",AquacultureState.EMPTY).forGetter(LivestockState::aquaculture)
+		AquacultureState.CODEC.optionalFieldOf("aquaculture",AquacultureState.EMPTY).forGetter(LivestockState::aquaculture),
+		StableState.CODEC.optionalFieldOf("stable",StableState.EMPTY).forGetter(LivestockState::stable)
 	).apply(i,LivestockState::new));
 	LivestockState { pens=Map.copyOf(pens); }
 	Pen pen(Kind k) { return pens.getOrDefault(k.id(),Pen.EMPTY); }
 	LivestockState pen(Kind k,Pen p) {
 		var m=new HashMap<>(pens);
 		m.put(k.id(),p);
-		return new LivestockState(m,silo,apiary,aquaculture);
+		return new LivestockState(m,silo,apiary,aquaculture,stable);
 	}
-	LivestockState silo(long end) { return new LivestockState(pens,end,apiary,aquaculture); }
-	LivestockState apiary(Apiary a) { return new LivestockState(pens,silo,a,aquaculture); }
-	LivestockState aquaculture(AquacultureState value) { return new LivestockState(pens,silo,apiary,value); }
+	LivestockState stable(StableState value) { return new LivestockState(pens,silo,apiary,aquaculture,value); }
+	LivestockState silo(long end) { return new LivestockState(pens,end,apiary,aquaculture,stable); }
+	LivestockState apiary(Apiary a) { return new LivestockState(pens,silo,a,aquaculture,stable); }
+	LivestockState aquaculture(AquacultureState value) { return new LivestockState(pens,silo,apiary,value,stable); }
 }

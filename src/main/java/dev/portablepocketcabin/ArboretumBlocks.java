@@ -14,6 +14,7 @@ import java.util.function.Function;
 final class ArboretumBlocks {
 	static final Block ARBORETUM_DOOR = register("arboretum_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.INTO_GROVE, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block AQUACULTURE_DOOR = register("aquaculture_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.AQUACULTURE, properties), fixed().sound(SoundType.WOOD).noOcclusion());
+	static final Block STABLE_DOOR = register("stable_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.STABLE, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block PEN_DOOR = register("pen_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.HERD, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block GROVE_DOOR = register("grove_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.TO_CABIN, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block RETURN_DOOR = register("return_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.HOME, properties), fixed().sound(SoundType.WOOD).noOcclusion());

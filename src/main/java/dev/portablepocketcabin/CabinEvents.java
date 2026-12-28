@@ -208,6 +208,11 @@ final class CabinEvents {
 			player.sendSystemMessage(Component.literal("That cabin entrance changed before entry completed."));
 			return InteractionResult.FAIL;
 		}
+		if (StableState.of(current).level()>0 && player.getVehicle() instanceof net.minecraft.world.entity.animal.Animal mount
+			&& Stable.supported(mount)) {
+			if (!Stable.store(player,current,mount)) return InteractionResult.FAIL;
+			current=registry.find(current.uuid()).orElseThrow();
+		}
 		var animals=Livestock.arrivals(player,current);
 		var destination = PocketDimension.interiorEntrance(current.cellIndex(), current.progression().generalSize());
 		boolean teleported = player.teleportTo(

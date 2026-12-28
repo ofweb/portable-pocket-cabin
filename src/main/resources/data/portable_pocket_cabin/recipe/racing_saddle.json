@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LML",
+    "LCL"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "M": "minecraft:gold_ingot",
+    "C": "minecraft:saddle"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:racing_saddle"
+  }
+}

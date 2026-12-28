@@ -4,6 +4,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "HouseCatSafetyMixin",
+    "StableHorseMixin",
+    "StableDashMixin",
+    "StableStriderMixin",
+    "ItemTargetAccessor",
     "CatPlacementMixin",
     "CatSleepMixin",
     "BookVillageMixin",

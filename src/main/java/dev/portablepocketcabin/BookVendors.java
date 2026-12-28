@@ -80,7 +80,8 @@ public final class BookVendors {
 		FARM_COLLECTION(CabinItems.FARM_COLLECTION, 20, 60),
 		FARM_SURPLUS(CabinItems.FARM_SURPLUS, 20, 60),
 		FARM_BEEKEEPING(CabinItems.FARM_BEEKEEPING, 20, 60),
-		AQUACULTURE(CabinItems.AQUACULTURE_BOOK, 20, 60);
+		AQUACULTURE(CabinItems.AQUACULTURE_BOOK, 20, 60),
+		STABLE(CabinItems.STABLE_BOOK, 20, 60);
 
 		final Item item;
 		final int price;

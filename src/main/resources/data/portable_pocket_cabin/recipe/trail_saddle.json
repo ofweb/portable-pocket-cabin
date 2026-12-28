@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LML",
+    "LCL"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "M": "minecraft:feather",
+    "C": "minecraft:saddle"
+  },
+  "result": {
+    "id": "portable_pocket_cabin:trail_saddle"
+  }
+}

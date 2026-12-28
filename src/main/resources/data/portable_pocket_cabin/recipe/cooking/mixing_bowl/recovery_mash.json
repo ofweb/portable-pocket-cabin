@@ -1,0 +1,21 @@
+{
+  "type": "portable_pocket_cabin:mixing_bowl",
+  "technique": "mashing",
+  "ingredients": [
+    {
+      "item": "minecraft:honey_bottle"
+    },
+    {
+      "item": "minecraft:apple"
+    },
+    {
+      "item": "minecraft:golden_carrot"
+    }
+  ],
+  "time": 4,
+  "remainders": [{"id":"minecraft:glass_bottle"}],
+  "result": {
+    "id": "portable_pocket_cabin:recovery_mash",
+    "count": 2
+  }
+}

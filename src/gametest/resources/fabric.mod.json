@@ -16,6 +16,7 @@
       "dev.portablepocketcabin.BookVendorGameTest",
       "dev.portablepocketcabin.CabinArboretumGameTest",
       "dev.portablepocketcabin.AquacultureGameTest",
+      "dev.portablepocketcabin.StableGameTest",
       "dev.portablepocketcabin.CabinGreenhouseGameTest",
       "dev.portablepocketcabin.CabinCookingGameTest",
       "dev.portablepocketcabin.CabinCookingStationGameTest",
