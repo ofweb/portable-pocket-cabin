@@ -98,8 +98,9 @@ public final class CabinCookingGameTest {
 		var codec = Recipe.CODEC;
 		var recipes = helper.getLevel().getServer().getRecipeManager().getRecipes().stream()
 			.filter(holder -> holder.value() instanceof CookingRecipe).toList();
-		helper.assertTrue(recipes.stream().filter(holder -> holder.id().identifier().getNamespace().equals(PortablePocketCabin.MOD_ID)).count() == 945,
-			"All 945 cooking recipes load, found " + recipes.size());
+		long cabinRecipes = recipes.stream().filter(holder -> holder.id().identifier().getNamespace().equals(PortablePocketCabin.MOD_ID)).count();
+		helper.assertTrue(cabinRecipes == 946,
+			"All 946 cabin cooking recipes load, found " + cabinRecipes);
 		for (var holder : recipes) {
 			var recipe = (CookingRecipe) holder.value();
 			for (var output : concat(recipe.result(), recipe.remainders())) {

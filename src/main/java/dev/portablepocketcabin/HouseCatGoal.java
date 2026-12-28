@@ -41,6 +41,7 @@ final class HouseCatGoal extends Goal {
 	private UUID visiting;
 	CatChase chase;
 	private UUID watching;
+	private int fishPool = -1;
 	private CatKitchenWatch kitchen;
 	CatBedtime bedtime;
 	private long loungeUntil;
@@ -84,6 +85,7 @@ final class HouseCatGoal extends Goal {
 		request = null;
 		greenhouse = null;
 		watching = null;
+		fishPool = -1;
 		kitchen = null;
 		bedtime = null;
 		batted = false;
@@ -106,6 +108,29 @@ final class HouseCatGoal extends Goal {
 		cat.setDeltaMovement(Vec3.ZERO);
 		cat.resetFallDistance();
 		carried = false;
+	}
+
+	// Use the existing goal so a visit never competes with a chase, lap or nap.
+	void watchFish(CabinRecord c) {
+		if (!availableForPlay() || visiting != null || chase != null || lap.occupied() || mood == Mood.NAP || cat.isInSittingPose()
+			|| !inside(c,cat.blockPosition()) || cat.isPassenger() || random(3) != 0) return;
+		var pools = c.upgrades().livestock().aquaculture().pools();
+		int first = random(4);
+		for (int n=0; n<4; n++) {
+			int i = (first+n)%4;
+			if (pools.get(i).count() == 0) continue;
+			var spot = AquacultureRoom.origin(c).offset(11,-4,i<2 ? 4 : 14);
+			if (!safe(level,cat,spot)) continue;
+			jumpTo(spot);
+			fishPool = i;
+			float yaw = (i%2 == 0 ? Direction.WEST : Direction.EAST).toYRot();
+			cat.setYRot(yaw);
+			cat.setYHeadRot(yaw);
+			cat.setYBodyRot(yaw);
+			until = Livestock.clock(level) + 600 + random(600);
+			cat.setInSittingPose(true);
+			return;
+		}
 	}
 
 	boolean place(CabinRecord c,BlockPos p) {
@@ -344,6 +369,18 @@ final class HouseCatGoal extends Goal {
 			|| cat.isInWall() || cat.isInWater() || cat.isOnFire() || CatFurniture.hazard(level.getBlockState(cat.blockPosition()))) {
 			cat.clearFire();
 			home(c);
+			return;
+		}
+		if (AquacultureRoom.inside(c,cat.blockPosition()) && !cat.isOrderedToSit()) {
+			if (fishPool < 0 || now >= until || owner == null || !owner.isAlive() || owner.isSpectator()
+				|| !AquacultureRoom.inside(c,owner.blockPosition())
+				|| c.upgrades().livestock().aquaculture().pools().get(fishPool).count() == 0) {
+				if (ready(level.getServer(),c) && level.isLoaded(data.homes.get(address).bed())) home(c);
+			} else {
+				var fish = AquacultureRoom.pool(c,fishPool).offset(fishPool%2==0 ? 5 : 1,1,2);
+				cat.getLookControl().setLookAt(Vec3.atCenterOf(fish));
+				if (now%100 == 0 && random(4) == 0) CatSignal.show(cat,Action.CHATTER,30);
+			}
 			return;
 		}
 		if (chase != null) {

@@ -22,6 +22,7 @@ public final class CabinProtection {
 					.anyMatch(entry -> entry.getKey().equals(pos) && !entry.getValue().is(net.minecraft.world.level.block.Blocks.ANVIL))
 					|| CabinCrafting.stations(cabin, cabin.upgrades().crafting().level()).containsKey(pos)
 					|| LivestockRoom.protectedBlock(cabin,pos)
+					|| AquacultureRoom.inside(cabin,pos)
 					|| CabinBrewing.fixture(cabin, pos)
 					|| CabinSmelting.stations(cabin, cabin.upgrades().smelting().level()).containsKey(pos)
 					|| CabinCorridorLayout.isShell(cabin, pos) || cabin.progression().rooms().stream()

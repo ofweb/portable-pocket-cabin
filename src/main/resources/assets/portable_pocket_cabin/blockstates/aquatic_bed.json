@@ -1,0 +1,88 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "portable_pocket_cabin:block/mussel_bed_stage0"
+    },
+    "stage=1": {
+      "model": "portable_pocket_cabin:block/mussel_bed_stage1"
+    },
+    "stage=2": {
+      "model": "portable_pocket_cabin:block/mussel_bed_stage2"
+    },
+    "stage=3": {
+      "model": "portable_pocket_cabin:block/mussel_bed_stage3"
+    },
+    "stage=4": {
+      "model": "portable_pocket_cabin:block/oyster_bed_stage0"
+    },
+    "stage=5": {
+      "model": "portable_pocket_cabin:block/oyster_bed_stage1"
+    },
+    "stage=6": {
+      "model": "portable_pocket_cabin:block/oyster_bed_stage2"
+    },
+    "stage=7": {
+      "model": "portable_pocket_cabin:block/oyster_bed_stage3"
+    },
+    "stage=8": {
+      "model": "portable_pocket_cabin:block/wakame_plant_stage0"
+    },
+    "stage=9": {
+      "model": "portable_pocket_cabin:block/wakame_plant_stage1"
+    },
+    "stage=10": {
+      "model": "portable_pocket_cabin:block/wakame_plant_stage2"
+    },
+    "stage=11": {
+      "model": "portable_pocket_cabin:block/wakame_plant_stage3"
+    },
+    "stage=12": {
+      "model": "portable_pocket_cabin:block/laver_plant_stage0"
+    },
+    "stage=13": {
+      "model": "portable_pocket_cabin:block/laver_plant_stage1"
+    },
+    "stage=14": {
+      "model": "portable_pocket_cabin:block/laver_plant_stage2"
+    },
+    "stage=15": {
+      "model": "portable_pocket_cabin:block/laver_plant_stage3"
+    },
+    "stage=16": {
+      "model": "portable_pocket_cabin:block/sea_lettuce_plant_stage0"
+    },
+    "stage=17": {
+      "model": "portable_pocket_cabin:block/sea_lettuce_plant_stage1"
+    },
+    "stage=18": {
+      "model": "portable_pocket_cabin:block/sea_lettuce_plant_stage2"
+    },
+    "stage=19": {
+      "model": "portable_pocket_cabin:block/sea_lettuce_plant_stage3"
+    },
+    "stage=20": {
+      "model": "minecraft:block/kelp"
+    },
+    "stage=21": {
+      "model": "minecraft:block/kelp"
+    },
+    "stage=22": {
+      "model": "minecraft:block/kelp"
+    },
+    "stage=23": {
+      "model": "minecraft:block/kelp"
+    },
+    "stage=24": {
+      "model": "minecraft:block/seagrass"
+    },
+    "stage=25": {
+      "model": "minecraft:block/seagrass"
+    },
+    "stage=26": {
+      "model": "minecraft:block/seagrass"
+    },
+    "stage=27": {
+      "model": "minecraft:block/seagrass"
+    }
+  }
+}

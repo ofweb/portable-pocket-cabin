@@ -13,6 +13,7 @@ import java.util.function.Function;
 /** The arboretum's own blocks (B-0023). They are part of the cabin, so they cannot be broken or moved, and have no items. */
 final class ArboretumBlocks {
 	static final Block ARBORETUM_DOOR = register("arboretum_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.INTO_GROVE, properties), fixed().sound(SoundType.WOOD).noOcclusion());
+	static final Block AQUACULTURE_DOOR = register("aquaculture_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.AQUACULTURE, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block PEN_DOOR = register("pen_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.HERD, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block GROVE_DOOR = register("grove_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.TO_CABIN, properties), fixed().sound(SoundType.WOOD).noOcclusion());
 	static final Block RETURN_DOOR = register("return_door", properties -> new ArboretumDoorBlock(ArboretumDoorBlock.Leads.HOME, properties), fixed().sound(SoundType.WOOD).noOcclusion());
