@@ -3,6 +3,11 @@
   "package": "dev.portablepocketcabin.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FoodConsumptionMixin",
+    "FoodPlayerMixin",
+    "FoodLivingMixin",
+    "FoodProjectileMixin",
+    "FoodRegenMixin",
     "HouseCatSafetyMixin",
     "StableHorseMixin",
     "StableDashMixin",
@@ -40,6 +45,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "FoodLightMixin",
     "CatFaceMixin",
     "CatStrokeRendererMixin",
     "CatStrokeArmMixin",

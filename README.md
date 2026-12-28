@@ -272,6 +272,13 @@ Milk settles in the dairy pan into cream and skimmed milk. Cream churns into but
 
 **Seasoning.** The pot, oven, wok, counter, and mixing bowl screens have two seasoning slots. A dish names the tastes it wants: salty, sweet, sour, bitter, or umami. Each seasoning that brings a wanted taste raises the dish from plain to seasoned to well balanced, and an unwanted or doubled taste lowers it. Quality shows in the tooltip and makes the dish a little more filling. The counter seasons skillet and grill dishes afterwards. The cookbook shows each dish's tastes and has a page for every taste.
 
+**Food benefits.** Try ratatouille as a meal, salmon nigiri as a snack and sencha as a drink. Each slot has its own timer. A second snack replaces only the snack. Hold Shift over food to see its effects, ingredient count and preparation bonus. Search the cookbook for `+aquatic` or `+strength` to filter by benefit. Use `/diet` to see active bonuses, timers and recent variety.
+
+- The cookbook traces intermediate ingredients back to their sources. A shared ingredient or preparation is counted once per distinct item. Identical stacks receive the same benefits. For alternative recipes the game uses a single consistent recipe and tag selection, so it does not need to store a cooking log on each item.
+- Simple preparation adds 5%, simmering or steaming 10%, grilling or baking 15%, curing or smoking 20%, fermentation 25% and ageing 30%. Total processing is capped at +150%. Seasoned dishes multiply potency by 1.15 and well-balanced dishes by 1.30. Spices add another 10% and herbs extend duration by 20%.
+- Raw food starts at 30 seconds. Prepared foods last 1, 3, 5, 10, 15 or 20 minutes before duration bonuses. Sugar gives a speed burst for up to 30 seconds. For the same effect from different slots the strongest counts in full, the next at half strength and the last at a quarter.
+- Eat 3, 5, 7 or 10 different ingredient families in the last 24,000 game ticks to extend new benefits by 5%, 10%, 15% or 20%. Seven families also grant one extra heart, ten grant two. The window rolls forward while the world runs, even when you log out. Death clears the bonuses.
+
 **Pastry, chocolate, and more.** Puff, choux, and strudel pastry, noodle and dumpling wrappers, pretzels, cheeses such as queso Oaxaca, condensed milk and dulce de leche, and a full cocoa chain from fermented beans to chocolate round out the kitchen. With them come Tarte Tatin, Profiteroles, Gougères, Brigadeiros, Brunsviger, and hot and cold chocolate.
 
 **Garden.** Cooking plants grow wild in the biomes they come from, and wandering traders and farmers sometimes sell their seeds. The plains, meadows, and forests come first:
