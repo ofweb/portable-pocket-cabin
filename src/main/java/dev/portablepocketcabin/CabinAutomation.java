@@ -16,7 +16,7 @@ import static dev.portablepocketcabin.CabinAutomationState.*;
 
 final class CabinAutomation {
 	static final List<String> ROOMS = List.of("craft","smelt","cook",GearPlans.ROOM,"harvest","replant","grove");
-	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | preview craft <recipe> <count> | run <room> [recipe] <count> | enchant | cancel <room>";
+	static final String HELP = "/cabin auto • status | unlock <room> | reserve <count> | loadout | reclaim | preview <craft|smelt> <recipe> <count> | run <room> [recipe] <count> | enchant | cancel <room>";
 	static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
@@ -112,8 +112,11 @@ final class CabinAutomation {
 					var plan=ProductionQueue.preview(player.level(),cabin,storage,j);
 					var hold=state.craft().filter(h -> h.owns(j)).orElse(null);
 					if (hold!=null) {
-						status="Step "+(hold.index()+1)+"/"+hold.steps().size()+" • "+status;
-						if (j.stock()) reply(player,hold.describe(state),1);
+						var step=hold.current();
+						int ticks=step.fire().map(CraftReservation.Fire::ticks).orElse(100);
+						status="Step "+(hold.index()+1)+"/"+hold.steps().size()+" • "+step.recipe()
+							+" • "+Math.ceilDiv(Math.max(0,ticks-j.elapsed()),20)+"s left";
+						reply(player,hold.describe(state),1);
 					}
 					if (!plan.ready()) status="Paused • "+plan.status()+(plan.missing().isEmpty() ? "" : " "+plan.missing());
 				}
@@ -125,7 +128,7 @@ final class CabinAutomation {
 			if (action.equals("enchant")) return GearMenu.open(player,cabin.uuid(),false) ? 1 : 0;
 			if (action.equals("loadout")) return LoadoutMenu.open(player,cabin.uuid()) ? 1 : 0;
 			boolean preview=action.equals("preview");
-			if (preview && !key.equals("craft")) return reply(player,HELP,0);
+			if (preview && !ProductionQueue.production(key)) return reply(player,HELP,0);
 			if (!owner && !((preview || action.equals("run")) && key.equals("craft")))
 				return reply(player,"Only the cabin owner manages other jobs and reserves.",0);
 			switch (action) {
@@ -172,18 +175,18 @@ final class CabinAutomation {
 					jobs.add(job);
 					if (state.jobs().isEmpty()) state = state.policy(state.policy().checked(server.overworld().getGameTime()));
 					state = state.jobs(jobs);
-					if (room.equals("craft")) {
+					if (ProductionQueue.production(room)) {
 						var first=ProductionQueue.plan(player.level(),cabin,storage,job);
 						var trial=CraftReservation.prepare(player.level(),cabin,storage,job,first);
 						if (trial.status()==ProductionQueue.Status.READY) {
 							var hold=trial.storage().automation().craft().orElseThrow();
-							if (hold.batches()==n) {
-								if (preview) return reply(player,hold.describe(state),1);
+							if (preview) return reply(player,hold.describe(state),1);
+							if (room.equals("craft") || hold.steps().stream().anyMatch(step -> !step.recipe().equals(recipe))) {
 								storage=trial.storage();
 								state=state.craft(Optional.of(hold));
-							} else if (preview || !owner) return reply(player,"Finish the smelting steps first.",0);
+							}
 						} else if (preview || !owner) {
-							return reply(player,"Cannot reserve this craft: "+trial.status(),0);
+							return reply(player,"Cannot reserve this order: "+trial.status(),0);
 						}
 					}
 				}

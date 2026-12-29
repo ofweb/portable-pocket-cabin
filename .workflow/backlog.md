@@ -109,8 +109,8 @@ The [original audit](backlog-review.md) records the starting point. Each entry b
 
 - Status: Ready for Shape
 - Review: [Original audit](backlog-review.md#b-0024-bounded-crafting-jobs)
-- Implemented: Crafting saves reserved inputs, steps and output capacity. Cancellation refunds unfinished segments. Owners and residents can preview and request eligible work by command.
-- Remaining: Expose selectable alternative plans, define work rates by tier and persist pause details. Extend reservations across physical furnace boundaries and check resource gains across alternative chains.
+- Implemented: Crafting, smelting and blasting share a saved route, reserved ingredients and fuel, and storage for intermediate and final items. Cancellation releases remaining items and leaves physical loads in their furnace. Owners and residents can preview and request eligible work by command.
+- Remaining: Expose selectable alternative plans, define work rates by tier and persist pause details. Check resource gains across alternative chains.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Crafting jobs brief](features/B-0024/brief.md).
 - Relationships: Uses B-0004, B-0007, and B-0039. Used by B-0008, B-0025, B-0028, B-0036, B-0037, and B-0042.
@@ -215,8 +215,8 @@ The [original audit](backlog-review.md) records the starting point. Each entry b
 
 - Status: Ready for Shape
 - Review: [Original audit](backlog-review.md#b-0036-local-stock-targets)
-- Implemented: Ambiguous stock plans pause. Preferences resolve ingredient ties. Saved batch counts and active reservations appear in automation status.
-- Remaining: Add explicit selection between recipes producing the same intermediate, mixed-station previews and a detailed work history.
+- Implemented: Ambiguous stock plans pause. Preferences resolve ingredient ties. Stock orders reserve one mixed crafting and furnace batch at a time. Saved batch counts and active reservations appear in automation status.
+- Remaining: Add explicit selection between recipes producing the same intermediate, previews for other station types and a detailed work history.
 - Direction: [Direction](direction.md).
 - Feature Brief: [Stock targets brief](features/B-0036/brief.md).
 - Relationships: Uses B-0024.
