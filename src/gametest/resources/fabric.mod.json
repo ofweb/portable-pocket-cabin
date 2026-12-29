@@ -15,6 +15,7 @@
       "dev.portablepocketcabin.StockTargetGameTest",
       "dev.portablepocketcabin.ProductKnowledgeGameTest",
       "dev.portablepocketcabin.CraftReservationGameTest",
+      "dev.portablepocketcabin.MixedProductionGameTest",
       "dev.portablepocketcabin.PortablePocketCabinGameTest",
       "dev.portablepocketcabin.CabinCorridorGameTest",
       "dev.portablepocketcabin.CabinLoungeGameTest",

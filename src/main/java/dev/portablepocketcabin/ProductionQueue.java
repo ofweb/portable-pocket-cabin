@@ -32,7 +32,7 @@ final class ProductionQueue {
 		return storage.count(sample);
 	}
 
-	private static BlockPos station(ServerLevel level,CabinRecord cabin,ProductionRecipe product) {
+	static BlockPos station(ServerLevel level,CabinRecord cabin,ProductionRecipe product) {
 		boolean craft = product.room().equals("craft");
 		var block = craft ? Blocks.CRAFTING_TABLE : product.recipe() instanceof BlastingRecipe ? Blocks.BLAST_FURNACE : Blocks.FURNACE;
 		var stations = craft ? CabinCrafting.stations(cabin,cabin.upgrades().crafting().level())
@@ -62,9 +62,13 @@ final class ProductionQueue {
 			return new Plan(!output.isEmpty() && RoomJobs.put(storage,output.copy())==null ? Status.FULL : Status.READY,
 				step,furnace.getBlockPos(),null,ItemStack.EMPTY);
 		}
+		return plan(level,cabin,storage,job,Map.of());
+	}
+
+	static Plan plan(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job,Map<BlockPos,Integer> heat) {
 		var product = ProductionRecipe.lookup(level.getServer(),job.recipe());
 		if (product == null || !job.room().equals(product.room())) return new Plan(Status.RECIPE);
-		return new ProductionQueue(level,cabin,storage,job.stock()).next(product,new HashSet<>());
+		return new ProductionQueue(level,cabin,storage,job.stock(),heat).next(product,new HashSet<>());
 	}
 
 	private final ServerLevel level;
@@ -74,8 +78,10 @@ final class ProductionQueue {
 	private final List<ItemStack> available;
 	private int budget = 32;
 	private final boolean stock;
+	private final Map<BlockPos,Integer> heat;
 
-	private ProductionQueue(ServerLevel level,CabinRecord cabin,CabinStorageState storage,boolean stock) {
+	private ProductionQueue(ServerLevel level,CabinRecord cabin,CabinStorageState storage,boolean stock,Map<BlockPos,Integer> heat) {
+		this.heat = heat;
 		this.stock = stock;
 		this.level = level;
 		this.cabin = cabin;
@@ -157,18 +163,29 @@ final class ProductionQueue {
 		if (product.recipe() instanceof AbstractCookingRecipe furnace) {
 			var input = new SingleRecipeInput(paid.choices().getFirst());
 			if (!furnace.matches(input,level)) return new Plan(Status.RECIPE);
-			return FurnaceProduction.prepare(level,station,product,paid);
+			return FurnaceProduction.prepare(level,station,product,paid,heat.get(station));
 		} else result = RoomJobs.craft(level,(CraftingRecipe)product.recipe(),paid);
 		return result == null ? new Plan(Status.FULL) : new Plan(Status.READY,product,station,result,ItemStack.EMPTY,null,paid.choices());
 	}
 
 	// UI and queue inspect the held grid rather than looking for the same inputs twice.
 	static Plan preview(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job) {
-		if (!job.room().equals("craft") || job.batch().isPresent()) return plan(level,cabin,storage,job);
 		var hold=storage.automation().craft().orElse(null);
-		if (hold==null) {
+		if (job.batch().isPresent()) {
+			if (hold!=null && hold.owns(job) && hold.mixed()) {
+				var furnace=FurnaceProduction.find(level,cabin,job);
+				if (furnace==null) return new Plan(Status.STATION);
+				var product=ProductionRecipe.lookup(level.getServer(),job.step());
+				var fire=hold.current().fire().orElseThrow();
+				if (product==null || !ItemStack.matches(product.result(),fire.result())) return new Plan(Status.RECIPE);
+				return new Plan(Status.READY,product,furnace.getBlockPos(),null,ItemStack.EMPTY);
+			}
+			return plan(level,cabin,storage,job);
+		}
+		if (hold!=null && hold.owns(job) && hold.mixed()) return MixedProduction.preview(level,cabin,storage,job,hold);
+		if (hold==null || job.room().equals("smelt")) {
 			var first=plan(level,cabin,storage,job);
-			if (!first.ready() || first.load()!=null) return first;
+			if (!first.ready() || (first.load()!=null && first.recipe().key().equals(job.recipe()))) return first;
 			var trial=CraftReservation.prepare(level,cabin,storage,job,first);
 			return trial.status()==Status.READY ? first : new Plan(trial.status(),first.recipe(),first.station(),null,trial.missing());
 		}
@@ -207,7 +224,7 @@ final class ProductionQueue {
 		return storage.withAutomation(current.policy(current.policy().checked(last)));
 	}
 
-	private static CabinStorageState completedStockBatch(CabinStorageState storage, Job job) {
+	static CabinStorageState completedStockBatch(CabinStorageState storage, Job job) {
 		var state=storage.automation();
 		var policy=state.policy();
 		var rule=policy.recipes().get(job.recipe());
@@ -266,7 +283,9 @@ final class ProductionQueue {
 				next.add(job);
 				continue;
 			}
-			if (job.batch().isPresent()) {
+			var reserved=state.craft().orElse(null);
+			boolean mixed=reserved!=null && reserved.mixed() && reserved.owns(job);
+			if (job.batch().isPresent() && !mixed) {
 				var update = FurnaceProduction.advance(level,cabin,storage,job,ticks);
 				storage = update.storage();
 				if (job.stock() && update.completed() && job.recipe().equals(job.step()))
@@ -300,48 +319,55 @@ final class ProductionQueue {
 				int remaining = Math.ceilDiv(deficit,p.result().getCount());
 				if (remaining != job.remaining()) job = job.progress(remaining,0).step(job.step(),job.elapsed());
 			}
-			if (job.room().equals("craft") && (state.craft().isPresent() || !used.contains("craft"))) {
+			var smeltPlan=!mixed && job.room().equals("smelt") ? plan(level,cabin,storage,job) : null;
+			boolean needsChain=smeltPlan!=null && smeltPlan.ready() && !smeltPlan.recipe().key().equals(job.recipe());
+			if (mixed || job.room().equals("craft") || needsChain) {
 				var hold=state.craft().orElse(null);
 				if (hold==null) {
-					var first=plan(level,cabin,storage,job);
+					var first=needsChain ? smeltPlan : plan(level,cabin,storage,job);
 					if (!first.ready()) { next.add(job); continue; }
-					if (first.load()==null) {
-						var trial=CraftReservation.prepare(level,cabin,storage,job,first);
-						if (trial.status()!=Status.READY) { next.add(job); continue; }
-						storage=trial.storage();
-						plans.clear();
-						hold=storage.automation().craft().orElseThrow();
-					}
+					var trial=CraftReservation.prepare(level,cabin,storage,job,first);
+					if (trial.status()!=Status.READY) { next.add(job); continue; }
+					storage=trial.storage();
+					plans.clear();
+					hold=storage.automation().craft().orElseThrow();
 				}
-				if (hold!=null) {
-					if (!hold.owns(job) || !preview(level,cabin,storage,job).ready() || !used.add("craft")) {
-						next.add(job);
-						continue;
-					}
-					var step=hold.current().recipe();
-					int time=RoomJobs.duration(server,job);
-					int elapsed=(job.step().equals(step) ? job.elapsed() : 0)+ticks;
-					if (elapsed<time) next.add(job.step(step,elapsed));
-					else if (hold.index()+1<hold.steps().size()) {
-						var following=hold.advance();
-						storage=storage.withAutomation(storage.automation().craft(Optional.of(following)));
-						next.add(job.step(following.current().recipe(),0));
-						plans.clear();
-					} else if (hold.valid(level,storage.automation().policy())) {
-						storage=hold.release(storage.withAutomation(storage.automation().craft(Optional.empty())),true);
-						plans.clear();
-						if (job.stock() && hold.batches()>0) storage=completedStockBatch(storage,job);
-						int left=job.remaining()-hold.batches();
-						if (left>0) next.add(job.progress(left,0));
-					} else next.add(job.step(step,time));
+				if (hold.owns(job) && hold.mixed()) {
+					var room=hold.current().fire().isPresent() ? "smelt" : "craft";
+					if (!used.add(room)) { next.add(job); continue; }
+					var update=MixedProduction.advance(level,cabin,storage,job,hold,ticks);
+					if (update.job()!=null) next.add(update.job());
+					storage=update.storage();
+					plans.clear();
 					continue;
 				}
+				if (!hold.owns(job) || !preview(level,cabin,storage,job).ready() || !used.add("craft")) {
+					next.add(job);
+					continue;
+				}
+				var step=hold.current().recipe();
+				int time=RoomJobs.duration(server,job);
+				int elapsed=(job.step().equals(step) ? job.elapsed() : 0)+ticks;
+				if (elapsed<time) next.add(job.step(step,elapsed));
+				else if (hold.index()+1<hold.steps().size()) {
+					var following=hold.advance();
+					storage=storage.withAutomation(storage.automation().craft(Optional.of(following)));
+					next.add(job.step(following.current().recipe(),0));
+					plans.clear();
+				} else if (hold.valid(level,storage.automation().policy())) {
+					storage=hold.release(storage.withAutomation(storage.automation().craft(Optional.empty())),true);
+					plans.clear();
+					if (job.stock() && hold.batches()>0) storage=completedStockBatch(storage,job);
+					int left=job.remaining()-hold.batches();
+					if (left>0) next.add(job.progress(left,0));
+				} else next.add(job.step(step,time));
+				continue;
 			}
-			Plan plan = null;
-			if (equipment || production(job.room())) {
+			Plan plan = smeltPlan;
+			if (equipment) {
 				plan=plans.get(job.recipe());
 				if (plan==null) {
-					plan=equipment ? GearProduction.plan(level,cabin,storage,template) : plan(level,cabin,storage,job);
+					plan=GearProduction.plan(level,cabin,storage,template);
 					plans.put(job.recipe(),plan);
 				}
 			}

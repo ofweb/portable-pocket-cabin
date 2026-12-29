@@ -17,12 +17,13 @@ final class FurnaceProduction {
 	record Load(ItemStack input, ItemStack fuel) {}
 	record Update(CabinStorageState storage, Job job, boolean completed) {}
 
-	static Plan prepare(ServerLevel level, BlockPos pos, ProductionRecipe product, RoomJobs.Inputs paid) {
+	static Plan prepare(ServerLevel level, BlockPos pos, ProductionRecipe product, RoomJobs.Inputs paid,Integer forecastHeat) {
 		var storage = paid.storage();
 		var furnace = (FurnaceWork) level.getBlockEntity(pos);
 		var recipe = (AbstractCookingRecipe) product.recipe();
 		// Vanilla decrements existing heat before cooking each tick.
-		int needed = recipe.cookingTime() - Math.max(0, furnace.cabinHeat()-1);
+		int heat = forecastHeat == null ? furnace.cabinHeat() : forecastHeat;
+		int needed = recipe.cookingTime() - Math.max(0, heat-1);
 		var fuel = ItemStack.EMPTY;
 		if (needed > 0) {
 			for (var item : List.of(Items.COAL, Items.CHARCOAL, Items.STICK, Items.BLAZE_ROD)) {
@@ -77,6 +78,10 @@ final class FurnaceProduction {
 	}
 
 	static Update advance(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job,int ticks) {
+		return advance(level,cabin,storage,job,ticks,true);
+	}
+
+	static Update advance(ServerLevel level,CabinRecord cabin,CabinStorageState storage,Job job,int ticks,boolean collectBucket) {
 		var furnace = find(level,cabin,job);
 		var product = ProductionRecipe.lookup(level.getServer(),job.step());
 		if (furnace == null && CabinSmelting.stations(cabin,cabin.upgrades().smelting().level())
@@ -109,7 +114,7 @@ final class FurnaceProduction {
 			storage = deposited;
 		}
 		// Vanilla leaves the real bucket in the fuel slot. A player may already have taken it.
-		if (ItemStack.matches(furnace.getItem(1), new ItemStack(Items.BUCKET))) {
+		if (collectBucket && ItemStack.matches(furnace.getItem(1), new ItemStack(Items.BUCKET))) {
 			var returned = RoomJobs.put(storage, furnace.getItem(1).copy());
 			if (returned != null) {
 				furnace.removeItem(1,1);

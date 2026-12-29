@@ -416,7 +416,13 @@ Open **Central storage → Inventory → Automation**. You can also sneak-use a 
 4. Cycle through ingredients and mark the alternatives you want. **Preferred** tries marked items in storage first. **Restricted** accepts only the marked alternatives for each group you marked. Choosing oak for sticks leaves other required ingredients unaffected. **Automatic** permits all unprotected alternatives.
 5. The panel shows the current step, remaining batches and the reason a job is waiting. **Cancel** leaves completed outputs in storage. Cancelling an automatic refill switches that recipe to On demand.
 
-Use `/cabin auto preview craft minecraft:stick 4` to see the inputs, steps, returns, space and time for four batches. Replace `preview` with `run` to place the order. Crafting sets aside inputs and room for either the finished items or a refund. Cancelling an unfinished crafting segment returns its original materials. Intermediate products stay unavailable until the segment completes. Restocks reserve one final batch at a time. Chains using a real furnace reserve crafting work in separate segments around smelting. A segment can contain up to 128 operations.
+Use `/cabin auto preview craft minecraft:stick 4` to see the route, inputs, steps, returns, space and work time for four batches. Replace `preview` with `run` to place the order. The owner can also preview smelting with `/cabin auto preview smelt minecraft:iron_ingot_from_smelting_raw_iron 8`.
+
+For example, enable the recipes for unpacking raw iron, blasting raw iron and making an iron trapdoor. With a raw iron block and coal in storage, try `/cabin auto preview craft minecraft:iron_trapdoor 1`. The table unpacks nine raw iron, the blast furnace processes four and the table makes a trapdoor. The cabin deposits the trapdoor and five unused raw iron together.
+
+A chain reserves materials, fuel and enough storage for each stage before it starts. Other jobs cannot spend the reserved items. A plan can contain up to 128 operations. Restocks plan one final batch at a time. Use `/cabin auto status` to check the current step. If a delay lets the furnace cool and the order pauses for fuel, cancel and preview again with fresh fuel available.
+
+Cancelling a table-only order returns its original materials. Cancelling a mixed order returns the unused materials and completed items still held by the order. Check the physical furnace for any load already handed over. Taking its output yourself ends the chain without creating a replacement.
 
 With Min 32 and Max 128, 32 torches sit idle. Taking one starts 25 batches of four. The cabin keeps all 131 torches. It uses existing sticks before making more, and can make missing planks from logs when both intermediate recipes are learned and enabled. A single order inherits its priority through the chain. Manual orders run ahead of automatic refills.
 
